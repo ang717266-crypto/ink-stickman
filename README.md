@@ -39,7 +39,7 @@ python3 -m http.server 8000
 | `js/dragon.js` | 无尘三款龙系皮肤的水墨长龙和全部特效（玄龙剑尊、青龙御剑、金龙天君） |
 | `js/dragonwear.js` | 上面三款的剑袍、龙鳞肩饰、发饰和龙首长剑 |
 | `js/phoenix.js` | 青羽两款朱雀系皮肤的半透明朱雀、羽箭和全部特效（朱雀翎羽、丹凰天弓） |
-| `js/phoenixwear.js` | 上面两款的羽衣、叠羽肩饰、发饰、披风和展翼长弓 |
+| `js/phoenixwear.js` | 上面两款的服装、发簪和长弓（朱雀红金战袍，丹凰白金长衫） |
 | `js/world.js` | 战斗模拟、判定、AI、波次 |
 | `js/render.js` | 场景与特效绘制 |
 | `js/lobby.js` | 大厅的月夜浮岛场景、发光建筑和布局 |
