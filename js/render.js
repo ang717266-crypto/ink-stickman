@@ -48,6 +48,7 @@ function resize() {
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); const old = SC; SC = Math.min(VW / 400, VH / 330); GY = VH * (VH > VW ? .61 : .76); if (Math.abs(old - SC) > .25) bgc = {};
   document.documentElement.style.setProperty('--u', clamp(Math.min(VW / 390, VH / 340), .72, 1.25));
   motes = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: rnd(.4, 1.4), p: rnd(TAU) }));
+  applyKeys();
 }
 
 // 战斗镜头比场景近 13%，人物更大；主角跳得很高时自动拉远一点，头和刀尖不会被屏幕上沿裁掉

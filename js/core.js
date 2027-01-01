@@ -137,9 +137,10 @@ const Bgm = {
 
 // ---------- 存档（只存在这台设备的浏览器里） ----------
 const KEY = 'ink-stickman-save-v1';
+const PADS = ['pad', 'atk', 'jump', 'dash', 's0', 's1', 's2', 's3'], KSIZE = [.6, 1.8]; // 手机按键：位置按屏幕比例存，横竖屏各一份
 const Save = {
   d: null,
-  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {} }),
+  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {}, keys: {} }),
   load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } },
   // 存档码：INK1.内容.校验
@@ -153,6 +154,7 @@ const Save = {
     for (const h of H) if (Array.isArray((q.sk || {})[h])) d.sk[h] = [0, 1, 2, 3].map(i => n(q.sk[h][i], 1, 10));
     if (Array.isArray(q.team)) { const t = [...new Set(q.team.filter(h => H.includes(h)))].slice(0, 3); if (t.length) d.team = t; }
     for (const h in SKIN) { const k = (q.skin || {})[h]; if (typeof k === 'string' && Object.hasOwn(SKIN[h], k)) d.skin[h] = k; }
+    for (const o of ['p', 'l']) for (const k of PADS) { const v = ((q.keys || {})[o] || {})[k]; if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) (d.keys[o] = d.keys[o] || {})[k] = [clamp(v[0], 0, 1), clamp(v[1], 0, 1), clamp(v[2], ...KSIZE)]; }
     for (const s of ['wp', 'ar', 'ch']) { const g = (q.gear || {})[s]; if (g) d.gear[s] = { s, r: n(g.r, 0, 4), e: n(g.e, 0, 10), b: n(g.b, 1, 999) }; }
     return d;
   },

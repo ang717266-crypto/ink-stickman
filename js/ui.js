@@ -2,7 +2,7 @@
 const Input = {
   mx: 0, atk: 0, buf: null, bt: 0, keys: {}, kb: false,
   // 自动识别设备：碰屏幕用触屏布局，动鼠标或按键盘用电脑布局
-  mode(kb) { if (this.kb === kb && document.body.dataset.in) return; this.kb = kb; document.body.dataset.in = kb ? 'kb' : 'touch'; this.mx = this.atk = 0; },
+  mode(kb) { if (this.kb === kb && document.body.dataset.in || UI.ked) return; this.kb = kb; document.body.dataset.in = kb ? 'kb' : 'touch'; this.mx = this.atk = 0; },
   press(k) { this.buf = k; this.bt = .28; if (k === 'atk') this.atk = 1; },
   apply(f) {
     if (this.bt > 0) this.bt -= 1 / 60; else this.buf = null;
@@ -26,7 +26,7 @@ const skCost = l => Math.round(80 * Math.pow(1.42, l - 1)), gCost = e => Math.ro
 
 const UI = {
   ch: 0, hero: 'yue', hudT: 0, hint: null,
-  show(id) { for (const s of ['home', 'heroes', 'modal', 'hud']) $(s).hidden = s !== id; },
+  show(id) { for (const s of ['home', 'heroes', 'modal', 'hud']) $(s).hidden = s !== id; if (id === 'hud') applyKeys(); },
   home() {
     { const D = Save.d, t = D.team.filter(unlocked); if (t.length !== D.team.length) D.team = t.length ? t : ['yue']; } // 旧存档里可能有现在还没解锁的英雄
     this.show('home'); Snd.fight = false; const n = nextStage(); this.ch = this.ch ?? 0;
@@ -98,9 +98,38 @@ const UI = {
   trainPick(h) { trainHero(h); this.buildTeam(); this.syncLead(true); this.hudT = 0; this.pickBar(); },
   trainMenu() {
     W.paused = 1; $('modal').hidden = false; const top = $('box').scrollTop, row = (n, k, o, no = () => 0) => `<div class="tr"><span>${n}</span><div>${o.map(([v, t]) => `<button data-o="${k}" data-w="${v}" class="${String(TR[k]) === String(v) ? 'on' : ''}"${no(v) ? ' disabled' : ''}>${t}</button>`).join('')}</div></div>`;
-    $('box').innerHTML = `<h2>训练场</h2><div class="opts">${row('英雄', 'hero', HORDER.map(h => [h, nick(h)]))}${row('对手', 'foe', ['w', 'g', 's', 'a', 'h', 'B', 'T', '2', '3'].map(k => [k, FOE[k].n]))}${row('数量', 'n', [[1, '1 个'], [3, '3 个']])}${row('对手动作', 'fight', [[0, '站着挨打'], [2, '左右移动'], [1, '会还手']], v => v && FOE[TR.foe].post)}${row('技能冷却', 'cd', [[0, '取消'], [1, '正常']])}${row('速度', 'speed', [[1, '正常'], [.5, '½'], [.25, '¼']])}${row('显示', 'bones', [[0, '剪影'], [1, '骨骼']])}</div><div class="row"><button class="btn" data-a="home">退出</button><button class="btn hot" data-a="resume">继续</button></div>`; $('box').scrollTop = top;
+    $('box').innerHTML = `<h2>训练场</h2><div class="opts">${row('英雄', 'hero', HORDER.map(h => [h, nick(h)]))}${row('对手', 'foe', ['w', 'g', 's', 'a', 'h', 'B', 'T', '2', '3'].map(k => [k, FOE[k].n]))}${row('数量', 'n', [[1, '1 个'], [3, '3 个']])}${row('对手动作', 'fight', [[0, '站着挨打'], [2, '左右移动'], [1, '会还手']], v => v && FOE[TR.foe].post)}${row('技能冷却', 'cd', [[0, '取消'], [1, '正常']])}${row('速度', 'speed', [[1, '正常'], [.5, '½'], [.25, '¼']])}${row('显示', 'bones', [[0, '剪影'], [1, '骨骼']])}</div><div class="row"><button class="btn" data-a="home">退出</button>${Input.kb ? '' : '<button class="btn" data-a="keys">按键设置</button>'}<button class="btn hot" data-a="resume">继续</button></div>`; $('box').scrollTop = top;
   },
   trainSet(k, v) { if (k === 'fight' && +v && FOE[TR.foe].post) return; TR[k] = k === 'hero' || k === 'foe' ? v : +v; if (FOE[TR.foe].post) TR.fight = 0; /* 木桩只能站着挨打 */ if (k === 'hero') this.trainPick(v); if (k === 'foe' || k === 'n') trainFoes(); if (k === 'fight') for (const f of W.foes) f.act = null; this.trainBar(); this.trainMenu(); },
+  // 手机按键设置：直接拖真正的按键，松手就是它在战斗里的位置
+  keyEdit(from) {
+    const h = W.heroes[W.lead] ? W.heroes[W.lead].h : Save.d.team[0]; this.ked = { from, k: JSON.parse(JSON.stringify(Save.d.keys || {})), sel: 'atk', drag: null }; W.paused = from === 'home' ? 0 : 1; this.show('hud'); $('hud').classList.add('edit'); $('ked').hidden = false; this.mark(null);
+    document.querySelectorAll('.sk').forEach((b, i) => { b.innerHTML = `<img src="${iconURL(h, i)}" alt="" draggable="false"><em></em>`; b.v = null; b.classList.remove('cd', 'rdy'); b.style.setProperty('--p', 0); }); const col = lookOf(h).col; $('btns').style.setProperty('--c', col); $('pad').style.setProperty('--c', col); this.keyPanel();
+  },
+  keyPanel() {
+    const K = this.ked, o = (K.k[keyOri()] || {})[K.sel], R = PADS.map(k => { const r = keyEl(k).getBoundingClientRect(); return { k, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2, h: r.height / 2 }; }), hit = new Set();
+    for (const a of R) for (const b of R) if (a.k < b.k) { const q = a.k === 'pad' || b.k === 'pad' ? Math.abs(a.x - b.x) < a.w + b.w - 4 && Math.abs(a.y - b.y) < a.h + b.h - 4 : Math.hypot(a.x - b.x, a.y - b.y) < a.w + b.w - 4; if (q) { hit.add(a.k); hit.add(b.k); } }
+    for (const k of PADS) { const c = keyEl(k).classList; c.toggle('ksel', k === K.sel); c.toggle('khit', hit.has(k)); }
+    const s = o ? o[2] : 1, w = h => ({ pad: '方向', atk: '攻击', jump: '跳跃', dash: '闪避', s0: '技能一', s1: '技能二', s2: '技能三', s3: '大招' }[h]); $('kedN').textContent = `${w(K.sel)} ${Math.round(s * 100)}%`; $('kedT').textContent = hit.size ? '红圈的按键叠在一起了，容易按错' : `按住按键拖到想要的位置，点一下可以调大小（${VW > VH ? '横屏' : '竖屏'}）`; $('kedT').className = hit.size ? 'bad' : '';
+    $('kedS').children[0].disabled = s <= KSIZE[0] + .01; $('kedS').children[2].disabled = s >= KSIZE[1] - .01;
+  },
+  // 没改过的按键先记下它现在的位置，再在上面改
+  keyOf(k) { const m = this.ked.k[keyOri()] = this.ked.k[keyOri()] || {}; if (!m[k]) { const r = keyEl(k).getBoundingClientRect(); m[k] = [(r.left + r.width / 2) / VW, (r.top + r.height / 2) / VH, 1]; } return m[k]; },
+  keyDrag(e) {
+    const K = this.ked; if (!K) return; e.stopPropagation(); e.preventDefault(); const t = e.type, D = K.drag;
+    if (t === 'pointerdown') { const b = e.target.closest('#pad,.ab'); if (!b || D) return; const k = PADS.find(q => keyEl(q) === b), r = b.getBoundingClientRect(); K.sel = k; K.drag = { id: e.pointerId, k, dx: r.left + r.width / 2 - e.clientX, dy: r.top + r.height / 2 - e.clientY, x: e.clientX, y: e.clientY, on: 0 }; try { b.setPointerCapture(e.pointerId); } catch (_) { } Snd.play('tap'); this.keyPanel(); return; }
+    if (!D || D.id !== e.pointerId) return;
+    if (t === 'pointermove') { if (!D.on && Math.hypot(e.clientX - D.x, e.clientY - D.y) < 5) return; D.on = 1; $('ked').classList.add('dim'); const o = this.keyOf(D.k), c = keyClamp(D.k, e.clientX + D.dx, e.clientY + D.dy); o[0] = c[0] / VW; o[1] = c[1] / VH; applyKeys(); this.keyPanel(); return; }
+    K.drag = null; $('ked').classList.remove('dim');
+  },
+  keyAct(v) {
+    const K = this.ked; if (!K) return;
+    if (v === '-' || v === '+') { const o = this.keyOf(K.sel); o[2] = clamp(Math.round((o[2] + (v === '+' ? .1 : -.1)) * 10) / 10, ...KSIZE); applyKeys(); const r = keyEl(K.sel).getBoundingClientRect(), c = keyClamp(K.sel, r.left + r.width / 2, r.top + r.height / 2); o[0] = c[0] / VW; o[1] = c[1] / VH; applyKeys(); this.keyPanel(); return; }
+    if (v === 'reset') { delete K.k[keyOri()]; applyKeys(); this.keyPanel(); return; }
+    if (v === 'save') { Save.d.keys = K.k; Save.save(); }
+    this.ked = null; $('hud').classList.remove('edit'); $('ked').hidden = true; $('ked').classList.remove('dim'); for (const k of PADS) keyEl(k).classList.remove('ksel', 'khit'); this.lead = undefined;
+    if (K.from === 'home') this.home(); else { applyKeys(); this.syncLead(); W.paused = 0; this.pause(); }
+  },
   tip(t) { $('tip').textContent = t; $('tip').hidden = !t; },
   // 新手关教学：每段只教一件事，做到了才进入下一步；对应按钮会发光
   tutStep() {
@@ -142,7 +171,7 @@ const UI = {
     document.querySelectorAll('.sk').forEach((b, i) => { b.innerHTML = `<img src="${iconURL(h.h, i)}" alt="" draggable="false"><em></em>`; b.title = h.D.sk[i].n + '：' + h.D.sk[i].d; b.setAttribute('aria-label', h.D.sk[i].n); b.v = null; });
   },
   hud(dt) {
-    if ($('hud').hidden) return; if (this.lead !== W.lead) this.syncLead(); const h = W.heroes[W.lead]; if (!h) return;
+    if ($('hud').hidden || this.ked) return; if (this.lead !== W.lead) this.syncLead(); const h = W.heroes[W.lead]; if (!h) return;
     document.querySelectorAll('.sk').forEach((b, i) => { const r = Math.max(0, h.cds[i]), v = Math.ceil(r * 15); if (b.v !== v) { b.v = v; b.style.setProperty('--p', r / h.D.sk[i].cd); b.lastChild.textContent = r > 0 ? Math.ceil(r) : ''; b.classList.toggle('rdy', r <= 0); b.classList.toggle('cd', r > 0); } });
     if ((this.hudT -= dt) > 0) return; this.hudT = .08;
     [...$('team').children].forEach((b, i) => { const f = W.heroes[i]; b.className = 'mem' + (i === W.lead ? ' on' : '') + (f.dead ? ' dead' : ''); b.querySelector('i').style.width = Math.max(0, f.hp / f.mhp * 100) + '%'; });
@@ -163,7 +192,7 @@ const UI = {
     Save.save(); $('modal').hidden = false; $('hud').hidden = true; Snd.fight = false;
     $('box').innerHTML = `<h2 style="color:${win ? '#ffd34a' : '#ff6b5e'}">${win ? '胜利' : end ? '第 ' + W.wave + ' 波' : '败北'}</h2>${win ? stars(st) : ''}<p>击败 ${W.kills}　最高 ${W.maxCombo} 连击　用时 ${Math.round(W.time)} 秒</p><p>金币 +${coins}　经验 +${xp}</p>${win && st < 3 ? '<p>三星条件：无人倒下，并在限时内通关</p>' : ''}${!win && !end ? '<p>去升级技能或强化装备，会轻松很多。</p>' : ''}<ul>${list.join('')}</ul><div class="row"><button class="btn" data-a="home">回主页</button><button class="btn" data-a="hero">升级</button>${win && i < 11 ? '<button class="btn hot" data-a="next">下一关</button>' : '<button class="btn hot" data-a="again">再来</button>'}</div>`;
   },
-  pause() { if (W.state !== 'play' || $('hud').hidden) return; if (W.tr) return this.trainMenu(); W.paused = 1; $('modal').hidden = false; $('box').innerHTML = `<h2>暂停</h2><p>${Input.kb ? 'A D 移动　J / 左键 攻击　K / 空格 跳<br>L / 右键 闪避　U I O 技能　P 大招<br>1 2 3 换人　T 自动　Esc 继续' : '箭头移动，按住“攻”连招，点头像换人。空中可以再跳一次。'}</p><div class="row"><button class="btn" data-a="home">退出</button>${W.tut ? '<button class="btn" data-a="skip">跳过教学</button>' : ''}<button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button><button class="btn hot" data-a="resume">继续</button></div>`; },
+  pause() { if (W.state !== 'play' || $('hud').hidden || this.ked) return; if (W.tr) return this.trainMenu(); W.paused = 1; $('modal').hidden = false; $('box').innerHTML = `<h2>暂停</h2><p>${Input.kb ? 'A D 移动　J / 左键 攻击　K / 空格 跳<br>L / 右键 闪避　U I O 技能　P 大招<br>1 2 3 换人　T 自动　Esc 继续' : '箭头移动，按住“攻”连招，点头像换人。空中可以再跳一次。'}</p><div class="row"><button class="btn" data-a="home">退出</button>${W.tut ? '<button class="btn" data-a="skip">跳过教学</button>' : ''}${Input.kb ? '' : '<button class="btn" data-a="keys">按键</button>'}<button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button><button class="btn hot" data-a="resume">继续</button></div>`; },
   heroes(h = this.hero) {
     this.hero = h; this.show('heroes'); const H = HERO[h], ok = unlocked(h), D = Save.d, land = VW > VH;
     newWorld('show', HORDER.indexOf(h) % 3); W.cam.z = land ? 1.15 : 1.25; W.cam.x = land ? 265 : 262; W.x1 = 620; W.heroes = [makeHero(h, 200)]; W.heroes[0].cds = [0, 0, 0, 0]; const e = spawn('g', 325); e.spawn = 0; e.home = 325; e.mhp = e.hp = 1e9;
@@ -198,7 +227,19 @@ function full(c, h, k) { const g = c.getContext('2d'), L = lookOf(h, k), f = mak
 function face(c, h, k) { const g = c.getContext('2d'), H = HERO[h], p = sample(C[{ yue: 'idle_gsword', yu: 'idle_bow', quan: 'idle_fist', ye: 'idle_dagger', chen: 'idle_jian' }[h]], 0, {}); p.w = .2; p.aF = .2; p.eF = .3; const L = lookOf(h, k), j = solve(p, 20, {}, boneOf(L)); g.translate(50 - j.head.x * 2.7, 52 - j.head.y * 2.7); g.scale(2.7, 2.7); drawBody(g, j, p, L); }
 
 // ---------- 事件 ----------
+// 手机按键的位置和大小。按键编辑时用还没保存的那一份
+const keyEl = k => k[0] === 's' ? document.querySelector(`.sk[data-i="${k[1]}"]`) : $(k), keyOri = () => VW > VH ? 'l' : 'p';
+const keyClamp = (k, x, y) => { // 上边留给头像、暂停键和设置面板，免得按键盖住它们或者再也拖不出来
+  const e = keyEl(k), w = e.offsetWidth / 2 + 4, h = e.offsetHeight / 2 + 4; x = clamp(x, w, Math.max(w, VW - w)); let t = 56; const u = Math.max(1, parseFloat(document.documentElement.style.getPropertyValue('--u')) || 1); if (x - w < 120 * u) t = 138 * u;
+  if (UI.ked) { const r = $('ked').getBoundingClientRect(); if (x + w > r.left && x - w < r.right) t = Math.max(t, r.bottom); } return [x, clamp(y, Math.min(h + t, VH - h), Math.max(h, VH - h))];
+};
+function applyKeys() {
+  const S = (UI.ked ? UI.ked.k : Save.d && Save.d.keys || {})[keyOri()] || {}, u = parseFloat(document.documentElement.style.getPropertyValue('--u')) || 1, vis = !$('hud').hidden;
+  for (const k of PADS) { const e = keyEl(k), o = S[k], st = e.style; e.classList.toggle('cus', !!o); if (!o) { for (const q of ['--u', '--cx', '--cy']) st.removeProperty(q); continue; } st.setProperty('--u', u * o[2]); const c = vis && e.offsetWidth ? keyClamp(k, o[0] * VW, o[1] * VH) : [o[0] * VW, o[1] * VH]; st.setProperty('--cx', c[0] + 'px'); st.setProperty('--cy', c[1] + 'px'); }
+  if (UI.ked && vis) UI.keyPanel();
+}
 function bindInput() {
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) $('hud').addEventListener(t, e => UI.keyDrag(e), true);
   const pad = $('pad'); let pid = null; const mv = e => { const r = pad.getBoundingClientRect(), d = e.clientX - (r.left + r.width / 2); Input.mx = Math.abs(d) < r.width * .07 ? 0 : Math.sign(d); pad.children[0].className = 'l' + (Input.mx < 0 ? ' on' : ''); pad.children[1].className = 'r' + (Input.mx > 0 ? ' on' : ''); };
   pad.addEventListener('pointerdown', e => { e.preventDefault(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (_) { } mv(e); });
   pad.addEventListener('pointermove', e => { if (e.pointerId === pid) mv(e); });
@@ -210,7 +251,7 @@ function bindInput() {
   const KM = { KeyJ: 'atk', KeyK: 'jump', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyL: 'dash', ShiftLeft: 'dash', KeyU: 's0', KeyI: 's1', KeyO: 's2', KeyP: 's3' }, K = Input.keys;
   const ax = () => { Input.mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); };
   addEventListener('keydown', e => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA') return;
+    if (UI.ked) { if (e.code === 'Escape') UI.keyAct('cancel'); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA') return;
     if (!$('modal').hidden) { const q = s => $('box').querySelector(s); if (e.code === 'Escape' && q('[data-a="resume"]')) q('[data-a="resume"]').click(); else if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); q('.hot').click(); } return; }
     if (!$('heroes').hidden && e.code === 'Escape') { $('hBack').click(); return; }
     if ($('hud').hidden) return; if (e.code === 'KeyR' && W.tr) UI.trainReset(); if (e.code === 'KeyT') W.tr ? UI.trainSlow() : toggleAuto(); Snd.init(); K[e.code] = 1; ax(); if (KM[e.code]) { e.preventDefault(); Input.press(KM[e.code]); } if (W.tr && /^Digit[12345]$/.test(e.code)) UI.trainPick(HORDER[+e.code[5] - 1]); else if (/^Digit[123]$/.test(e.code)) switchTo(+e.code[5] - 1); if (e.code === 'Escape') UI.pause(); });
@@ -232,13 +273,13 @@ function bindInput() {
     if (d.c) { UI.ch = +d.c; UI.home(); } else if (d.s) UI.pickStage(+d.s); else if (b.id === 'bGo') UI.begin(UI.sel); else if (d.hero) UI.heroes(d.hero);
     else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bTrain') UI.train(); else if (d.o) UI.trainSet(d.o, d.w); else if (b.id === 'bSnd') { Snd.toggle(); UI.sndIcon(); }
     else if (b.id === 'bgmO') UI.bgmBox(); else if (b.id === 'bgmX') UI.bgmAct('next'); else if (d.m) UI.bgmAct(d.m);
-    else if (b.id === 'bSave') UI.saveBox(); else if (d.v) UI.saveAct(d.v);
+    else if (b.id === 'bSave') UI.saveBox(); else if (b.id === 'bKeys') UI.keyEdit('home'); else if (d.e) UI.keyAct(d.e); else if (d.v) UI.saveAct(d.v);
     else if (b.id === 'hBack') UI.home(); else if (b.id === 'hBone') { showBones = !showBones; b.textContent = showBones ? '看剪影' : '看骨骼'; }
     else if (d.h) UI.heroes(d.h); else if (d.k !== undefined) { const h = UI.hero; (D.skin = D.skin || {})[h] = d.k; Save.save(); $('pick').innerHTML = ''; const f = W.heroes[0]; if (f && f.h === h) { f.look = lookOf(h); f.cl = null; smoke(f.x, 26); } Snd.play('dash'); UI.heroInfo(); } else if (d.p) { const f = W.heroes[0]; if (!f.act) { f.x = 200; f.dir = 1; } trySkill(f, +d.p); }
     else if (d.u) { const h = UI.hero, i = +d.u, l = Save.sk(h, i), c = skCost(l); if (D.coins >= c && l < 10) { D.coins -= c; (D.sk[h] = D.sk[h] || [1, 1, 1, 1])[i]++; Save.save(); Snd.play('up'); UI.heroInfo(); trySkill(W.heroes[0], i); } }
     else if (d.g) { const g = D.gear[d.g], c = gCost(g.e); if (D.coins >= c && g.e < 10) { D.coins -= c; g.e++; Save.save(); Snd.play('up'); UI.heroInfo(); } }
     else if (d.t) { const h = UI.hero, k = D.team.indexOf(h); if (d.t === '2') { D.team.splice(k, 1); D.team.unshift(h); } else if (k >= 0) { if (D.team.length > 1) D.team.splice(k, 1); } else { if (D.team.length >= 3) D.team.pop(); D.team.push(h); } Save.save(); UI.heroInfo(); }
-    else if (d.a) { $('modal').hidden = true; const i = W.stage; if (d.a === 'home') { if (i >= 0 && !W.tr) UI.ch = Math.min(2, W.state === 'win' && i % 4 === 3 && i < 11 ? (i >> 2) + 1 : i >> 2); UI.home(); } if (d.a === 'hero') UI.heroes(D.team[0]); if (d.a === 'next') UI.begin(i + 1); if (d.a === 'again') UI.begin(i); if (d.a === 'resume') W.paused = 0; if (d.a === 'skip') { W.tut = null; Save.d.tut = 2; Save.save(); UI.tip(''); W.paused = 0; } if (d.a === 'snd') { Snd.toggle(); W.paused = 0; UI.pause(); } }
+    else if (d.a) { $('modal').hidden = true; const i = W.stage; if (d.a === 'home') { if (i >= 0 && !W.tr) UI.ch = Math.min(2, W.state === 'win' && i % 4 === 3 && i < 11 ? (i >> 2) + 1 : i >> 2); UI.home(); } if (d.a === 'hero') UI.heroes(D.team[0]); if (d.a === 'next') UI.begin(i + 1); if (d.a === 'again') UI.begin(i); if (d.a === 'keys') UI.keyEdit('play'); if (d.a === 'resume') W.paused = 0; if (d.a === 'skip') { W.tut = null; Save.d.tut = 2; Save.save(); UI.tip(''); W.paused = 0; } if (d.a === 'snd') { Snd.toggle(); W.paused = 0; UI.pause(); } }
   });
 }
 
@@ -249,6 +290,6 @@ function frame(t) {
   // 连续偏慢就降一档清晰度，优先保证流畅
   if (!$('hud').hidden && !W.paused && dt < .09) { slowN = dt > .024 ? slowN + 1 : Math.max(0, slowN - 2); if (slowN > 80 && quality > .6) { quality *= .8; slowN = 0; resize(); } }
   if (!W.paused) { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; stepWorld(1 / 60); } if (n > 4) acc = 0; }
-  if (W.mode === 'home') UI.place(); render(); UI.hud(dt); { const lobby = W.mode === 'home' || W.mode === 'show'; Bgm.step(lobby && Snd.on && !document.hidden, dt); if (!W.paused && (!lobby || Bgm.synth())) Snd.music(); }
+  if (W.mode === 'home' && !UI.ked) UI.place(); render(); UI.hud(dt); { const lobby = W.mode === 'home' || W.mode === 'show'; Bgm.step(lobby && Snd.on && !document.hidden, dt); if (!W.paused && (!lobby || Bgm.synth())) Snd.music(); }
 }
 cv = $('cv'); cx = cv.getContext('2d', { alpha: false }); Save.load(); Input.mode(matchMedia('(hover:hover) and (pointer:fine)').matches); resize(); new ResizeObserver(() => { sized = true; }).observe(cv); UI.ch = Math.min(2, nextStage() >> 2); bindInput(); UI.home(); Bgm.load(); requestAnimationFrame(frame);

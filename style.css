@@ -217,3 +217,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 /* 皮肤选择 */
 .skins{display:flex;gap:12px;margin:8px 0 4px}.skins button{flex:0 1 150px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 6px 9px;border:2px solid rgba(60,35,15,.28);border-radius:10px;background:rgba(255,250,238,.5);color:var(--tx);cursor:pointer}.skins canvas{width:100%;height:auto;max-width:130px;display:block}.skins b{font:400 21px/1.2 var(--brush)}.skins small{font-size:14px;color:var(--tx2)}.skins .on{border-color:var(--red);background:#efdcb8}.skins .on small{color:var(--red)}
+
+/* 手机按键自定义 */
+[data-in=kb] #bKeys{display:none}
+body:not([data-in=kb]) #btns .cus{position:fixed;left:var(--cx);top:var(--cy)}
+body:not([data-in=kb]) #pad.cus{position:fixed;left:var(--cx);top:var(--cy);bottom:auto;transform:translate(-50%,-50%)}
+#hud.edit{background:rgba(16,10,14,.5)}#hud.edit>:not(#pad):not(#btns){display:none!important}
+#hud.edit .ab.press{transform:none;filter:none}.ksel{outline:3px solid #ffd34a;outline-offset:3px;z-index:3}.khit{outline:3px solid #ff4326;outline-offset:3px}
+#ked{position:fixed;z-index:20;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:min(430px,94vw);padding:8px 12px 10px;border-radius:8px;background:#f3e2c0;color:var(--tx);border-top:4px solid var(--red);display:grid;gap:8px;grid-template-columns:auto 1fr;align-items:center;transition:opacity .15s}#ked[hidden]{display:none}
+#ked.dim{opacity:.18;pointer-events:none}#kedT{grid-column:1/-1;margin:0;font-size:14px;line-height:1.35;text-align:center}#kedT.bad{color:#b3261a;font-weight:700}
+#kedS,#kedB{display:flex;gap:6px;align-items:center;justify-content:flex-end}#kedS{justify-content:flex-start}#kedS b{min-width:86px;text-align:center;font-size:15px;white-space:nowrap}#ked button{min-width:44px;height:44px;padding:0 10px;border-radius:6px;background:var(--tx);color:#fbeed2;font-size:15px;white-space:nowrap}#ked button.ok{background:#c23a22}#ked button:disabled{opacity:.35}
+@media(max-width:430px){#ked{grid-template-columns:1fr}#kedS,#kedB{justify-content:center}#kedB button{flex:1}}
+@media(orientation:landscape) and (max-width:700px){#lvl{padding-right:0}#lvl>span{display:none}}
+#box .row{flex-wrap:wrap}#box .row .btn{white-space:nowrap;flex:1 1 auto}
+/* 窄竖屏：顶栏多了按键设置，经验只留进度条 */
+@media(orientation:portrait) and (max-width:430px){#res{gap:5px}#lvl{padding-right:10px;gap:6px}#lvl small{display:none}#lvl u{width:44px;height:8px;border-radius:4px}#money>*{flex:none}}
+@media(orientation:portrait) and (max-width:360px){#lvl{padding-right:0}}

@@ -33,6 +33,7 @@
       <div id="lvl" title="队伍等级"><b></b><span><small></small><u><i></i></u></span></div>
       <div id="money" title="金币"></div>
       <button id="bSave" class="ico" aria-label="存档" title="存档"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></button>
+      <button id="bKeys" class="ico" aria-label="按键设置" title="按键设置"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/><path d="M8 9.8v4.4M5.8 12h4.4"/><circle cx="15" cy="13.4" r="1"/><circle cx="17.8" cy="10.6" r="1"/></svg></button>
       <button id="bSnd" class="ico" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button>
     </div>
   </header>
@@ -57,6 +58,12 @@
     <div id="hTabs" class="tabs"></div>
     <div id="hInfo"></div>
   </div>
+</section>
+
+<section id="ked" hidden aria-label="按键设置">
+  <p id="kedT"></p>
+  <div id="kedS"><button data-e="-" aria-label="缩小">－</button><b id="kedN"></b><button data-e="+" aria-label="放大">＋</button></div>
+  <div id="kedB"><button data-e="reset">恢复默认</button><button data-e="cancel">取消</button><button class="ok" data-e="save">保存</button></div>
 </section>
 
 <section id="modal" class="scr" hidden><div id="box"></div></section>
