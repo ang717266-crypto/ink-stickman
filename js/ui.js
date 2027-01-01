@@ -28,6 +28,7 @@ const UI = {
   ch: 0, hero: 'yue', hudT: 0, hint: null,
   show(id) { for (const s of ['home', 'heroes', 'modal', 'hud']) $(s).hidden = s !== id; },
   home() {
+    { const D = Save.d, t = D.team.filter(unlocked); if (t.length !== D.team.length) D.team = t.length ? t : ['yue']; } // 旧存档里可能有现在还没解锁的英雄
     this.show('home'); Snd.fight = false; const n = nextStage(); this.ch = this.ch ?? 0;
     newWorld('home', this.ch); Snd.mood = this.ch; const t = HORDER.filter(unlocked);     W.x0 = -200; const od = ['yue', 'quan', 'chen', 'ye', 'yu'].filter(h => t.includes(h)), gap = od.length > 4 ? 56 : od.length > 3 ? 62 : 80; W.heroes = od.map((h, i) => { const f = makeHero(h, 196 + (i - (od.length - 1) / 2) * gap); f.dir = 1; return f; }); W.lead = -1; W.heroes[-1] = undefined;
     const D = Save.d, need = xpNeed(D.lv); W.heroes.forEach(f => { f.home = f.x; }); this.inked();
