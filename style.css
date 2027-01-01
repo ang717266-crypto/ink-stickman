@@ -200,3 +200,5 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .side .btn{background:var(--tx);color:#fbeed2;border-radius:6px}.side .btn.hot,.up{background:var(--red);color:#fff6e2}.up{border-radius:6px}.up:disabled{background:#d5bf95;color:#6f5a3e}.side .btn:disabled{opacity:1;background:#d5bf95;color:#6f5a3e}
 .back,.bone{border-radius:6px;color:#fbeed2}
 #box{border-radius:4px;border-top:5px solid var(--red)}#box .btn{border-radius:6px}.btn.hot{background:#c23a22}
+#dummy { width: auto; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+@media (max-width: 360px) { #tools { gap: 4px; } #tools button { min-width: 42px; font-size: 13px; } #dummy { width: 44px; padding: 0 6px; white-space: normal; line-height: 1.15; } }

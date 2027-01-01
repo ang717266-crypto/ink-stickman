@@ -69,9 +69,10 @@ const UI = {
     this.tip(''); this.hint = undefined; this.mark(null);
   },
   // 训练场：单人对木桩或敌人，选项随时可改
-  train() { startTrain(); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.buildTeam(); this.syncLead(true); this.hint = undefined; this.mark(null); this.trainBar(); this.tip(Input.kb ? '按 1 到 4 换英雄，T 慢放，Esc 打开训练设置' : '点头像换英雄，右上角可以慢放、换对手、看骨骼'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 5000); },
-  trainBar() { const t = !!W.tr; $('auto').hidden = $('coin').hidden = t; $('slow').hidden = !t; $('pause').textContent = t ? '设置' : '暂停'; $('pause').setAttribute('aria-label', t ? '训练设置' : '暂停'); const s = TR.speed; $('slow').textContent = s === 1 ? '慢放' : s === .5 ? '½ 速' : '¼ 速'; $('slow').classList.toggle('on', s < 1); },
+  train() { startTrain(); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.buildTeam(); this.syncLead(true); this.hint = undefined; this.mark(null); this.trainBar(); this.tip(Input.kb ? '按 1 到 4 换英雄，R 重置木桩，T 慢放，Esc 打开训练设置' : '点头像换英雄，右上角可以重置木桩、慢放、换对手'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 5000); },
+  trainBar() { const t = !!W.tr; $('auto').hidden = $('coin').hidden = t; $('slow').hidden = $('dummy').hidden = !t; $('pause').textContent = t ? '设置' : '暂停'; $('pause').setAttribute('aria-label', t ? '训练设置' : '暂停'); const s = TR.speed; $('slow').textContent = s === 1 ? '慢放' : s === .5 ? '½ 速' : '¼ 速'; $('slow').classList.toggle('on', s < 1); },
   trainSlow() { TR.speed = TR.speed === 1 ? .5 : TR.speed === .5 ? .25 : 1; this.trainBar(); },
+  trainReset() { trainReset(); this.hudT = 0; this.tip('木桩和伤害统计已重置'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 1400); },
   trainPick(h) { trainHero(h); this.buildTeam(); this.syncLead(true); this.hudT = 0; },
   trainMenu() {
     W.paused = 1; $('modal').hidden = false; const top = $('box').scrollTop, row = (n, k, o) => `<div class="tr"><span>${n}</span><div>${o.map(([v, t]) => `<button data-o="${k}" data-w="${v}" class="${String(TR[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
@@ -188,7 +189,7 @@ function bindInput() {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA') return;
     if (!$('modal').hidden) { const q = s => $('box').querySelector(s); if (e.code === 'Escape' && q('[data-a="resume"]')) q('[data-a="resume"]').click(); else if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); q('.hot').click(); } return; }
     if (!$('heroes').hidden && e.code === 'Escape') { $('hBack').click(); return; }
-    if ($('hud').hidden) return; if (e.code === 'KeyT') W.tr ? UI.trainSlow() : toggleAuto(); Snd.init(); K[e.code] = 1; ax(); if (KM[e.code]) { e.preventDefault(); Input.press(KM[e.code]); } if (W.tr && /^Digit[1234]$/.test(e.code)) UI.trainPick(HORDER[+e.code[5] - 1]); else if (/^Digit[123]$/.test(e.code)) switchTo(+e.code[5] - 1); if (e.code === 'Escape') UI.pause(); });
+    if ($('hud').hidden) return; if (e.code === 'KeyR' && W.tr) UI.trainReset(); if (e.code === 'KeyT') W.tr ? UI.trainSlow() : toggleAuto(); Snd.init(); K[e.code] = 1; ax(); if (KM[e.code]) { e.preventDefault(); Input.press(KM[e.code]); } if (W.tr && /^Digit[1234]$/.test(e.code)) UI.trainPick(HORDER[+e.code[5] - 1]); else if (/^Digit[123]$/.test(e.code)) switchTo(+e.code[5] - 1); if (e.code === 'Escape') UI.pause(); });
   addEventListener('keyup', e => { K[e.code] = 0; ax(); if (e.code === 'KeyJ') Input.atk = 0; });
   addEventListener('blur', () => { for (const k in K) K[k] = 0; Input.mx = Input.atk = 0; });
   addEventListener('pointerdown', () => Snd.init(), true); addEventListener('touchend', () => Snd.init(), true);
@@ -196,7 +197,7 @@ function bindInput() {
   for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
   cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); $('hud').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   // iOS 上阻止默认触摸后不会再产生 click，所以 HUD 按钮用 pointerup
-  $('pause').addEventListener('pointerup', () => UI.pause()); $('auto').addEventListener('pointerup', toggleAuto); $('slow').addEventListener('pointerup', () => UI.trainSlow());
+  $('pause').addEventListener('pointerup', () => UI.pause()); $('auto').addEventListener('pointerup', toggleAuto); $('slow').addEventListener('pointerup', () => UI.trainSlow()); $('dummy').addEventListener('pointerup', () => UI.trainReset());
   // 鼠标：左键攻击，右键闪避
   cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || $('hud').hidden) return; if (e.button === 0) Input.press('atk'); if (e.button === 2) Input.press('dash'); });
   addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0 && !K.KeyJ) Input.atk = 0; });

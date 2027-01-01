@@ -183,4 +183,4 @@ M('s_rise', [[0, 'Sword_Regular_A', .08], [.15, 'Sword_Regular_A', .17], [.25, '
 M('s_tiger', [[0, 'Melee_Hook', .04], [.32, 'Melee_Hook', .19], [.38, 'Melee_Hook', .2], [.44, 'Melee_Hook', .29], [.72, 'Melee_Hook', .42], [1, 'Melee_Hook_Rec', .25]], { mix: MIXG, air: 1 });
 M('s_final', [[0, 'Punch_Cross', .05], [.38, 'Punch_Cross', .17], [.47, 'Punch_Cross', .29], [.78, 'Punch_Cross', .42], [1, 'Punch_Cross', .7]], { mix: MIXG, air: 1 });
 M('s_frost', [[0, 'Crouch_Idle_Loop', 0], [.53, 'Sword_Block', .25], [.58, 'Hit_Chest', .02], [1, 'Hit_Chest', .3]], { mix: MIXG, air: 1 });
-M('s_flash', [[0, 'Sword_Dash', .06], [.14, 'Sword_Dash', .21], [.26, 'Sword_Dash', .33], [.68, 'Sword_Dash', .5], [1, 'Sword_Dash', .95]], { mix: MIXG, air: 1 });
+M('s_flash', [[0, 'Sword_Dash', .06], [.103, 'Sword_Dash', .21], [.191, 'Sword_Dash', .33], [.47, 'Sword_Dash', .5], [.545, 'Sword_Dash', .8], [.87, 'Sword_Dash', .82], [1, 'Sword_Dash', .95]], { mix: MIXG, air: 1 });

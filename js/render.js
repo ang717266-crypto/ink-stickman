@@ -50,8 +50,11 @@ function resize() {
   motes = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: rnd(.4, 1.4), p: rnd(TAU) }));
 }
 
+// 战斗镜头比场景近 13%，人物更大；主角跳得很高时自动拉远一点，头和刀尖不会被屏幕上沿裁掉
+const ZOOM = 1.13; let zf = ZOOM;
+function fitZoom() { const f = W.heroes[W.lead]; let top = 0; if (f && !f.dead && f.j.head) top = f.y + Math.max(-f.j.head.y + 26, -f.j.tip.y + 8) * f.s; const A = f && f.act, far = A && A.d.far && A.t > A.d.far[0] && A.t < A.d.far[1], to = far ? .74 : clamp(GY / SC / (top + 14), .86, ZOOM); zf += (to - zf) * (to < zf ? (far ? .1 : .22) : .07); return zf; }
 function render() {
-  const c = cx, T = THEME[W.theme], cam = W.cam; let z = SC * (cam.z || 1); cam.vw = VW / z; z *= 1 + (W.punch || 0);
+  const c = cx, T = THEME[W.theme], cam = W.cam; let z = SC * (W.mode === 'home' || W.mode === 'show' ? cam.z || 1 : fitZoom()); cam.vw = VW / z; z *= 1 + (W.punch || 0);
   let gy = GY, ox = VW / 2; if (W.mode === 'show' && VW > VH) ox = VW * .3; if (W.mode === 'show') gy = VW > VH ? VH * .78 : VH * .36; if (W.mode === 'home') gy = VW > VH ? VH * .8 : VH * .46;
   const sh = W.shake > .3 ? [rnd(-W.shake, W.shake) * .5, rnd(-W.shake, W.shake) * .5] : [0, 0]; sh[0] -= (W.kx || 0) * SC; sh[1] += (W.ky || 0) * SC;
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -89,7 +92,7 @@ function drawBanner(c, b, gy) {
 }
 function grass(c, T, cam, z, front) {
   const a = cam.x - cam.vw * .75, b = cam.x + cam.vw * .75; c.fillStyle = T.gnd[0]; c.beginPath(); const st = front ? 23 : 9;
-  for (let i = Math.floor(a / st); i * st < b; i++) { const r = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1, r2 = (r * 97) % 1, x = i * st + r * 8, h = front ? 4 + r2 * 9 : 3 + r2 * 10, l = (r - .5) * 9 + Math.sin((W.rt || 0) * 1.7 + i) * 1.6; if (W.theme === 2 && r > .5) continue; c.moveTo(x - 1.8, 2); c.quadraticCurveTo(x, -h * .5, x + l, -h); c.quadraticCurveTo(x + 2, -h * .4, x + 2, 2); } c.fill();
+  for (let i = Math.floor(a / st); i * st < b; i++) { const r = Math.abs(Math.sin(i * 127.1) * 43758.5) % 1, r2 = (r * 97) % 1, x = i * st + r * 8, b0 = front ? 6 : 2, h = front ? r2 * 7 - 1 : 3 + r2 * 10, l = (r - .5) * 9 + Math.sin((W.rt || 0) * 1.7 + i) * 1.6; if (W.theme === 2 && r > .5) continue; c.moveTo(x - 1.8, b0); c.quadraticCurveTo(x, -h * .5, x + l, -h); c.quadraticCurveTo(x + 2, -h * .4, x + 2, b0); } c.fill();
   if (!front) { c.fillStyle = T.lay[1]; c.globalAlpha = .55; c.fillRect(a, 0, b - a, 1.1); c.globalAlpha = 1; }
 }
 function drawZone(c, z) {
@@ -108,7 +111,11 @@ function drawFighter(c, f) {
   const rise = f.spawn > 0 ? f.spawn / (D.boss ? 1.1 : .65) * 95 * f.s : 0; c.translate(f.x + jx, -f.y + rise);
   const A = f.act, blink = f.inv > 0 && !A && !(f.dashT > 0) && !f.team && Math.sin(W.rt * 50) > .3; if (blink) c.globalAlpha = .55;
   c.scale(f.dir * f.s * (1 - (f.sq || 0) * .6), f.s * (1 + (f.sq || 0)));
+  // 大招和忍者的招式：本体外面描一圈浅色边，和残影、暗下来的背景分开
+  if (!f.team && A && A.sk && (A.d.ult || f.h === 'ye')) { const a0 = c.globalAlpha, q = pale(f.look.col); c.globalAlpha = .9; for (const [x, y] of [[1.7, 0], [-1.7, 0], [0, 1.5], [0, -1.7]]) { c.save(); c.translate(x, y); drawBody(c, f.j, f.dp || f.cur, f.look, { solid: q }); c.restore(); } c.globalAlpha = a0; }
   if (D.post) drawPost(c, f); else if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.dp || f.cur, f.look, { solid: f.flash > .04 ? (f.team ? '#fff' : '#b3261a') : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, bones: (showBones && W.mode === 'show' && !f.team) || (W.mode === 'train' && TR.bones) });
+  // 脚掌踩实的地方压一道浅色的地面线，黑脚和黑地才分得开
+  if (!D.post && !D.fly && f.y < 2 && f.spawn <= 0) { c.fillStyle = THEME[W.theme].lay[0]; for (const n of ['fF', 'fB']) { const q = f.j[n], k = clamp(1 + q.y / 5, 0, 1); if (k > 0) { c.globalAlpha = .95 * k; c.beginPath(); c.ellipse(q.x + 2.6, 2.5, 9.5 * k, 1.25, 0, 0, TAU); c.fill(); } } c.globalAlpha = 1; }
   c.restore();
   // 武器拖尾：直接取刀尖与刀身的运动轨迹
   drawTrail(c, f, smoothTrail(f.trail));
@@ -166,7 +173,7 @@ function drawPart(c, p) {
     case 'pop': c.globalAlpha = q; c.fillStyle = p.col; star4(c, p.x, y, p.r * (.6 + u * .7), p.x); break;
     case 'shock': c.globalAlpha = q; c.strokeStyle = p.col; c.lineWidth = 6 * q + 1; c.beginPath(); c.ellipse(p.x, y + 2, p.r * ease(u), p.r * ease(u) * .2, 0, 0, TAU); c.stroke(); break;
     case 'crack': c.globalAlpha = q; c.strokeStyle = p.col; c.lineWidth = 2.4 * q; c.beginPath(); p.seed.forEach((s, i) => { const d = (i - 4) / 4 * p.r; c.moveTo(p.x, 4); c.lineTo(p.x + d * .5 + s * 20, 6 + Math.abs(s) * 14); c.lineTo(p.x + d, 5 + s * 9 + 4); }); c.stroke(); break;
-    case 'ghost': c.save(); c.globalAlpha = p.full ? Math.min(1, q * 2.2) : q * (p.a || .5); c.translate(p.x, y); c.scale(p.dir * p.s, p.s); drawBody(c, solve(p.p, WEAPON[p.look.wp].len, {}, boneOf(p.look)), p.p, p.look, { solid: p.full ? null : p.ink ? INK : p.look.col }); c.restore(); break;
+    case 'ghost': c.save(); c.globalAlpha = p.full ? Math.min(1, q * 2.2) : q * (p.a || (p.look === HERO.ye.look ? .34 : .5)); c.translate(p.x, y); c.scale(p.dir * p.s, p.s); drawBody(c, solve(p.p, WEAPON[p.look.wp].len, {}, boneOf(p.look)), p.p, p.look, { solid: p.full ? '#7b66b8' : p.ink ? INK : p.look.col }); c.restore(); break;
     case 'limb': c.globalAlpha = Math.min(1, q * 3); c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = p.r * 2; { const a = Math.cos(p.a) * p.l / 2, b = Math.sin(p.a) * p.l / 2; c.beginPath(); c.moveTo(p.x - a, y - b); c.lineTo(p.x + a, y + b + .01); c.stroke(); } break;
     case 'coin': c.fillStyle = '#ffc83a'; c.beginPath(); c.ellipse(p.x, y, Math.abs(Math.cos(p.t * 9 + p.x)) * 4 + 1, 4.6, 0, 0, TAU); c.fill(); break;
     case 'heart': c.drawImage(glow('#4fe07c'), p.x - 16, y - 16, 32, 32); c.fillStyle = '#eafff0'; c.fillRect(p.x - 2, y - 6, 4, 12); c.fillRect(p.x - 6, y - 2, 12, 4); break;
