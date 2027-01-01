@@ -137,7 +137,7 @@ function drawTrail(c, f, t) {
     for (let i = s; i < n; i++) { const u = (i - s) / (n - 1 - s), q = t[i], x = lerp(q[0], q[2], off), y = lerp(q[1], q[3], off), dx = q[2] - q[0], dy = q[3] - q[1], d = Math.hypot(dx, dy) || 1, h = w * f.s * Math.pow(u, 1.3) * Math.sqrt(Math.min(1, (1 - u) * 6 + .08)); L.push([x - dx / d * h, y - dy / d * h]); R.push([x + dx / d * h, y + dy / d * h]); }
     c.globalAlpha = a; c.fillStyle = col; c.beginPath(); for (const q of L) c.lineTo(q[0], -q[1]); for (const q of R.reverse()) c.lineTo(q[0], -q[1]); c.fill(); };
   // 无尘的剑光：一道干净的白青细弧，不铺宽墨
-  if (f.look.clean) { line(.16, .92, sk ? 9 : 6.5, .32, '#3d5c66'); line(.1, .86, sk ? 6.5 : 4.6, .85, '#a4dcdc'); line(.05, .8, sk ? 3 : 2.1, 1, '#ffffff'); c.restore(); return; }
+  if (f.look.clean) { line(.16, .92, sk ? 9 : 6.5, sk ? .6 : .32, sk ? '#1d5551' : '#3d5c66'); line(.1, .86, sk ? 6.5 : 4.6, .85, sk ? '#4fb9ad' : '#a4dcdc'); line(.05, .8, sk ? 3 : 2.1, 1, '#ffffff'); c.restore(); return; }
   if (!f.team) { line(.2, .95, sk ? 15 : 8, sk ? .5 : .26, INK); line(.13, .9, sk ? 10 : 5, sk ? .75 : .5, f.look.col); } // 先铺一层宽墨，再压一层英雄色
   line(.1, .9, 3.4, .16, INK); for (const [o, fr, w, a] of STRAND) line(o, fr, w, a, f.look.col); line(.02, .7, .8, .9, '#fff6df'); c.restore();
 }

@@ -129,9 +129,9 @@ function hitFx(src, t, o, dir, big, px, mid) {
   let a = o.cut; if (a === undefined && kd === 'cut' && src.trail && src.trail.length > 3) { const q = src.trail, m = q[q.length - 1], n = q[q.length - 4]; a = Math.atan2(-(m[1] - n[1]), (m[0] - n[0]) * dir); } if (a === undefined) a = rnd(-.5, .5);
   const at = { x: px, y, dir, col, seed: Math.random() * 99 | 0 };
   const clean = src.look.clean; // 无尘命中只留一道细白青痕，不溅大片墨
-  if (clean) P({ k: 'fx', fn: 'mark', ...at, r: r * (big ? 1.05 : .95), a, b: 4, w: big ? 3.2 : 2.2, life: big ? .32 : .2 }); else if (kd === 'cut') P({ k: 'fx', fn: 'hcut', ...at, r: r * (big ? 1.35 : 1.1), a, life: big ? .3 : .2 }); else if (o.kind === 'ice') P({ k: 'fx', fn: 'flake', ...at, r: 17, life: .4 }); else P({ k: 'fx', fn: kd === 'pierce' ? 'hpierce' : 'hpunch', ...at, r: r * (kd === 'pierce' ? .62 : src.h === 'quan' ? .5 : .7), a: o.vy ? -Math.atan2(s0(o.vy), Math.abs(o.vx)) : 0, life: big ? .3 : .2 });
+  if (o.hk) { } else if (clean) P({ k: 'fx', fn: 'mark', ...at, r: r * (big ? 1.05 : .95), a, b: 4, w: big ? 3.2 : 2.2, life: big ? .32 : .2 }); else if (kd === 'cut') P({ k: 'fx', fn: 'hcut', ...at, r: r * (big ? 1.35 : 1.1), a, life: big ? .3 : .2 }); else if (o.kind === 'ice') P({ k: 'fx', fn: 'flake', ...at, r: 17, life: .4 }); else P({ k: 'fx', fn: kd === 'pierce' ? 'hpierce' : 'hpunch', ...at, r: r * (kd === 'pierce' ? .62 : src.h === 'quan' ? .5 : .7), a: o.vy ? -Math.atan2(s0(o.vy), Math.abs(o.vx)) : 0, life: big ? .3 : .2 });
   if (kd === 'punch' && !o.light) P({ k: 'fx', fn: 'tap', ...at, r: big ? 34 : 23, life: big ? .17 : .12 });
-  if (big && near) P({ k: 'fx', fn: clean ? 'ring' : 'burst', ...at, r: r * (src.h === 'quan' ? .85 : 1.15), life: .26 });
+  if (big && near && !o.hk) P({ k: 'fx', fn: clean ? 'ring' : 'burst', ...at, r: r * (src.h === 'quan' ? .85 : 1.15), life: .26 });
   for (let i = 0, n = (big ? 12 : 6) >> (near ? 0 : 1); i < n; i++) { const q = rnd(-.75, .75), v = rnd(.35, 1) * (big ? 620 : 400); P({ k: 'spark', x: px, y, vx: dir * Math.cos(q) * v, vy: Math.sin(q) * v + 50, col: i % 3 ? col : '#fff6dc', life: rnd(.14, .34), r: rnd(1.2, 2.8) }); }
   ink(px, mid, (big ? 8 : 3) >> (clean ? 1 : 0), big ? 260 : 180, dir);
   const c = Math.min(1.35, 1 + (W.combo % 24) * .015); if (me) Snd.play('hurt'); Snd.play(kd === 'cut' ? (big ? 'cutbig' : 'cut') : kd === 'pierce' ? (big ? 'cutbig' : 'stick') : big ? 'thudbig' : 'thud', big ? 1 : c);
@@ -333,7 +333,7 @@ key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f
   if (key === 'flip' && FLIP[wp].yaw) { f.yr = TAU * EASE.io(1 - f.flip / f.flip0); if (f.yr > Math.PI) f.yr -= TAU; } else if (f.yr) { f.yr *= Math.exp(-dt * 20); if (Math.abs(f.yr) < .05) f.yr = 0; } // 旋身被出招打断时顺势转回来
   const th = (A ? yawOf(A) : 0) || f.yr || (f.tn > 0 ? Math.PI * EASE.io(f.tn / .13) : 0); f.dp = null; if (th) { f.sw3 = [j.tip.x - j.hip.x, j.tip.y, j.hip.x]; f.dp = turn3D(j, cur, th, f.look); }
   // 刀光：按刀身转过的角度补点，快挥时也是圆弧；只有挥动够快才有，蓄力时没有
-  const tr = f.trail; while (tr.length && f.at - tr[0][4] > .1) tr.shift();
+  const tr = f.trail; while (tr.length && f.at - tr[0][4] > (f.look.clean && A && A.sk ? .2 : .1)) tr.shift();
   if (A && A.d.trail) {
     const H = j.hF, L = Math.hypot(j.tip.x - H.x, j.tip.y - H.y), n = [f.x + f.dir * f.s * H.x, f.y - f.s * H.y, Math.atan2(-(j.tip.y - H.y), (j.tip.x - H.x) * f.dir), L * f.s], l = f.lt; f.lt = n;
     if (l && f.ltA === A && A.t > (A.d.t0 || 0) && A.t < (A.d.t1 || 9) && !(A.d.ev.length === 2 && A.t < A.d.ev[1][0] - .09)) { let da = (n[2] - l[2]) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (Math.abs(da) * n[3] + Math.hypot(n[0] - l[0], n[1] - l[1]) * .5 > 6.5 * f.s) { const N = clamp(Math.ceil(Math.abs(da) / .28), 1, 10); for (let i = 1; i <= N; i++) { const u = i / N, a = l[2] + da * u, x = lerp(l[0], n[0], u), y = lerp(l[1], n[1], u); tr.push([x + Math.cos(a) * n[3], y + Math.sin(a) * n[3], x + Math.cos(a) * n[3] * .35, y + Math.sin(a) * n[3] * .35, f.at - dt * (1 - u)]); } } }
