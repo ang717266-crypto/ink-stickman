@@ -122,7 +122,7 @@ const WEAPON = {
   } },
   bow: { len: 6, d() { } },
 fist: { len: 8, both: 1, d() { } },
-  dagger: { len: 25, both: 1, d(c, k) { edge(c, k, () => { c.moveTo(-5, -1.3); c.lineTo(2.6, -1.3); c.lineTo(2.4, -3.6); c.lineTo(4.4, -3.6); c.lineTo(4.6, -1.8); c.quadraticCurveTo(17, -3.4, 27, 4.6); c.quadraticCurveTo(15, 2.2, 4.6, 2); c.lineTo(4.4, 3.8); c.lineTo(2.4, 3.8); c.lineTo(2.6, 1.3); c.lineTo(-5, 1.3); }); } },
+  dagger: { len: 25, both: 1, d(c, k, look) { if (look && look.shade) return dye(look.shade, () => shadeBlade(c, k, look.shade === 'oni')); edge(c, k, () => { c.moveTo(-5, -1.3); c.lineTo(2.6, -1.3); c.lineTo(2.4, -3.6); c.lineTo(4.4, -3.6); c.lineTo(4.6, -1.8); c.quadraticCurveTo(17, -3.4, 27, 4.6); c.quadraticCurveTo(15, 2.2, 4.6, 2); c.lineTo(4.4, 3.8); c.lineTo(2.4, 3.8); c.lineTo(2.6, 1.3); c.lineTo(-5, 1.3); }); } },
   club: { len: 30, d(c) { c.fillStyle = INK; poly(c, -5, -1.5, 12, -2, 30, -6, 34, 0, 30, 6, 12, 2, -5, 1.5); poly(c, 20, -4, 23, -10, 26, -5); poly(c, 20, 4, 23, 10, 26, 5); } },
   spear: { len: 58, two: 1, d(c, k) { c.fillStyle = INK; c.fillRect(-30, -1.3, 78, 2.6); poly(c, 44, -5, 62, 0, 44, 5, 48, 0); c.fillStyle = k; poly(c, 47, .6, 62, 0, 45, 4.6); } },
   ebow: { len: 6, d() { } },
@@ -178,7 +178,7 @@ function drawBody(c, j, p, look, o = {}) {
   const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), tl = (p.bn || 0) * 4 * boneOf(look).tor, at = (u, f) => { f += tl * Math.max(0, u * (1 - u)); return [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f]; };
   const foot = (f, kn, ft) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = lerp(a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), (ft || 0) + p.rot, p.pw || 0), C = Math.cos(q), S = Math.sin(q), fc = p.tc || 1, Z = z * (look.hero ? 1.2 : 1.08), m = (x, y) => [f.x + (x * fc * C - (y - 2.2) * S) * Z, f.y + .7 * z + (x * fc * S + (y - 2.2) * C) * Z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
   const robe = look.robe && robeShape(j, p, at);
-  if (robe) robeBack(c, robe, o.solid); if (look.mail) mailBack(c, j, p, at, o.solid);
+  if (robe) robeBack(c, robe, o.solid); if (look.mail) mailBack(c, j, p, at, o.solid); if (look.shade) shadeBack(c, j, p, at, o.solid, look.shade);
   c.beginPath();
   limb(c, j.sB, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, (B.fi || B.wr * 1.28) * z);
   limb(c, j.hip, j.kB, j.fB, B.th * z, B.kn * z, B.an * z); foot(j.fB, j.kB, p.pB);
@@ -191,15 +191,16 @@ function drawBody(c, j, p, look, o = {}) {
   if (!o.solid) { const g = c.globalAlpha; c.lineJoin = 'round'; c.strokeStyle = look.rim; c.lineWidth = 1.5; if (look.body) c.globalAlpha = g * .55; c.stroke(); c.globalAlpha = g; }
   c.fillStyle = ink; c.fill();
   const arm = () => { c.beginPath(); limb(c, j.sF, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, (B.fi || B.wr * 1.28) * z); };
-  if (robe) robeFront(c, robe, j, p, at, o.solid, ink, arm); if (look.mail) mailFront(c, j, p, at, B, o.solid, arm, ink);
+  if (robe) robeFront(c, robe, j, p, at, o.solid, ink, arm); if (look.mail) mailFront(c, j, p, at, B, o.solid, arm, ink); if (look.shade) shadeFront(c, j, p, at, B, o.solid, arm, ink, look);
   if (!o.solid) {
     const band = (u0, u1, w, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(...at(u0, -w - .3)); c.quadraticCurveTo(...at(u0 - .03, 0), ...at(u0, w - .3)); c.lineTo(...at(u1, w - .5)); c.quadraticCurveTo(...at(u1 - .03, 0), ...at(u1, -w - .5)); c.closePath(); c.fill(); };
     if (look.sash && !robe) { band(.07, .27, B.wa + 1.5, look.sash); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = .6; c.beginPath(); c.moveTo(...at(.17, -B.wa - 1)); c.lineTo(...at(.16, B.wa + .6)); c.stroke(); }
     if (look.wraps) for (const [e, h] of [[j.eB, j.hB], [j.eF, j.hF]]) { c.beginPath(); cap(c, { x: lerp(e.x, h.x, .36), y: lerp(e.y, h.y, .36) }, { x: lerp(e.x, h.x, .86), y: lerp(e.y, h.y, .86) }, B.el * 1.06, B.wr * 1.16); c.fillStyle = look.cc; c.fill(); c.strokeStyle = 'rgba(20,6,4,.55)'; c.lineWidth = .7; const qx = -(h.y - e.y), qy = h.x - e.x, d = Math.hypot(qx, qy) || 1; c.beginPath(); for (const u of [.44, .6, .76]) { const x = lerp(e.x, h.x, u), y = lerp(e.y, h.y, u), v = lerp(e.x, h.x, u + .07), w = lerp(e.y, h.y, u + .07), r = B.el * .95; c.moveTo(x + qx / d * r, y + qy / d * r); c.lineTo(v - qx / d * r, w - qy / d * r); } c.stroke(); c.fillStyle = ink; c.beginPath(); blob(c, h.x, h.y, B.fi); c.fill(); }
     if (look.mail) pauldron(c, j.sF, j.eF, p.rot + p.to); // 肩甲压在胸甲上，战巾再压在肩甲上
+    if (look.shade) shadePad(c, j.sF, j.eF, p.rot + p.to, 0, look.shade);
     if (look.collar) { const [cx, cy] = at(1.04, .9), a = p.rot + p.to + .32; c.save(); c.translate(cx, cy); c.rotate(a); c.fillStyle = look.cc; c.beginPath(); c.moveTo(-6.4, -1.6); c.quadraticCurveTo(0, -3.6, 6.2, -2.4); c.quadraticCurveTo(7.6, 1, 5, 3.4); c.quadraticCurveTo(-1, 5, -6, 2.6); c.quadraticCurveTo(-7.6, .6, -6.4, -1.6); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = .7; c.beginPath(); c.moveTo(-5.6, .8); c.quadraticCurveTo(0, 2.4, 5.8, .2); c.stroke(); c.restore(); c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); }
     const hx = j.head, a = p.rot + p.to * .3 + p.hd * .6, q = hr / 8.6;
-    c.save(); c.translate(hx.x, hx.y); c.rotate(a); c.scale(q, q); drawHead(c, { x: 0, y: 0, sw: o.sway }, look);
+    c.save(); c.translate(hx.x, hx.y); c.rotate(a); c.scale(q, q); drawHead(c, { x: 0, y: 0, sw: o.sway }, look); if (look.shade) { shadeFace(c, p.th, look.shade); c.translate(0, -2.4); /* 面具在下，眼睛抬高一点 */ }
     c.fillStyle = look.eye; c.beginPath(); if (p.th !== undefined) for (const e of [.52, -.52]) { // 转身时两只眼睛跟着脸走，背对镜头就看不见
       const F = p.th + e, v = Math.sin(F); if (v < .05) continue; const m = e > 0 ? 1 : -1, x = Math.cos(F) * 7, k = m * (.45 + .6 * v); c.moveTo(x - 3.1 * k, 1.1); c.quadraticCurveTo(x - .1 * k, 2.5, x + 3.1 * k, 4.6); c.quadraticCurveTo(x - 1.1 * k, 5.5, x - 3.1 * k, 1.1); }
     else if (look.hero) { c.moveTo(.4, 1.1); c.quadraticCurveTo(3.4, 2.5, 6.6, 4.6); c.quadraticCurveTo(2.4, 5.5, .4, 1.1); } else { c.moveTo(1.6, -.6); c.lineTo(7.4, 1); c.lineTo(6.4, 3); c.lineTo(2.2, 2); } c.fill(); c.restore();
@@ -287,8 +288,10 @@ function drawCloth(c, f) {
     for (let i = 0; i < n; i++) { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, u = i / (n - 1), w = K.w * f.s * (.75 + .25 * Math.sin(u * 5 + k) + u * .35); A.push([q[i].x - dy / d * w, q[i].y + dx / d * w]); B.push([q[i].x + dy / d * w, q[i].y - dx / d * w]); F.push([dx / d, dy / d]); }
     const e = n - 1, t = 3.6 * K.w * f.s * .8, run = a => { for (let i = 0; i < n - 1; i++) c.quadraticCurveTo(a[i][0], a[i][1], (a[i][0] + a[i + 1][0]) / 2, (a[i][1] + a[i + 1][1]) / 2); c.lineTo(a[e][0], a[e][1]); };
     c.fillStyle = K.col; c.beginPath(); c.moveTo(A[0][0], A[0][1]); run(A); // 末端剪成燕尾
-    c.lineTo(A[e][0] + F[e][0] * t, A[e][1] + F[e][1] * t); c.lineTo(q[e].x, q[e].y); c.lineTo(B[e][0] + F[e][0] * t * .55, B[e][1] + F[e][1] * t * .55); c.lineTo(B[e][0], B[e][1]); run2(c, B); c.closePath(); if (K.edge) { c.strokeStyle = K.edge; c.lineWidth = 1.7 * f.s; c.lineJoin = 'round'; c.stroke(); } c.fill();
+    c.lineTo(A[e][0] + F[e][0] * t, A[e][1] + F[e][1] * t); c.lineTo(q[e].x, q[e].y); c.lineTo(B[e][0] + F[e][0] * t * .55, B[e][1] + F[e][1] * t * .55); c.lineTo(B[e][0], B[e][1]); if (K.torn) tear(c, B, q); else run2(c, B); c.closePath(); if (K.edge) { c.strokeStyle = K.edge; c.lineWidth = 1.7 * f.s; c.lineJoin = 'round'; c.stroke(); } c.fill();
     c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = .7 * f.s; c.beginPath(); c.moveTo(q[0].x, q[0].y); for (let i = 1; i < e; i++) c.quadraticCurveTo(q[i].x, q[i].y, (q[i].x + q[i + 1].x) / 2, (q[i].y + q[i + 1].y) / 2); c.stroke();
   });
 }
+// 破边：下沿撕出大小不一的缺口，越靠末端越碎
+function tear(c, B, q) { for (let i = B.length - 1; i > 0; i--) { const P = (u, k) => [lerp(lerp(B[i][0], B[i - 1][0], u), lerp(q[i].x, q[i - 1].x, u), k), lerp(lerp(B[i][1], B[i - 1][1], u), lerp(q[i].y, q[i - 1].y, u), k)], d = i < 3 ? 0 : .35 + .75 * hash(i, 31); if (d) { c.lineTo(...P(.3, -.25)); c.lineTo(...P(.5, d)); c.lineTo(...P(.72, 0)); } c.lineTo(...B[i - 1]); } }
 function run2(c, a) { for (let i = a.length - 1; i > 0; i--) c.quadraticCurveTo(a[i][0], a[i][1], (a[i][0] + a[i - 1][0]) / 2, (a[i][1] + a[i - 1][1]) / 2); c.lineTo(a[0][0], a[0][1]); }

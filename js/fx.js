@@ -1,5 +1,5 @@
 // 技能特效：每个招式一套专属的水墨笔触。坐标原点在粒子位置，x 朝出招方向，y 向下
-const PALE = { '#dc9a26': '#ffe29a', '#2f9f98': '#c9fff6', '#d4583a': '#ffc46a', '#9683c4': '#e6dbff', '#8fb8c0': '#effcff', '#8fb2e0': '#eef5ff', '#c8952f': '#ffe3a0' };
+const PALE = { '#dc9a26': '#ffe29a', '#2f9f98': '#c9fff6', '#d4583a': '#ffc46a', '#9683c4': '#e6dbff', '#8fb8c0': '#effcff', '#8fb2e0': '#eef5ff', '#c8952f': '#ffe3a0', '#9a6be0': '#eee5ff', '#d8344a': '#ffe6e0' };
 // 霜月剑仙的配色：墨青换成月下的冰蓝与银白
 const MOONC = { '#1d5551': '#2c4a72', '#3d5c66': '#35527a', '#37a99c': '#7fa9e0', '#4fb9ad': '#8db8e8', '#6fd0c2': '#a9cbf2', '#a4dcdc': '#b4d2f5', '#dff6f6': '#e4effd', '#f2fffb': '#ffffff', '#dffaf4': '#e9f2ff', '#e2fff8': '#ffffff' }, tc = (p, col) => p.tm === 'moon' ? MOONC[col] || col : col;
 const pale = col => PALE[col] || '#fff1d0';
@@ -184,4 +184,4 @@ function ice(c, x, y, h, w, l) { shape(c, '#35527a', () => { c.moveTo(x - w, y);
 // 每款皮肤一套特效，没写的招式沿用原版
 const FXT = { moon: FXM };
 function drawFx(c, p) { const u = clamp(p.t / p.life, 0, 1); if (p.t < 0) return; const f = p.f; c.save(); c.translate((f ? f.x : p.x) + (p.ox || 0) * (f ? f.dir : p.dir), -(f ? f.y : p.y) - (p.oy || 0)); c.scale(f ? f.dir : p.dir, 1); (p.tm && FXT[p.tm][p.fn] || FX[p.fn])(c, p, u); c.restore(); }
-function petals(x, y, col, n) { for (let i = 0; i < n; i++) P({ k: 'fx', fn: 'petal', x: x + rnd(-20, 20), y: y + rnd(-10, 50), vx: rnd(-130, 130), vy: rnd(30, 190), g: 170, dir: 1, col, life: rnd(.7, 1.3), seed: Math.random() * 99 | 0 }); }
+function petals(x, y, o, n) { const col = o.look ? o.look.col : o, tm = o.look && o.look.fxs; for (let i = 0; i < n; i++) P({ k: 'fx', fn: 'petal', x: x + rnd(-20, 20), y: y + rnd(-10, 50), vx: rnd(-130, 130), vy: rnd(30, 190), g: 170, dir: 1, col, life: rnd(.7, 1.3), seed: Math.random() * 99 | 0, tm }); }

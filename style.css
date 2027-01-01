@@ -235,7 +235,7 @@ body:not([data-in=kb]) #pad.cus{position:fixed;left:var(--cx);top:var(--cy);bott
 /* 皮肤抽奖 */
 #gacha .side{background:radial-gradient(ellipse at 50% 0,#2a3a86,transparent 55%),linear-gradient(#171338,#0b081c);color:#eef2ff;box-shadow:-10px 0 26px rgba(5,4,20,.5)}#gBack{min-width:96px}
 .gh{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.gh h2{font:400 34px/1.1 var(--brush);margin-right:auto}.gh span{font-weight:700;font-size:17px}
-.gs{margin:8px 0}.gp{display:flex;gap:6px;margin-bottom:6px}.gp button{min-height:44px;padding:0 12px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff}.gp .on{background:#fff;color:#171338}
+.gs{margin:8px 0}.gp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:6px}.gp button{min-height:44px;padding:0 6px;white-space:nowrap;border-radius:8px;background:rgba(255,255,255,.1);color:#fff}.gp .on{background:#fff;color:#171338}
 .gn{display:grid;grid-template-columns:1fr auto;align-items:center}.gn b{font:400 28px/1.2 var(--brush);color:#cfe3ff}.gn small{grid-row:2;grid-column:1/-1;font-size:14px;color:#b9c3f2}.gn em{font-style:normal;font-size:14px;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.12)}.gn em.y{background:#2f8f5c}
 #gacha .pfx button{color:#eef2ff}
 .pity{padding:9px 12px;border:1.5px solid #ffb24a;border-radius:10px;background:rgba(255,178,74,.09)}.pity p{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}.pity b{font:700 23px/1.1 var(--num);color:#ffcf6b}.pity div{height:9px;border-radius:5px;background:#332c56;overflow:hidden;margin:5px 0}.pity i{display:block;height:100%;background:linear-gradient(90deg,#ff9a3c,#ffe08a)}.pity small{font-size:14px;color:#dfe5ff}
