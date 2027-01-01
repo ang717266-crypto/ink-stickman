@@ -4,7 +4,9 @@ const BONE = { tor: 25, neck: 4, head: 8, ua: 14, la: 14, ul: 18.5, ll: 18.5 };
 // 体格：胸、腰、胯、大腿、膝、踝、上臂、肘、腕的半宽
 const BODY = { ch: 6, wa: 3.9, hi: 4.3, th: 4.4, kn: 3, an: 1.9, up: 3.4, el: 2.5, wr: 2.1 };
 const boneOf = look => look.bone || BONE;
-const P0 = { x: 0, y: 0, rot: 0, to: .08, hd: 0, aF: .35, eF: .5, aB: -.3, eB: .7, lF: .3, kF: .3, lB: -.3, kB: .25, w: 1.2, s: 0, tw: 0, g: 1 };
+const P0 = { x: 0, y: 0, rot: 0, to: .08, hd: 0, aF: .35, eF: .5, aB: -.3, eB: .7, lF: .3, kF: .3, lB: -.3, kB: .25, w: 1.2, s: 0, tw: 0, g: 1,
+  // 来自 3D 动作数据的部分：脊柱弯曲 bn、躯干和各节四肢的透视长度、武器透视长度；pl 是踩地时要扣掉的重心偏移
+  bn: 0, ts: 1, a1: 1, a2: 1, b1: 1, b2: 1, l1: 1, l2: 1, m1: 1, m2: 1, wf: 1, pl: .8 };
 const PK = Object.keys(P0);
 const pose = o => Object.assign({}, P0, o);
 const seq = (...ks) => ks.map(([t, o, e]) => [t, pose(o), e]);
@@ -15,28 +17,36 @@ const EASE = {
   hit: t => t < .78 ? 1.05 * Math.pow(t / .78, 2.3) : 1.05 - .05 * EASE.io((t - .78) / .22)
 };
 
-function sample(clip, u, out) {
+// 手写关键帧取样，只在启动时烘焙用
+function sampleKeys(clip, u, out) {
   let i = 0; while (i < clip.length - 2 && u > clip[i + 1][0]) i++;
   const a = clip[i], b = clip[Math.min(i + 1, clip.length - 1)];
   const q = b[0] === a[0] ? 1 : EASE[b[2] || 'io'](clamp((u - a[0]) / (b[0] - a[0]), 0, 1));
   for (const k of PK) out[k] = lerp(a[1][k], b[1][k], q);
   return out;
 }
+// 战斗中用的取样：每个动作都是 180 帧连续姿势，帧与帧之间再插值
+const FRAMES = 180;
+function sample(clip, u, out) {
+  const n = PK.length, x = clamp(u, 0, 1) * (FRAMES - 1), i = Math.min(FRAMES - 2, x | 0), q = x - i, o = i * n;
+  for (let k = 0; k < n; k++) { const a = clip[o + k]; out[PK[k]] = a + (clip[o + n + k] - a) * q; }
+  return out;
+}
 
 function solve(p, len, j, B = BONE) {
   const S = Math.sin, C = Math.cos;
   const set = (n, x, y) => { const o = j[n] || (j[n] = { x: 0, y: 0 }); o.x = x; o.y = y; return o; };
-  const hip = set('hip', 0, 0), sh = set('sh', B.tor * S(p.to), -B.tor * C(p.to));
+  const hip = set('hip', 0, 0), sh = set('sh', B.tor * p.ts * S(p.to), -B.tor * p.ts * C(p.to)), ua = B.ua * p.a1, la = B.la * p.a2, ub = B.ua * p.b1, lb = B.la * p.b2, uf = B.ul * p.l1, lf = B.ll * p.l2, um = B.ul * p.m1, lm = B.ll * p.m2; len *= p.wf;
   const ha = p.to * .6 + p.hd, hl = B.neck + B.head * .9;
   // tw 是腰部旋转：正值前肩送出、后肩拉回，蓄力时反过来
   const nx = C(p.to), ny = S(p.to), br = (B.br || 0) + p.tw * 5, sF = set('sF', sh.x + nx * br, sh.y + ny * br), sB = set('sB', sh.x - nx * br, sh.y - ny * br);
   set('head', sh.x + hl * S(ha) + nx * (B.hx || 0), sh.y - hl * C(ha) + ny * (B.hx || 0));
-  let e = set('eF', sF.x + B.ua * S(p.aF), sF.y + B.ua * C(p.aF));
-  const hF = set('hF', e.x + B.la * S(p.aF + p.eF), e.y + B.la * C(p.aF + p.eF));
-  e = set('eB', sB.x + B.ua * S(p.aB), sB.y + B.ua * C(p.aB));
-  set('hB', e.x + B.la * S(p.aB + p.eB), e.y + B.la * C(p.aB + p.eB));
-  e = set('kF', B.ul * S(p.lF), B.ul * C(p.lF)); set('fF', e.x + B.ll * S(p.lF - p.kF), e.y + B.ll * C(p.lF - p.kF));
-  e = set('kB', B.ul * S(p.lB), B.ul * C(p.lB)); set('fB', e.x + B.ll * S(p.lB - p.kB), e.y + B.ll * C(p.lB - p.kB));
+  let e = set('eF', sF.x + ua * S(p.aF), sF.y + ua * C(p.aF));
+  const hF = set('hF', e.x + la * S(p.aF + p.eF), e.y + la * C(p.aF + p.eF));
+  e = set('eB', sB.x + ub * S(p.aB), sB.y + ub * C(p.aB));
+  set('hB', e.x + lb * S(p.aB + p.eB), e.y + lb * C(p.aB + p.eB));
+  e = set('kF', uf * S(p.lF), uf * C(p.lF)); set('fF', e.x + lf * S(p.lF - p.kF), e.y + lf * C(p.lF - p.kF));
+  e = set('kB', um * S(p.lB), um * C(p.lB)); set('fB', e.x + lm * S(p.lB - p.kB), e.y + lm * C(p.lB - p.kB));
   set('tip', hF.x + len * S(p.w), hF.y + len * C(p.w));
   set('mid', hF.x + len * .35 * S(p.w), hF.y + len * .35 * C(p.w));
   const c = C(p.rot), s = S(p.rot);
@@ -134,12 +144,12 @@ function drawBody(c, j, p, look, o = {}) {
   const t = look.th || 1, wp = WEAPON[look.wp], ink = o.solid || look.ink || INK, k = look.col, B = look.body || BODY, z = look.body ? 1 : t;
   const gr = p.g === undefined ? 1 : p.g; // 0 单手持剑，1 双手握柄，中间平滑过渡
   if (wp.two && !o.noIK && gr > .02) ik(j, { x: lerp(j.hB.x, j.hF.x - 6 * Math.sin(p.w - p.rot), gr), y: lerp(j.hB.y, j.hF.y - 6 * Math.cos(p.w - p.rot), gr) }, -1, boneOf(look));
-  const weap = (h, a) => { c.save(); c.translate(h.x, h.y); c.rotate(a); wp.d(c, o.solid ? (o.solid.length === 4 ? '#ffffff' : o.solid) + 'S' : k); c.restore(); };
+  const weap = (h, a, q = 1) => { c.save(); c.translate(h.x, h.y); c.rotate(a); if (q < .999) c.scale(q, 1); wp.d(c, o.solid ? (o.solid.length === 4 ? '#ffffff' : o.solid) + 'S' : k); c.restore(); };
   const wa = Math.PI / 2 - p.w + p.rot;
-  if (wp.both) weap(j.hB, Math.PI / 2 - (p.aB + p.eB) + p.rot + (look.wp === 'dagger' ? -.5 : 0));
+  if (wp.both) { let a = Math.PI / 2 - (p.aB + p.eB) + p.rot + (look.wp === 'dagger' ? -.5 : 0); const L = wp.len + 3; if (look.wp === 'dagger' && j.hB.y < 0 && j.hB.y + L * Math.sin(a) > -1) { const q = Math.asin(clamp((-1 - j.hB.y) / L, -1, 1)); a = Math.cos(a) < 0 ? Math.PI - q : q; } weap(j.hB, a); }
   if (look.quiver && !o.solid) { c.save(); c.translate(j.sh.x, j.sh.y); c.rotate(p.to + p.rot - .5); c.fillStyle = INK; c.beginPath(); c.moveTo(-9, -5); c.lineTo(-4, -6); c.lineTo(-3, 17); c.lineTo(-7.5, 17); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); for (const q of [-8, -6.4, -4.8]) { c.moveTo(q, -4); c.lineTo(q - 1, -13); } c.stroke(); c.fillStyle = k; for (const q of [-9, -7.4, -5.8]) c.fillRect(q - .8, -14, 1.7, 4.4); c.restore(); }
   // 全身并成一个轮廓：先描一圈细光，再整体填黑，内部不会露出接缝
-  const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), at = (u, f) => [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f];
+  const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), tl = (p.bn || 0) * 4 * boneOf(look).tor, at = (u, f) => { f += tl * Math.max(0, u * (1 - u)); return [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f]; };
   const foot = (f, kn) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), C = Math.cos(q), S = Math.sin(q), m = (x, y) => [f.x + (x * C - (y - 1.5) * S) * z, f.y + (x * S + (y - 1.5) * C) * z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
   c.beginPath();
   limb(c, j.sB, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, (B.fi || B.wr * 1.28) * z);
@@ -171,7 +181,7 @@ function drawBody(c, j, p, look, o = {}) {
     c.strokeStyle = ink; c.lineWidth = 2.1; bow(); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(2.4, -5); c.lineTo(2.4, 5); c.stroke();
     if (p.s > .3 && !o.solid) { c.strokeStyle = c.fillStyle = INK; c.lineWidth = 1.1; c.beginPath(); c.moveTo(sx, sy); c.lineTo(10, 0); c.stroke(); poly(c, 9, -2.3, 16, 0, 9, 2.3, 10.4, 0); }
     c.restore();
-  } else weap(j.hF, wa);
+  } else weap(j.hF, wa, p.wf);
   if (!o.solid && look.wp !== 'fist') { c.beginPath(); if (B.fi) blob(c, j.hF.x, j.hF.y, B.fi); cap(c, { x: lerp(j.hF.x, j.eF.x, .35), y: lerp(j.hF.y, j.eF.y, .35) }, j.hF, B.wr * z, B.wr * 1.28 * z); c.fillStyle = ink; c.fill(); }
   if (look.wp === 'sshield' && !o.solid) { c.save(); c.translate(j.hB.x + 6, j.hB.y); c.rotate(p.rot); c.fillStyle = INK; c.strokeStyle = look.rim; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-5, -27); c.quadraticCurveTo(8, -25, 11, -14); c.lineTo(11, 14); c.quadraticCurveTo(8, 24, -5, 27); c.closePath(); c.stroke(); c.fill(); c.strokeStyle = k; c.lineWidth = 1.4; c.beginPath(); c.moveTo(6.5, -17); c.lineTo(6.5, 17); c.stroke(); c.fillStyle = k; c.beginPath(); c.ellipse(3, 0, 2.6, 5, 0, 0, TAU); c.fill(); c.restore(); }
   if (o.bones) { c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); for (const [a, b] of [['hip', 'sh'], ['sh', 'head'], ['sh', 'eF'], ['eF', 'hF'], ['sh', 'eB'], ['eB', 'hB'], ['hip', 'kF'], ['kF', 'fF'], ['hip', 'kB'], ['kB', 'fB'], ['hF', 'tip']]) { c.moveTo(j[a].x, j[a].y); c.lineTo(j[b].x, j[b].y); } c.stroke(); c.fillStyle = look.col; for (const n in j) if (n !== 'mid') blob2(c, j[n].x, j[n].y, 2.1); }

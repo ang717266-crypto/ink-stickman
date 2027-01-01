@@ -36,9 +36,19 @@ const UI = {
     $('bSnd').textContent = Snd.on ? '音效开' : '音效关';
   },
   begin(i) {
-    const team = Save.d.team.filter(unlocked); startStage(i, team.length ? team : ['yue']); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.buildTeam(); this.syncLead(true); $('tip').hidden = true;
+    const team = Save.d.team.filter(unlocked); startStage(i, team.length ? team : ['yue']); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.trainBar(); this.buildTeam(); this.syncLead(true); $('tip').hidden = true;
     this.tip(''); this.hint = undefined; this.mark(null);
   },
+  // 训练场：单人对木桩或敌人，选项随时可改
+  train() { startTrain(); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.buildTeam(); this.syncLead(true); this.hint = undefined; this.mark(null); this.trainBar(); this.tip(Input.kb ? '按 1 到 4 换英雄，T 慢放，Esc 打开训练设置' : '点头像换英雄，右上角可以慢放、换对手、看骨骼'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 5000); },
+  trainBar() { const t = !!W.tr; $('auto').hidden = $('coin').hidden = t; $('slow').hidden = !t; $('pause').textContent = t ? '设置' : '暂停'; $('pause').setAttribute('aria-label', t ? '训练设置' : '暂停'); const s = TR.speed; $('slow').textContent = s === 1 ? '慢放' : s === .5 ? '½ 速' : '¼ 速'; $('slow').classList.toggle('on', s < 1); },
+  trainSlow() { TR.speed = TR.speed === 1 ? .5 : TR.speed === .5 ? .25 : 1; this.trainBar(); },
+  trainPick(h) { trainHero(h); this.buildTeam(); this.syncLead(true); this.hudT = 0; },
+  trainMenu() {
+    W.paused = 1; $('modal').hidden = false; const top = $('box').scrollTop, row = (n, k, o) => `<div class="tr"><span>${n}</span><div>${o.map(([v, t]) => `<button data-o="${k}" data-w="${v}" class="${String(TR[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+    $('box').innerHTML = `<h2>训练场</h2><div class="opts">${row('英雄', 'hero', HORDER.map(h => [h, HERO[h].n]))}${row('对手', 'foe', ['w', 'g', 's', 'a', 'h', 'B', 'T', '2', '3'].map(k => [k, FOE[k].n]))}${row('数量', 'n', [[1, '1 个'], [3, '3 个']])}${row('对手动作', 'fight', [[0, '站着挨打'], [1, '会还手']])}${row('技能冷却', 'cd', [[0, '取消'], [1, '正常']])}${row('速度', 'speed', [[1, '正常'], [.5, '½'], [.25, '¼']])}${row('显示', 'bones', [[0, '剪影'], [1, '骨骼']])}</div><div class="row"><button class="btn" data-a="home">退出</button><button class="btn hot" data-a="resume">继续</button></div>`; $('box').scrollTop = top;
+  },
+  trainSet(k, v) { TR[k] = k === 'hero' || k === 'foe' ? v : +v; if (k === 'hero') this.trainPick(v); if (k === 'foe' || k === 'n') trainFoes(); if (k === 'fight') for (const f of W.foes) f.act = null; this.trainBar(); this.trainMenu(); },
   tip(t) { $('tip').textContent = t; $('tip').hidden = !t; },
   // 新手关教学：每段只教一件事，做到了才进入下一步；对应按钮会发光
   tutStep() {
@@ -85,7 +95,7 @@ const UI = {
     if ((this.hudT -= dt) > 0) return; this.hudT = .08;
     [...$('team').children].forEach((b, i) => { const f = W.heroes[i]; b.className = 'mem' + (i === W.lead ? ' on' : '') + (f.dead ? ' dead' : ''); b.querySelector('i').style.width = Math.max(0, f.hp / f.mhp * 100) + '%'; });
     $('coin').textContent = '金币 ' + W.coins; $('boss').hidden = !W.boss; if (W.boss) { const B = W.boss; $('bossn').textContent = B.D.n; $('bossh').style.width = Math.max(0, B.hp / B.mhp * 100) + '%'; $('bossp').style.width = (B.stunT > 0 ? 0 : 100 - B.poise / B.pmax * 100) + '%'; }
-    $('prog').textContent = W.boss ? '' : W.mode === 'endless' ? `第 ${W.wave} 波` : `${W.stage / 4 + 1 | 0}-${W.stage % 4 + 1}　第 ${Math.max(1, W.seg + 1)} / ${W.total} 段`;
+    if (W.tr) { const R = W.tr, d = Math.max(1, R.t1 - R.t0); $('prog').innerHTML = R.hits ? `总伤害 <b>${R.sum}</b>　每秒 <b>${Math.round(R.sum / d)}</b><br>命中 ${R.hits} 次　单次最高 ${R.max}` : '训练场'; } else $('prog').textContent = W.boss ? '' : W.mode === 'endless' ? `第 ${W.wave} 波` : `${W.stage / 4 + 1 | 0}-${W.stage % 4 + 1}　第 ${Math.max(1, W.seg + 1)} / ${W.total} 段`;
     $('combo').hidden = W.combo < 3; $('combo').firstChild.textContent = W.combo; $('go').hidden = !(W.go && W.seg >= 0); $('auto').classList.toggle('on', W.auto);
     this.tutStep();
   },
@@ -101,7 +111,7 @@ const UI = {
     Save.save(); $('modal').hidden = false; $('hud').hidden = true; Snd.fight = false;
     $('box').innerHTML = `<h2 style="color:${win ? '#ffd34a' : '#ff6b5e'}">${win ? '胜利' : end ? '第 ' + W.wave + ' 波' : '败北'}</h2>${win ? stars(st) : ''}<p>击败 ${W.kills}　最高 ${W.maxCombo} 连击　用时 ${Math.round(W.time)} 秒</p><p>金币 +${coins}　经验 +${xp}</p>${win && st < 3 ? '<p>三星条件：无人倒下，并在限时内通关</p>' : ''}${!win && !end ? '<p>去升级技能或强化装备，会轻松很多。</p>' : ''}<ul>${list.join('')}</ul><div class="row"><button class="btn" data-a="home">回主页</button><button class="btn" data-a="hero">升级</button>${win && i < 11 ? '<button class="btn hot" data-a="next">下一关</button>' : '<button class="btn hot" data-a="again">再来</button>'}</div>`;
   },
-  pause() { if (W.state !== 'play' || $('hud').hidden) return; W.paused = 1; $('modal').hidden = false; $('box').innerHTML = `<h2>暂停</h2><p>${Input.kb ? 'A D 移动　J / 左键 攻击　K / 空格 跳<br>L / 右键 闪避　U I O 技能　P 大招<br>1 2 3 换人　T 自动　Esc 继续' : '箭头移动，按住“攻”连招，点头像换人。空中可以再跳一次。'}</p><div class="row"><button class="btn" data-a="home">退出</button>${W.tut ? '<button class="btn" data-a="skip">跳过教学</button>' : ''}<button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button><button class="btn hot" data-a="resume">继续</button></div>`; },
+  pause() { if (W.state !== 'play' || $('hud').hidden) return; if (W.tr) return this.trainMenu(); W.paused = 1; $('modal').hidden = false; $('box').innerHTML = `<h2>暂停</h2><p>${Input.kb ? 'A D 移动　J / 左键 攻击　K / 空格 跳<br>L / 右键 闪避　U I O 技能　P 大招<br>1 2 3 换人　T 自动　Esc 继续' : '箭头移动，按住“攻”连招，点头像换人。空中可以再跳一次。'}</p><div class="row"><button class="btn" data-a="home">退出</button>${W.tut ? '<button class="btn" data-a="skip">跳过教学</button>' : ''}<button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button><button class="btn hot" data-a="resume">继续</button></div>`; },
   heroes(h = this.hero) {
     this.hero = h; this.show('heroes'); const H = HERO[h], ok = unlocked(h), D = Save.d, land = VW > VH;
     newWorld('show', HORDER.indexOf(h) % 3); W.cam.z = land ? 1.15 : 1.25; W.cam.x = land ? 265 : 262; W.x1 = 620; W.heroes = [makeHero(h, 200)]; W.heroes[0].cds = [0, 0, 0, 0]; const e = spawn('g', 325); e.spawn = 0; e.home = 325; e.mhp = e.hp = 1e9;
@@ -129,7 +139,7 @@ function bindInput() {
   const end = e => { if (e.pointerId === pid) { pid = null; Input.mx = 0; pad.children[0].className = 'l'; pad.children[1].className = 'r'; } }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, end);
   const hold = (el, k) => { el.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); el.classList.add('press'); try { el.setPointerCapture(e.pointerId); } catch (_) { } Input.press(k); }); const up = () => { el.classList.remove('press'); if (k === 'atk') Input.atk = 0; }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, up); };
   hold($('atk'), 'atk'); hold($('jump'), 'jump'); hold($('dash'), 'dash'); document.querySelectorAll('.sk').forEach((b, i) => hold(b, 's' + i));
-  $('team').addEventListener('pointerdown', e => { const b = e.target.closest('.mem'); if (b) switchTo(+b.dataset.m); });
+  $('team').addEventListener('pointerdown', e => { const b = e.target.closest('.mem'); if (!b) return; if (W.tr) UI.trainPick(HORDER[(HORDER.indexOf(TR.hero) + 1) % HORDER.length]); else switchTo(+b.dataset.m); });
   const toggleAuto = () => { W.auto = !W.auto; Save.d.auto = W.auto; Save.save(); UI.hudT = 0; };
   const KM = { KeyJ: 'atk', KeyK: 'jump', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyL: 'dash', ShiftLeft: 'dash', KeyU: 's0', KeyI: 's1', KeyO: 's2', KeyP: 's3' }, K = Input.keys;
   const ax = () => { Input.mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); };
@@ -137,7 +147,7 @@ function bindInput() {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA') return;
     if (!$('modal').hidden) { const q = s => $('box').querySelector(s); if (e.code === 'Escape' && q('[data-a="resume"]')) q('[data-a="resume"]').click(); else if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); q('.hot').click(); } return; }
     if (!$('heroes').hidden && e.code === 'Escape') { $('hBack').click(); return; }
-    if ($('hud').hidden) return; if (e.code === 'KeyT') toggleAuto(); Snd.init(); K[e.code] = 1; ax(); if (KM[e.code]) { e.preventDefault(); Input.press(KM[e.code]); } if (/^Digit[123]$/.test(e.code)) switchTo(+e.code[5] - 1); if (e.code === 'Escape') UI.pause(); });
+    if ($('hud').hidden) return; if (e.code === 'KeyT') W.tr ? UI.trainSlow() : toggleAuto(); Snd.init(); K[e.code] = 1; ax(); if (KM[e.code]) { e.preventDefault(); Input.press(KM[e.code]); } if (W.tr && /^Digit[1234]$/.test(e.code)) UI.trainPick(HORDER[+e.code[5] - 1]); else if (/^Digit[123]$/.test(e.code)) switchTo(+e.code[5] - 1); if (e.code === 'Escape') UI.pause(); });
   addEventListener('keyup', e => { K[e.code] = 0; ax(); if (e.code === 'KeyJ') Input.atk = 0; });
   addEventListener('blur', () => { for (const k in K) K[k] = 0; Input.mx = Input.atk = 0; });
   addEventListener('pointerdown', () => Snd.init(), true); addEventListener('touchend', () => Snd.init(), true);
@@ -145,7 +155,7 @@ function bindInput() {
   for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
   cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); $('hud').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   // iOS 上阻止默认触摸后不会再产生 click，所以 HUD 按钮用 pointerup
-  $('pause').addEventListener('pointerup', () => UI.pause()); $('auto').addEventListener('pointerup', toggleAuto);
+  $('pause').addEventListener('pointerup', () => UI.pause()); $('auto').addEventListener('pointerup', toggleAuto); $('slow').addEventListener('pointerup', () => UI.trainSlow());
   // 鼠标：左键攻击，右键闪避
   cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || $('hud').hidden) return; if (e.button === 0) Input.press('atk'); if (e.button === 2) Input.press('dash'); });
   addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0 && !K.KeyJ) Input.atk = 0; });
@@ -154,14 +164,14 @@ function bindInput() {
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, D = Save.d; if (!b.closest('#hud')) Snd.play('tap');
     if (d.c) { UI.ch = +d.c; UI.home(); } else if (d.s) UI.begin(+d.s);
-    else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bSnd') { Snd.toggle(); b.textContent = Snd.on ? '音效开' : '音效关'; }
+    else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bTrain') UI.train(); else if (d.o) UI.trainSet(d.o, d.w); else if (b.id === 'bSnd') { Snd.toggle(); b.textContent = Snd.on ? '音效开' : '音效关'; }
     else if (b.id === 'bSave') UI.saveBox(); else if (d.v) UI.saveAct(d.v);
     else if (b.id === 'hBack') UI.home(); else if (b.id === 'hBone') { showBones = !showBones; b.textContent = showBones ? '看剪影' : '看骨骼'; }
     else if (d.h) UI.heroes(d.h); else if (d.p) { const f = W.heroes[0]; if (!f.act) { f.x = 200; f.dir = 1; } trySkill(f, +d.p); }
     else if (d.u) { const h = UI.hero, i = +d.u, l = Save.sk(h, i), c = skCost(l); if (D.coins >= c && l < 10) { D.coins -= c; (D.sk[h] = D.sk[h] || [1, 1, 1, 1])[i]++; Save.save(); Snd.play('up'); UI.heroInfo(); trySkill(W.heroes[0], i); } }
     else if (d.g) { const g = D.gear[d.g], c = gCost(g.e); if (D.coins >= c && g.e < 10) { D.coins -= c; g.e++; Save.save(); Snd.play('up'); UI.heroInfo(); } }
     else if (d.t) { const h = UI.hero, k = D.team.indexOf(h); if (d.t === '2') { D.team.splice(k, 1); D.team.unshift(h); } else if (k >= 0) { if (D.team.length > 1) D.team.splice(k, 1); } else { if (D.team.length >= 3) D.team.pop(); D.team.push(h); } Save.save(); UI.heroInfo(); }
-    else if (d.a) { $('modal').hidden = true; const i = W.stage; if (d.a === 'home') { if (i >= 0) UI.ch = Math.min(2, W.state === 'win' && i % 4 === 3 && i < 11 ? (i >> 2) + 1 : i >> 2); UI.home(); } if (d.a === 'hero') UI.heroes(D.team[0]); if (d.a === 'next') UI.begin(i + 1); if (d.a === 'again') UI.begin(i); if (d.a === 'resume') W.paused = 0; if (d.a === 'skip') { W.tut = null; Save.d.tut = 2; Save.save(); UI.tip(''); W.paused = 0; } if (d.a === 'snd') { Snd.toggle(); W.paused = 0; UI.pause(); } }
+    else if (d.a) { $('modal').hidden = true; const i = W.stage; if (d.a === 'home') { if (i >= 0 && !W.tr) UI.ch = Math.min(2, W.state === 'win' && i % 4 === 3 && i < 11 ? (i >> 2) + 1 : i >> 2); UI.home(); } if (d.a === 'hero') UI.heroes(D.team[0]); if (d.a === 'next') UI.begin(i + 1); if (d.a === 'again') UI.begin(i); if (d.a === 'resume') W.paused = 0; if (d.a === 'skip') { W.tut = null; Save.d.tut = 2; Save.save(); UI.tip(''); W.paused = 0; } if (d.a === 'snd') { Snd.toggle(); W.paused = 0; UI.pause(); } }
   });
 }
 

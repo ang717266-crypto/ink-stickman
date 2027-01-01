@@ -14,7 +14,7 @@
 <div id="hud" hidden>
   <div id="team"></div>
   <div id="mid"><div id="boss" hidden><b id="bossn"></b><div class="bar"><i id="bossh"></i></div><div class="bar poise"><i id="bossp"></i></div></div><div id="prog"></div></div>
-  <div id="tools"><span id="coin"></span><button id="auto" aria-label="自动战斗">自动</button><button id="pause" aria-label="暂停">暂停</button></div>
+  <div id="tools"><span id="coin"></span><button id="auto" aria-label="自动战斗">自动</button><button id="slow" aria-label="慢放" hidden>慢放</button><button id="pause" aria-label="暂停">暂停</button></div>
   <div id="combo" hidden><b></b><span>连击</span></div>
   <div id="go" hidden>前进 ▶</div>
   <div id="tip" hidden></div>
@@ -30,7 +30,8 @@
   <div class="panel">
     <div id="chaps" class="tabs"></div>
     <div id="stages"></div>
-    <div class="row"><button id="bHero" class="btn">英雄与装备</button><button id="bEnd" class="btn"></button><button id="bSave" class="btn sq">存档</button><button id="bSnd" class="btn sq">音效开</button></div>
+    <div class="row"><button id="bHero" class="btn">英雄与装备</button><button id="bTrain" class="btn">训练场</button><button id="bEnd" class="btn"></button></div>
+    <div class="row"><button id="bSave" class="btn">存档</button><button id="bSnd" class="btn">音效开</button></div>
   </div>
 </section>
 
@@ -47,6 +48,8 @@
 <script src="js/core.js"></script>
 <script src="js/rig.js"></script>
 <script src="js/actions.js"></script>
+<script src="js/mocap.js"></script>
+<script src="js/motion.js"></script>
 <script src="js/world.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>

@@ -66,24 +66,6 @@ const C = {
   ecast: seq([0, { ...STAND, aF: .8, w: 2 }], [.3, { to: -.25, hd: -.3, aF: 2.7, eF: .3, aB: 2.4, eB: .3, w: 3.2, ...STAND }], [.7, { to: -.3, hd: -.3, aF: 2.8, eF: .3, aB: 2.5, eB: .3, w: 3.3, ...STAND }], [1, { ...STAND, to: .3, aF: 1.2, aB: .9, w: 1.6 }])
 };
 
-// 跑步不是关键帧，而是用相位函数算出来的，速度越快步频越高
-function runPose(ph, wp, heavy, out) {
-  Object.assign(out, P0); const S = Math.sin, a = heavy ? .62 : 1;
-  // 单腿循环：前摆时大腿抬高、小腿折叠，落地前伸展，蹬地时向后推直
-  const leg = p => { const s = S(p), c = Math.cos(p); return [.28 + .82 * a * s, .22 + (heavy ? 1 : 1.55) * Math.pow(Math.max(0, S(p + 1.95)), 1.4) + .25 * Math.max(0, -c) * (1 - Math.abs(s))]; };
-  [out.lF, out.kF] = leg(ph); [out.lB, out.kB] = leg(ph + Math.PI); const s = S(ph);
-  out.y = (heavy ? 2 : 9) * Math.pow(Math.abs(s), 1.6); out.to = (heavy ? .24 : .36) + .05 * Math.cos(2 * ph); out.hd = -.16 - .05 * Math.cos(2 * ph + .6);
-  out.aB = .05 + .95 * s; out.eB = 1.45 + .35 * s; out.aF = .05 - .95 * s; out.eF = 1.45 - .35 * s; out.w = out.aF + out.eF + .4;
-  if (wp === 'bow' || wp === 'ebow') { out.aF = .5 - .3 * s; out.eF = .7; out.w = 1 - .2 * s; }
-  if (wp === 'gsword' || wp === 'halberd') { out.to += .1; out.g = 0; out.tw = -.35 - .25 * s; out.aF = -.8 + s * .2; out.eF = .2; out.w = -1.35 + s * .08; }
-  if (wp === 'hammer') { out.aF = .8 + s * .08; out.eF = 1.3; out.w = 4 + s * .05; }
-  if (wp === 'spear') { out.aF = .25 + s * .1; out.eF = .9; out.w = 1.75 + s * .05; }
-  if (wp === 'club' || wp === 'sshield') { out.aF = .9 - s * .22; out.eF = 1.1; out.w = 2.9 - s * .25; if (wp === 'sshield') { out.aB = .5; out.eB = 1; } }
-  if (wp === 'dagger') { out.to = .78 + .04 * Math.cos(2 * ph); out.hd = -.45; out.aF = -1.15 + s * .12; out.aB = -1.35 - s * .12; out.eF = out.eB = .15; out.w = -1.2; }
-  if (wp === 'fblade') { out.aF = -.5 + s * .2; out.eF = .4; out.w = -.2; }
-  return out;
-}
-
 // ---------- 招式 ----------
 const B4 = (x1, y1 = 78, x0 = -18, y0 = -5) => ({ x0, x1, y0, y1 });
 const swing = (clip, dur, t, box, o, mv, snd = 'slash') => ({ clip, dur, trail: 1, mv, ev: [[t - .03, f => Snd.play(snd)], [t, f => { strike(f, box, o); if (!f.team) inkSwing(f); }]] });
@@ -155,6 +137,7 @@ const EB = {
   ogre: { bone: { tor: 24, neck: -3, head: 6.2, hx: 7, ua: 16, la: 17, ul: 13.5, ll: 14.5, br: 4 }, body: { ch: 10.5, wa: 7.4, hi: 6.2, th: 5.2, kn: 3.8, an: 2.9, up: 5, el: 4.2, wr: 3.6, fi: 4.6, del: 6 } }
 };
 const FOE = {
+  w: { n: '木桩', hp: 1000, atk: 1, sp: 0, s: 1.05, rng: 1, cd: [9, 9], post: 1, armor: 1, look: { ...RED, ...EB.slim, col: '#b98a4a', hd: 'ball', wp: 'fist' }, acts: [] },
   g: { n: '影卒', hp: 105, atk: 15, sp: 92, s: 1.02, rng: 46, cd: [1.1, 2.2], sc: 1, look: { ...RED, ...EB.imp, th: .95, hd: 'ears', wp: 'club' }, acts: [eatk('ehit', .8, .46, B4(58), { m: 1, kb: 130 }, [.38, .5, 180])] },
   s: { n: '长矛影', hp: 125, atk: 18, sp: 82, s: 1, rng: 92, cd: [1.4, 2.6], sc: 1.2, look: { ...RED, ...EB.tall, th: .95, hd: 'hat', wp: 'spear' }, acts: [eatk('ethrust', .9, .56, B4(108, 60), { m: 1, kb: 170 }, [.5, .6, 260])] },
   a: { n: '弓影', hp: 85, atk: 14, sp: 88, s: 1, rng: 320, keep: 190, cd: [1.9, 3.2], sc: 1.2, look: { ...RED, ...EB.slim, th: .85, hd: 'feather', quiver: 1, wp: 'ebow' }, acts: [{ clip: 'sh2', dur: 1, tele: .6, ev: [[.62, f => arrow(f, { m: 1, kb: 90, sp: 470, enemy: 1 })]] }] },

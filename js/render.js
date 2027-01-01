@@ -106,14 +106,14 @@ function drawFighter(c, f) {
   const rise = f.spawn > 0 ? f.spawn / (D.boss ? 1.1 : .65) * 95 * f.s : 0; c.translate(f.x, -f.y + rise);
   const A = f.act, blink = f.inv > 0 && !A && !(f.dashT > 0) && !f.team && Math.sin(W.rt * 50) > .3; if (blink) c.globalAlpha = .55; if (A && A.d.ghost && A.t > .3 && A.t < 1.4) c.globalAlpha = .25;
   const yaw = A && A.d.spin ? Math.cos(A.t * 24) : 1; c.scale(f.dir * f.s * (Math.abs(yaw) < .15 ? .15 * (Math.sign(yaw) || 1) : yaw) * (1 - (f.sq || 0) * .6), f.s * (1 + (f.sq || 0)));
-  if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.cur, f.look, { solid: f.flash > .04 ? '#fff' : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, bones: showBones && W.mode === 'show' && !f.team });
+  if (D.post) drawPost(c, f); else if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.cur, f.look, { solid: f.flash > .04 ? '#fff' : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, bones: (showBones && W.mode === 'show' && !f.team) || (W.mode === 'train' && TR.bones) });
   c.restore();
   // 武器拖尾：直接取刀尖与刀身的运动轨迹
   drawTrail(c, f, smoothTrail(f.trail));
   const top = -f.y - 92 * (f.look.h || 1) * f.s + rise;
   if (A && A.d.tele && A.t < A.d.tele && f.team) { const q = A.t / A.d.tele, r = 15 * f.s * (1 - q * .4) + 8; c.drawImage(glow('#ff2a1a'), f.x + f.dir * f.s * f.j.head.x - r, -f.y + f.s * f.j.head.y - r, r * 2, r * 2); c.fillStyle = '#ff4a30'; c.font = `900 ${18 * Math.sqrt(f.s)}px sans-serif`; c.textAlign = 'center'; c.fillText('!', f.x, top - 12); }
   if (f.stunT > 0) for (let i = 0; i < 3; i++) { const a = W.t * 6 + i * 2.1; c.fillStyle = '#ffd34a'; star(c, f.x + Math.cos(a) * 15 * f.s, top + Math.sin(a) * 4, 4.5); }
-  if (f.team && !D.boss && f.hpShow > 0 && W.mode !== 'show') { const w = 30 * f.s; c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(f.x - w / 2 - 1, top - 9, w + 2, 5); c.fillStyle = D.elite ? '#ffab2e' : '#ff4a36'; c.fillRect(f.x - w / 2, top - 8, w * f.hp / f.mhp, 3); }
+  if (f.team && !D.boss && f.hpShow > 0 && W.mode !== 'show' && W.mode !== 'train') { const w = 30 * f.s; c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(f.x - w / 2 - 1, top - 9, w + 2, 5); c.fillStyle = D.elite ? '#ffab2e' : '#ff4a36'; c.fillRect(f.x - w / 2, top - 8, w * f.hp / f.mhp, 3); }
   if (!f.team && !lead && W.mode !== 'home' && W.mode !== 'show') { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(f.x - 15, top - 4, 30, 4); c.fillStyle = f.look.col; c.fillRect(f.x - 14, top - 3, 28 * f.hp / f.mhp, 2); }
   if (lead && W.mode !== 'home' && W.mode !== 'show') { c.fillStyle = f.look.col; c.beginPath(); const y = top - 4 + Math.sin(W.rt * 5) * 2; c.moveTo(f.x - 6, y - 7); c.lineTo(f.x + 6, y - 7); c.lineTo(f.x, y + 1); c.fill(); }
 }
@@ -134,6 +134,13 @@ function smoothTrail(t) {
   return out;
 }
 function star(c, x, y, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } c.fill(); }
+// 木桩：缠绳的立柱加两根横木，挨打会摇
+function drawPost(c, f) {
+  const k = f.flash > .04 ? '#fff' : INK; c.save(); c.rotate((f.pa || 0) * f.dir); c.fillStyle = k; c.strokeStyle = f.look.rim; c.lineWidth = 1.4; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(-7, 0); c.lineTo(-6.4, -74); c.quadraticCurveTo(0, -81, 6.4, -74); c.lineTo(7, 0); c.closePath(); c.moveTo(-3, -58); c.lineTo(25, -63); c.lineTo(25.5, -58.6); c.lineTo(-3, -52); c.closePath(); c.moveTo(-3, -40); c.lineTo(20, -40); c.lineTo(20, -35.4); c.lineTo(-3, -34.5); c.closePath(); c.moveTo(3, -49); c.lineTo(-20, -52); c.lineTo(-20, -47.6); c.lineTo(3, -44); c.closePath(); c.stroke(); c.fill();
+  if (k === INK) { c.strokeStyle = f.look.col; c.lineWidth = 1.5; c.beginPath(); for (const y of [-71, -68.4, -65.8, -25, -22.4, -19.8]) { c.moveTo(-6.6, y + 1); c.lineTo(6.6, y - 1); } c.stroke(); }
+  c.restore(); c.fillStyle = INK; poly(c, -15, 0, -10, -6, 10, -6, 15, 0);
+}
 function drawCrow(c, f) { const w = Math.sin(f.at * (f.sw ? 4 : 13)) * (f.air ? .2 : 1); c.fillStyle = f.flash > .04 ? '#fff' : INK; c.strokeStyle = f.look.rim; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -30, 17, 8, .15, 0, TAU); c.moveTo(18, -38); c.arc(15, -37, 7.5, 0, TAU); c.stroke(); c.fill(); poly(c, 20, -40, 32, -35, 20, -33); poly(c, -12, -32, -34, -24, -30, -32, -34, -38); for (const s of [1, .7]) { c.beginPath(); c.moveTo(8, -33); c.quadraticCurveTo(-4, -44 - w * 34 * s, -34 * s, -38 - w * 44 * s); c.lineTo(-25 * s, -32 - w * 25 * s); c.lineTo(-26 * s, -27 - w * 17 * s); c.lineTo(-12, -27 - w * 8); c.fill(); } c.fillStyle = f.look.eye; blob2(c, 17, -39, 2.2); }
 function drawShot(c, s) {
   c.save(); c.translate(s.x, -s.y); const a = Math.atan2(-s.vy, s.vx);

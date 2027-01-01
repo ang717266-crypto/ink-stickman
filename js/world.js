@@ -103,7 +103,7 @@ function damage(src, t, o, dir) {
   if (o.sk) d *= o.sk; else if (src.act && src.act.sk) d *= src.act.sk;
   if (!t.team && W.heroes[W.lead] !== t) d *= .45; if (!src.team && W.heroes[W.lead] !== src) d *= .6;
   if (t.stunT > 0 && t.D.boss) d *= 1.35;
-  d = Math.max(1, Math.round(d)); t.hp -= d; if (W.tut && W.tut.hold && t.team && !W.auto) t.hp = Math.max(1, t.hp); if (!t.D.boss) t.flash = .1; else if (W.t - (t.lf || 0) > .2) { t.flash = .055; t.lf = W.t; } t.hpShow = 2.5;
+  d = Math.max(1, Math.round(d)); t.hp -= d; if (W.mode === 'train') trainHit(src, t, d, dir); if (W.tut && W.tut.hold && t.team && !W.auto) t.hp = Math.max(1, t.hp); if (W.mode === 'train') t.hp = Math.max(1, t.hp); if (!t.D.boss) t.flash = .1; else if (W.t - (t.lf || 0) > .2) { t.flash = .055; t.lf = W.t; } t.hpShow = 2.5;
   if (!src.team) { W.combo++; W.comboT = 2.2; W.maxCombo = Math.max(W.maxCombo, W.combo); }
   hitText(t, d, crit, o.m > 2);
   const big = o.m >= 1.8 || crit; Snd.play(big ? 'bighit' : t.team ? 'hit' : 'hurt');
@@ -222,7 +222,7 @@ function stepFighter(f, dt) {
   } else if (!leaping) f.jumps = 0;
   f.x += f.vx * dt;
   const lo = W.x0 + 16 * f.s, hi = W.x1 - 16 * f.s; if (f.x < lo) f.x = lo; if (f.x > hi) f.x = hi;
-  f.run = run; if (run) f.ph += dt * Math.abs(f.vx) / (15 * f.s) * (ctl.back ? -1 : 1);
+  f.run = run; if (run) { f.gait = gaitOf(f); f.ph += dt * Math.abs(f.vx) * TAU / (STRIDE[f.gait] * f.s) * (ctl.back ? -1 : 1); }
   anim(f, dt);
 }
 const JUMPW = { gsword: { aF: .55, w: 1.35 }, halberd: { aF: .55, w: 1.35 }, bow: { aF: -.9, w: -1.1 }, fist: { aF: -.5, eF: .9, aB: .8, eB: 1 } };
@@ -232,16 +232,16 @@ function anim(f, dt) {
   const id = guard ? 'guard_gsword' : { gsword: 'idle_gsword', bow: 'idle_bow', fist: 'idle_fist', dagger: 'idle_dagger', halberd: 'idle_gsword' }[wp] || 'idle_mob';
   if (f.land > 0) f.land -= dt;
   if (f.downT > 0) {
-    if (f.downT < .34) { key = 'getup'; if (f.clip !== key) f.gu = f.downT; setClip(f, key); sample(C.getup, 1 - f.downT / Math.max(.05, f.gu), T); bd = .06; }
-    else { key = 'down'; setClip(f, key); sample(C.down, 0, T); const k = Math.exp(-f.ct * 9) * Math.sin(f.ct * 26); T.lF += k * .5; T.aF += k * .6; T.lB += k * .3; bd = .07; }
+    if (f.downT < .34) { key = 'getup'; if (f.clip !== key) f.gu = f.downT; setClip(f, key); sample(C.getup, 1 - f.downT / Math.max(.05, f.gu), T); T.w = T.aF + .9; T.wf = 1; bd = .06; }
+    else { key = 'down'; setClip(f, key); sample(C.down, clamp(f.ct / .45, 0, 1), T); T.w = 1.5; T.wf = 1; bd = .07; }
   }
   else if (f.air) { // 被击飞：身体随速度翻转，四肢松垮地拖在后面
-    key = 'air'; setClip(f, key); sample(C.air, 0, T); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f.ct * 13 + f.id);
-    T.rot = -1.35 + v * .6 - Math.min(.25, f.ct * .2); T.aF += -v * .9 + q * .25; T.aB += -v * .8 - q * .25; T.lF += -v * .45 + q * .22; T.lB += -v * .6 - q * .22; T.kF += .3 * (1 - v); T.w = T.aF + .3; bd = .07;
+key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f.ct * 13 + f.id); sample(C.air, (1 - v) / 2, T);
+    T.rot = -Math.min(.3, f.ct * .25); T.aF += q * .22; T.aB -= q * .22; T.lF += q * .16; T.lB -= q * .16; T.w = T.aF + T.eF; T.wf = 1; bd = .07;
   }
   else if (f.hurtT > 0) { const n = f.hv ? 'hurt2' : 'hurt'; if (f.clip !== n || f.ht0 < f.hurtT) { f.clip = ''; setClip(f, n); f.hn = (f.hn || 0) + 1; } f.ht0 = f.hurtT; key = n + f.hn; sample(C[n], clamp(f.ct * 3.2, 0, 1), T); bd = .035; }
   else if (f.stunT > 0) { key = 'stun'; setClip(f, key); sample(C.stun, (f.at * 1.2) % 1, T); }
-  else if (f.dashT > 0) { key = 'dash'; setClip(f, key); sample(C.dash, 1 - f.dashT / .24, T); bd = .05; }
+  else if (f.dashT > 0) { key = 'dash'; setClip(f, key); sample(C[wp === 'dagger' || wp === 'bow' ? 'slip' : 'dash'], 1 - f.dashT / .24, T); bd = .05; }
   else if (A) {
     const d = A.d; bd = .075;
     if (A.m) { key = A.m[0] + A.m[1]; setClip(f, A.m[0]); sample(C[A.m[0]], clamp((A.t - A.m[1]) / (A.m[2] - A.m[1]), 0, 1), T); }
@@ -251,16 +251,19 @@ function anim(f, dt) {
     key += '#' + A.i0;
   }
   else if (f.y > 3 && !f.D.fly) { // 腾空姿势由上升/下落速度连续决定
-    key = 'jump'; setClip(f, key); sample(C.jump, clamp((1 - f.vy / 480) / 2, 0, 1), T); const o = JUMPW[wp]; if (o) for (const n in o) T[n] += o[n];
-    if (f.flip > 0) { const u = 1 - f.flip / .38; T.rot = TAU * EASE.io(u); Object.assign(T, TUCK); T.to = .6; T.hd = .4; } else T.rot = 0; bd = .07;
+    key = 'jump'; setClip(f, key); sample(C[wp === 'dagger' || wp === 'fist' ? 'njump' : 'jump'], clamp((1 - f.vy / 480) / 2, 0, 1), T); const o = JUMPW[wp]; if (o) for (const n in o) T[n] += o[n];
+    if (f.flip > 0) { const u = 1 - f.flip / .38; T.rot = TAU * EASE.io(u); Object.assign(T, TUCK); T.l1 = T.l2 = T.m1 = T.m2 = 1; T.to = .6; T.hd = .4; } else T.rot = 0; bd = .07;
   }
-  else if (f.run) { key = 'run'; setClip(f, key); runPose(f.ph, wp, f.D.armor && !f.D.boss || f.s > 1.5, T); bd = .11;
+  else if (f.run) { key = 'run'; setClip(f, key); runPose(f.ph, wp, f.gait, T, f.s > 1.4); bd = .11;
     const h = Math.floor(f.ph / Math.PI); if (h !== f.step) { f.step = h; if (!f.team && Math.abs(f.vx) > 150) P({ k: 'dust', x: f.x - f.dir * 4, y: 2, vx: -f.dir * rnd(20, 60), vy: rnd(8, 26), life: .3, r: rnd(2, 4.5), col: THEME[W.theme].dust }); } }
   else if (f.land > 0) { key = 'land'; setClip(f, key); sample(C.land, 1 - f.land / .2, T); bd = .04; }
-  else { key = id; setClip(f, id); sample(C[id], (f.at * .62) % 1, T); bd = .2; }
+  else { key = id; setClip(f, id); sample(C[id], (f.at * .42) % 1, T); bd = .2; }
   // 惯性过渡：切换动作时记下姿势差，再平滑消掉，既不跳变也不拖慢招式
   const off = f.off || (f.off = {}), cur = f.cur;
-  if (key !== f.key) { f.key = key; f.bt = 0; f.bd = bd; for (const n of PK) { let d = cur[n] - T[n]; if (n === 'w' || n === 'rot') { d %= TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; } off[n] = d; } }
+  if (key === f.key) { if (f.lsw) swapLegs(T); } else {
+    // 全身纯黑，两条腿分不出前后，所以换动作时挑更顺的那种对应，避免双腿穿插
+    const gap = (a, b, c, d) => Math.abs(cur[a] - T[c]) + Math.abs(cur[b] - T[d]), q = gap('lF', 'lB', 'lF', 'lB') + .4 * gap('kF', 'kB', 'kF', 'kB'), r = gap('lF', 'lB', 'lB', 'lF') + .4 * gap('kF', 'kB', 'kB', 'kF'); f.lsw = r < q - .2; if (f.lsw) swapLegs(T);
+    f.key = key; f.bt = 0; f.bd = bd; for (const n of PK) { let d = cur[n] - T[n]; if (ANG.has(n)) { d %= TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; } off[n] = d; } }
   f.bt += dt; const r = 1 - EASE.io(clamp(f.bt / f.bd, 0, 1)); for (const n of PK) cur[n] = T[n] + off[n] * r;
   // 上身惯性：急停前倾、起步后仰，头发和盔缨也跟着摆
   const dv = (f.vx - (f.pvx || 0)) * f.dir; f.pvx = f.vx; f.lv = clamp((f.lv || 0) - dv * .011, -7, 7); f.lv += (-190 * (f.ln || 0) - 15 * f.lv) * dt; f.ln = clamp((f.ln || 0) + f.lv * dt, -.3, .3);
@@ -282,15 +285,16 @@ function anim(f, dt) {
   stepCloth(f, dt);
 }
 // 踩实地面：站立和出招时脚钉在原地，重心移动太多才迈一小步，不再滑步
+const LB = {}, legB = (look, p, i) => { const B = boneOf(look); LB.ul = B.ul * (i ? p.m1 : p.l1); LB.ll = B.ll * (i ? p.m2 : p.l2); return LB; };
 function plant(f, dt) {
-  const j = f.j, free = f.y > 1 || f.run || f.air || f.downT > 0 || f.dashT > 0 || f.cur.rot || f.cur.y > 3 || f.D.fly || (f.act && f.act.d.spin) || f.spawn > 0;
-  if (free) { f.feet = null; return; } const q = f.feet || (f.feet = [{}, {}]);
+  const j = f.j, cur = f.cur, hi = cur.y > lerp(12, 3, clamp(cur.pl, 0, 1)), free = f.y > 1 || f.run || f.air || f.downT > 0 || f.dashT > 0 || cur.rot || hi || f.D.fly || (f.act && f.act.d.spin) || f.spawn > 0;
+  if (free) { f.feet = null; return; } const q = f.feet || (f.feet = [{}, {}]), quick = f.act && Math.abs(f.vx) > 110, ST = quick ? .07 : .1; // 突进出招时两脚可以同时跟上，不会被身体甩在后面
   [['kF', 'fF'], ['kB', 'fB']].forEach(([kn, ft], i) => {
-    const o = q[i], want = f.x + f.dir * f.s * (j[ft].x - f.cur.x * .8); if (j[ft].y < -6) { o.x = undefined; return; }
+    const o = q[i], want = f.x + f.dir * f.s * (j[ft].x - cur.x * cur.pl); if (j[ft].y < (cur.pl < .4 ? -12 : -6)) { o.x = undefined; return; }
     if (o.x === undefined || Math.abs(want - o.x) > 46 * f.s || o.dir !== f.dir) { o.x = o.w = want; o.t = 0; o.dir = f.dir; }
-    const other = q[1 - i]; if (!(o.t > 0) && !(other.t > 0) && Math.abs(want - o.x) > 9 * f.s && !(Math.abs(want - o.w) < 5 * f.s)) { o.t = .1; o.a = o.x; o.w = want; } // 目标没变就不重复迈步，够不着也不会来回抖
-    let up = 0; if (o.t > 0) { o.t -= dt; const u = clamp(1 - o.t / .1, 0, 1); o.x = lerp(o.a, want, EASE.io(u)); up = Math.sin(u * Math.PI) * 5; }
-    const tx = legIK(j, kn, ft, (o.x - f.x) * f.dir / f.s, Math.min(-.5, j[ft].y) - up, boneOf(f.look)); o.x = f.x + f.dir * f.s * tx;
+    const other = q[1 - i]; if (!(o.t > 0) && (quick || !(other.t > 0)) && Math.abs(want - o.x) > 9 * f.s && !(Math.abs(want - o.w) < 5 * f.s)) { o.t = o.d = ST; o.a = o.x; o.w = want; } // 目标没变就不重复迈步，够不着也不会来回抖
+    let up = 0; if (o.t > 0) { o.t -= dt; const u = clamp(1 - o.t / o.d, 0, 1); o.x = lerp(o.a, want, EASE.io(u)); up = Math.sin(u * Math.PI) * 5; }
+    const tx = legIK(j, kn, ft, (o.x - f.x) * f.dir / f.s, Math.min(-.5, j[ft].y) - up, legB(f.look, cur, i)); o.x = f.x + f.dir * f.s * tx;
   });
 }
 
@@ -330,9 +334,30 @@ function aiFoe(f, dt) {
   if (f.cdT <= 0 && d < f.D.rng + 8 && t.y < 90 && (busy < 4 || f.D.bomb)) { f.dir = dir; c.mx = 0; start(f, pick(f.D.acts)); }
 }
 
+// ---------- 训练场 ----------
+const TR = { hero: 'yue', foe: 'w', n: 1, fight: 0, cd: 0, speed: 1, bones: 0 }; // 选项在本次打开期间保留
+function startTrain() { newWorld('train', 0); W.tr = { sum: 0, t0: 0, t1: -9, max: 0, hits: 0 }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); banner('训练场', '#fff'); }
+function trainHero(h) { TR.hero = h; const o = W.heroes[0], f = makeHero(h, o.x); f.dir = o.dir; f.cds = [0, 0, 0, 0]; f.inv = .3; W.heroes = [f]; W.lead = 0; W.shots = W.shots.filter(s => s.team); W.sched = []; W.dark = 0; smoke(f.x, 26); }
+function trainFoes() {
+  W.foes = []; W.zones = []; W.shots = []; W.sched = W.sched.filter(() => 0); W.boss = null; const D = FOE[TR.foe], n = D.boss ? 1 : TR.n;
+  for (let i = 0; i < n; i++) { const e = spawn(TR.foe, 520 + i * 70), h = e.mhp; e.home = e.x; e.hp = e.mhp = 1e7; e.spawn = D.post ? 0 : .3; if (D.boss) e.pmax = h * .2; }
+}
+function trainHit(src, t, d, dir) {
+  if (!t.team) return; const R = W.tr; if (W.t - R.t1 > 2.5) { R.sum = R.hits = R.max = 0; R.t0 = W.t; }
+  R.t1 = W.t; R.sum += d; R.hits++; R.max = Math.max(R.max, d); t.sway = dir; t.lastHit = W.t; if (t.D.post) t.pv = (t.pv || 0) + dir * Math.min(9, 3 + d * .04);
+}
+function trainFoe(f, dt) {
+  f.ctl = { mx: 0 }; if (f.D.post) { f.pv = (f.pv || 0) + (-170 * (f.pa || 0) - 6 * (f.pv || 0)) * dt; f.pa = clamp((f.pa || 0) + f.pv * dt, -.5, .5); f.x = f.home; return; }
+  if (TR.fight) return aiFoe(f, dt); if (f.act && !f.act.d.leap) f.act = null;
+  const h = W.heroes[0], dx = f.home - f.x; if (f.hurtT > 0 || f.air || f.downT > 0 || f.stunT > 0) return;
+  if (W.t - (f.lastHit ?? -9) > 1.2 && Math.abs(dx) > (f.bk ? 6 : 40)) { f.bk = 1; f.ctl.mx = Math.sign(dx) * .9; } else { f.bk = 0; f.dir = Math.sign(h.x - f.x) || f.dir; }
+}
+// 打不死，也不会倒下；冷却可以关掉
+function trainStep(dt) { for (const f of W.foes) f.hp = f.mhp; const h = W.heroes[0]; if (!h) return; h.hp = Math.min(h.mhp, Math.max(1, h.hp) + h.mhp * .25 * dt); if (!TR.cd) for (let i = 0; i < 4; i++) h.cds[i] = Math.min(h.cds[i], .25); }
+
 // ---------- 每帧 ----------
 function stepWorld(dt) {
-  W.rt = (W.rt || 0) + dt;
+  W.rt = (W.rt || 0) + dt; if (W.tr) dt *= TR.speed;
   for (const k of ['flash', 'bt']) if (W[k] > 0) W[k] -= dt * 1.8; W.shake *= Math.exp(-dt * 9); if (W.banner && (W.banner.t += dt) > 1.7) W.banner = null;
   W.dark = Math.max(0, W.dark - dt * .75);
   if (W.stop > 0) { W.stop -= dt; return; }
@@ -344,7 +369,7 @@ function stepWorld(dt) {
     if (f.dead) return; if (W.state !== 'play') { f.ctl = { mx: 0 }; } else if (W.mode === 'home') f.ctl = { mx: 0 }; else if (i === W.lead && !W.auto) { f.ctl = { mx: W.mode === 'show' ? 0 : Input.mx }; if (W.mode !== 'show') Input.apply(f); } else if (W.mode !== 'show') aiHero(f, i, dt);
     stepFighter(f, dt);
   });
-  for (const f of W.foes) { if (f.dead) continue; if (W.mode === 'show') { f.hp = f.mhp; f.ctl = { mx: 0 }; if (!f.air && !f.downT && f.hurtT <= 0) { f.x += (f.home - f.x) * dt * 3; f.dir = Math.sign(W.heroes[0].x - f.x) || 1; } } else if (W.state === 'play') aiFoe(f, dt); else f.ctl = { mx: 0 }; stepFighter(f, dt); }
+  for (const f of W.foes) { if (f.dead) continue; if (W.mode === 'show') { f.hp = f.mhp; f.ctl = { mx: 0 }; if (!f.air && !f.downT && f.hurtT <= 0) { f.x += (f.home - f.x) * dt * 3; f.dir = Math.sign(W.heroes[0].x - f.x) || 1; } } else if (W.mode === 'train') trainFoe(f, dt); else if (W.state === 'play') aiFoe(f, dt); else f.ctl = { mx: 0 }; stepFighter(f, dt); }
   W.foes = W.foes.filter(f => !f.dead);
   for (let i = 0; i < W.foes.length; i++) for (let k = i + 1; k < W.foes.length; k++) { const a = W.foes[i], b = W.foes[k], d = b.x - a.x, m = 15 * (a.s + b.s); if (Math.abs(d) < m && a.y < 5 && b.y < 5) { const q = (d >= 0 ? 1 : -1) * (m - Math.abs(d)) * dt * 2.2; if (!a.D.boss) a.x -= q; if (!b.D.boss) b.x += q; } }
   // 弹道
@@ -359,9 +384,9 @@ function stepWorld(dt) {
   // 延时区域
   for (const z of W.zones) { z.t0 = z.t0 || z.t; z.t -= dt; if (z.t <= 0 && !z.done) { z.done = 1; if (z.kind !== 'warn') zoneHit(z); } }
   W.zones = W.zones.filter(z => !z.done);
-  stepParts(dt); if (W.mode === 'stage' || W.mode === 'endless') director(dt);
+  stepParts(dt); if (W.mode === 'stage' || W.mode === 'endless') director(dt); if (W.mode === 'train') trainStep(dt);
   // 镜头
-  if (W.mode === 'stage' || W.mode === 'endless') { const c = W.cam, l = W.heroes[W.lead]; let gx = l.x + l.dir * 34; if (W.boss) gx = lerp(gx, W.boss.x, .28); const a = W.x0 + c.vw / 2, b = W.x1 - c.vw / 2 + (VW > VH && !Input.kb ? 85 : 0); c.z += ((W.boss ? (VW > VH ? .86 : .94) : 1) - c.z) * dt * 3; gx = a > b ? (W.x0 + W.x1) / 2 : clamp(gx, a, b); c.x += (gx - c.x) * (1 - Math.exp(-dt * 5)); }
+  if (W.mode === 'stage' || W.mode === 'endless' || W.mode === 'train') { const c = W.cam, l = W.heroes[W.lead]; let gx = l.x + l.dir * 34; if (W.boss) gx = lerp(gx, W.boss.x, .28); const a = W.x0 + c.vw / 2, b = W.x1 - c.vw / 2 + (VW > VH && !Input.kb ? 85 : 0); c.z += ((W.boss ? (VW > VH ? .86 : .94) : 1) - c.z) * dt * 3; gx = a > b ? (W.x0 + W.x1) / 2 : clamp(gx, a, b); c.x += (gx - c.x) * (1 - Math.exp(-dt * 5)); }
 }
 function zoneHit(z) {
   const c = { fire: '#ff7a1f', meteor: '#ff5a1f', rock: '#ffb347', clone: '#b07bff' }[z.kind]; Snd.play('boom'); shake(z.kind === 'meteor' ? 10 : 6); quake(z.x, c, z.w);

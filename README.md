@@ -1,6 +1,6 @@
 # 墨影火柴人
 
-手机触屏可玩的横版火柴人动作游戏。剪影画风，4 名英雄、12 关、4 个 Boss 和无尽试炼。角色、美术和音效均为原创，由代码实时绘制与合成。
+手机触屏可玩的横版火柴人动作游戏。剪影画风，4 名英雄、12 关、4 个 Boss 和无尽试炼。角色、美术和音效均为原创，由代码实时绘制与合成。人物动作由专业 3D 骨骼动作数据驱动。
 
 ## 运行
 
@@ -24,10 +24,22 @@ python3 -m http.server 8000
 | `js/core.js` | 工具函数、音效合成、存档 |
 | `js/rig.js` | 骨骼、剪影模型、武器、围巾物理 |
 | `js/actions.js` | 动作关键帧、英雄、敌人、关卡数据 |
+| `js/mocap.js` | 3D 动作数据（由 `tools/bake.js` 生成） |
+| `js/motion.js` | 动作合成：剪接、对准命中点、烘焙成每个动作 180 帧 |
 | `js/world.js` | 战斗模拟、判定、AI、波次 |
 | `js/render.js` | 场景与特效绘制 |
 | `js/ui.js` | 触屏与键盘输入、界面、主循环 |
 
 进度保存在浏览器的 localStorage 里。主页的“存档”按钮可以把进度导出成一段存档码，在另一台设备上粘贴导入。
 
+“训练场”可以用任意英雄（包括还没解锁的）对木桩、小兵或 Boss 练招，能看总伤害和每秒伤害，能取消冷却、慢放到 ¼ 速、切换骨骼显示。
+
 第一关是教学关，依次教移动、连招、闪避、技能、大招和 Boss 战，暂停菜单里可以跳过。
+
+## 动作数据
+
+来自 Quaternius 的 [Universal Animation Library](https://quaternius.itch.io/universal-animation-library) 和 [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2) 免费版，许可为 CC0 1.0，可免费商用。
+
+`tools/bake.js` 把 3D 骨骼投影到侧面机位，保留转身时的透视长度；`js/motion.js` 在启动时把每个动作烘焙成 180 帧连续姿势，播放时长仍按战斗节奏。拉弓、踢腿、膝撞等库里没有的部分，由手写关键帧叠加在动作数据上。
+
+重新生成：`node tools/bake.js UAL1_Standard.glb UAL2_Standard.glb`
