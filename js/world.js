@@ -107,7 +107,7 @@ function damage(src, t, o, dir) {
   if (t.D.boss && !t.stunT) { t.poise += d * (o.poise || 1); if (t.poise >= t.pmax) { t.poise = 0; t.stunT = 3.2; t.act = null; t.y = 0; t.vy = 0; text(t.x, mid + 60, '破防！', '#ffd34a', 34, 1); Snd.play('boom'); W.slowT = .35; W.slow = .3; shake(12); } }
   if (ar) { if (o.stun && !t.D.boss && o.brk) t.stunT = o.stun * .6; return true; }
   if (t.act) t.act = null;
-  t.dir = -dir; t.vx = dir * (o.kb || 60); t.hurtT = t.team ? .36 : .24;
+  t.dir = -dir; t.vx = dir * (o.kb || 60); t.hurtT = t.team ? .36 : .24; t.hv = Math.random() < .5; t.ht0 = 0; if (big) t.sqv = -2;
   if (o.up) { t.vy = o.up; t.y = Math.max(t.y, 1); t.air = 1; } else if (t.y > 2 && !t.D.fly) { t.vy = Math.max(t.vy, 150); t.air = 1; }
   if (t.D.fly) { t.air = 1; t.vy = Math.max(t.vy, 80); }
   if (o.stun && !(o.stun < .35 && t.stunT)) t.stunT = Math.max(t.stunT, o.stun * (t.team ? 1 : .6));
@@ -141,8 +141,8 @@ function rollLoot(boss) { const s = pick(['wp', 'ar', 'ch']), lvl = W.stage < 0 
 const RAR = [['凡品', '#b9b3ab'], ['良品', '#4fd67a'], ['珍品', '#4aa8ff'], ['绝品', '#c27bff'], ['神品', '#ffae2b']];
 
 // ---------- 动作执行 ----------
-function setClip(f, n) { if (f.clip !== n) { f.clip = n; f.ct = 0; for (const k of ['w', 'rot']) { const t = C[n] ? C[n][0][1][k] : 0; while (f.cur[k] - t > Math.PI) f.cur[k] -= TAU; while (f.cur[k] - t < -Math.PI) f.cur[k] += TAU; } } }
-function start(f, d, sk) { f.act = { d, t: 0, i: 0, sk: sk || 0 }; f.trail.length = 0; f.clip = ''; setClip(f, d.multi ? d.multi[0][0] : d.clip); }
+function setClip(f, n) { if (f.clip !== n) { f.clip = n; f.ct = 0; } }
+function start(f, d, sk) { f.act = { d, t: 0, i: 0, sk: sk || 0, i0: uid++ }; f.trail.length = 0; f.clip = ''; setClip(f, d.multi ? d.multi[0][0] : d.clip); }
 function switchTo(i, force) {
   const h = W.heroes[i]; if (!h || h.dead || i === W.lead || (!force && W.swCd > 0)) return; const o = W.heroes[W.lead];
   W.lead = i; W.swCd = .6; h.inv = Math.max(h.inv, .6); Snd.play('dash'); P({ k: 'shock', x: h.x, y: 0, r: 70, col: h.look.col, life: .4 }); text(h.x, 105, h.D.n, h.look.col, 20); if (o) o.ctl = { mx: 0 };
@@ -158,7 +158,7 @@ function tryDash(f) {
   f.act = null; f.hurtT = 0; f.dashT = .24; f.inv = Math.max(f.inv, .3); f.dashCd = .75; f.air = 0; Snd.play('dash'); dust(f.x, 5);
 }
 function tryJump(f) {
-  if (f.stunT > 0 || f.downT > 0 || f.hurtT > 0 || f.jumps >= 2 || (f.act && f.act.sk)) return; f.act = null; f.vy = f.jumps ? 430 : 480; f.y = Math.max(f.y, 1); f.jumps++; Snd.play('jump'); dust(f.x, 4); if (f.jumps === 2) { f.flip = .38; P({ k: 'shock', x: f.x, y: f.y, r: 34, col: f.look.col, life: .25 }); }
+  if (f.stunT > 0 || f.downT > 0 || f.hurtT > 0 || f.jumps >= 2 || (f.act && f.act.sk)) return; f.act = null; f.vy = f.jumps ? 430 : 480; f.y = Math.max(f.y, 1); f.jumps++; f.sqv = 2.4; Snd.play('jump'); dust(f.x, 4); if (f.jumps === 2) { f.flip = .38; P({ k: 'shock', x: f.x, y: f.y, r: 34, col: f.look.col, life: .25 }); }
 }
 function tryAttack(f) {
   if (f.stunT > 0 || f.downT > 0 || f.hurtT > 0 || f.dashT > 0 || f.act) return;
@@ -189,7 +189,7 @@ function stepFighter(f, dt) {
     while (A.i < d.ev.length && A.t >= d.ev[A.i][0]) { d.ev[A.i++][1](f); if (f.dead || f.act !== A) break; }
     if (f.act === A) {
       if (d.multi) for (const m of d.multi) if (A.t >= m[1]) A.m = m;
-      if (A.t >= d.dur) { f.act = null; f.comboT = .45; if (d.end) f.combo = 99; if (d.clip === 'backflip') f.cur.rot = 0; if (f.team) f.cdT = f.D.boss ? rnd(.55, 1.25) * (f.hp < f.mhp * .5 ? .7 : 1) : rnd(...f.D.cd); }
+      if (A.t >= d.dur) { f.act = null; f.comboT = .45; if (d.end) f.combo = 99; if (f.team) f.cdT = f.D.boss ? rnd(.55, 1.25) * (f.hp < f.mhp * .5 ? .7 : 1) : rnd(...f.D.cd); }
       else if (!A.sk && !f.team && A.i >= d.ev.length && ctl.mx && A.t > d.dur * .7) f.act = null;
     }
   } else {
@@ -199,34 +199,74 @@ function stepFighter(f, dt) {
   const leaping = f.act && f.act.d.leap;
   if (f.D.fly && !f.air && !f.stunT) { } else if ((f.y > 0 || f.vy > 0) && !leaping) {
     f.vy -= GRAV * (f.air ? .82 : 1) * dt; f.y += f.vy * dt;
-    if (f.y <= 0) { f.y = 0; if (f.air) { f.air = 0; if (f.vy < -330 && !f.bounced) { f.vy = 150; f.y = 1; f.air = 1; f.bounced = 1; f.vx *= .5; dust(f.x, 5); } else { f.vy = 0; f.bounced = 0; if (!f.D.fly) f.downT = f.team ? .55 : .3; dust(f.x, 4); } } else { if (f.vy < -250) dust(f.x, 3); f.vy = 0; } f.jumps = 0; }
+    if (f.y <= 0) { f.y = 0; if (f.air) { f.air = 0; if (f.vy < -330 && !f.bounced) { f.vy = 150; f.y = 1; f.air = 1; f.bounced = 1; f.vx *= .5; dust(f.x, 5); } else { f.vy = 0; f.bounced = 0; if (!f.D.fly) f.downT = f.team ? .55 : .3; dust(f.x, 4); } } else { if (f.vy < -250) { dust(f.x, 4); f.land = .2; f.sqv = -2.6; } f.vy = 0; } f.jumps = 0; }
   } else if (!leaping) f.jumps = 0;
   f.x += f.vx * dt;
   const lo = W.x0 + 16 * f.s, hi = W.x1 - 16 * f.s; if (f.x < lo) f.x = lo; if (f.x > hi) f.x = hi;
   f.run = run; if (run) f.ph += dt * Math.abs(f.vx) / (15 * f.s) * (ctl.back ? -1 : 1);
   anim(f, dt);
 }
+const JUMPW = { gsword: { aF: .55, w: 1.35 }, halberd: { aF: .55, w: 1.35 }, bow: { aF: -.9, w: -1.1 }, fist: { aF: -.5, eF: .9, aB: .8, eB: 1 } };
 function anim(f, dt) {
-  const T = f.tgt, wp = f.look.wp; let k = 24;
-  const id = { gsword: 'idle_gsword', bow: 'idle_bow', fist: 'idle_fist', dagger: 'idle_dagger', halberd: 'idle_gsword' }[wp] || 'idle_mob';
-  if (f.downT > 0) { setClip(f, 'down'); sample(C.down, 0, T); if (f.downT < .18) { sample(C[id], 0, T); k = 16; } }
-  else if (f.air) { setClip(f, 'air'); sample(C.air, clamp(f.ct * 2, 0, 1), T); }
-  else if (f.hurtT > 0) { setClip(f, 'hurt'); sample(C.hurt, clamp(f.ct * 3, 0, 1), T); k = 50; }
-  else if (f.stunT > 0) { setClip(f, 'stun'); sample(C.stun, (f.at * 1.2) % 1, T); }
-  else if (f.dashT > 0) { setClip(f, 'dash'); sample(C.dash, 1 - f.dashT / .24, T); k = 50; }
-  else if (f.act) {
-    const A = f.act, d = A.d; k = 70;
-    if (A.m) { setClip(f, A.m[0]); sample(C[A.m[0]], clamp((A.t - A.m[1]) / (A.m[2] - A.m[1]), 0, 1), T); }
-    else if (d.flurry && A.t > .22 && A.t < 1.45) { const q = A.t * 9; setClip(f, q % 2 < 1 ? 'p1' : 'p2'); sample(C[f.clip], .1 + (q % 1) * .6, T); }
-    else { setClip(f, d.flurry && A.t >= 1.45 ? 'roar' : d.clip); sample(C[f.clip], d.flurry && A.t >= 1.45 ? clamp((A.t - 1.45) / .4 + .35, 0, 1) : clamp(A.t / d.dur, 0, 1), T); }
+  const T = f.tgt, wp = f.look.wp, A = f.act; let key, bd = .12;
+  const guard = (wp === 'gsword' || wp === 'halberd') && W.foes.length && W.mode !== 'home' && W.mode !== 'show';
+  const id = guard ? 'guard_gsword' : { gsword: 'idle_gsword', bow: 'idle_bow', fist: 'idle_fist', dagger: 'idle_dagger', halberd: 'idle_gsword' }[wp] || 'idle_mob';
+  if (f.land > 0) f.land -= dt;
+  if (f.downT > 0) {
+    if (f.downT < .34) { key = 'getup'; if (f.clip !== key) f.gu = f.downT; setClip(f, key); sample(C.getup, 1 - f.downT / Math.max(.05, f.gu), T); bd = .06; }
+    else { key = 'down'; setClip(f, key); sample(C.down, 0, T); const k = Math.exp(-f.ct * 9) * Math.sin(f.ct * 26); T.lF += k * .5; T.aF += k * .6; T.lB += k * .3; bd = .07; }
   }
-  else if (f.y > 3 && !f.D.fly) { setClip(f, f.vy > 0 ? 'up' : 'fall'); sample(C[f.clip], 0, T); if (f.flip > 0) { T.rot = TAU * (1 - f.flip / .38); f.cur.rot = T.rot; Object.assign(T, TUCK); } else if (f.cur.rot > 5) f.cur.rot = 0; k = 20; }
-  else if (f.run) { if (f.clip !== 'run') { f.clip = 'run'; f.ct = 0; } runPose(f.ph, wp, f.D.armor && !f.D.boss || f.s > 1.5, T); while (f.cur.w - T.w > Math.PI) f.cur.w -= TAU; while (f.cur.w - T.w < -Math.PI) f.cur.w += TAU; k = 30; }
-  else { setClip(f, id); sample(C[id], (f.at * .62) % 1, T); k = 14; }
-  const q = 1 - Math.exp(-dt * k); for (const n of PK) f.cur[n] += (T[n] - f.cur[n]) * q;
-  solve(f.cur, WEAPON[wp].len, f.j);
-  const A = f.act; if (A && A.d.trail) { const g = n => { const o = f.j[n]; return [f.x + f.dir * f.s * o.x, f.y - f.s * o.y]; }; f.trail.push([...g('tip'), ...g('mid')]); if (f.trail.length > 9) f.trail.shift(); } else if (f.trail.length) f.trail.shift();
-  if (!f.team || f.D.scarf) stepScarf(f, f.x + f.dir * f.s * (f.j.sh.x - 1), -(f.y - f.s * (f.j.sh.y - 2)), dt);
+  else if (f.air) { // 被击飞：身体随速度翻转，四肢松垮地拖在后面
+    key = 'air'; setClip(f, key); sample(C.air, 0, T); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f.ct * 13 + f.id);
+    T.rot = -1.35 + v * .6 - Math.min(.25, f.ct * .2); T.aF += -v * .9 + q * .25; T.aB += -v * .8 - q * .25; T.lF += -v * .45 + q * .22; T.lB += -v * .6 - q * .22; T.kF += .3 * (1 - v); T.w = T.aF + .3; bd = .07;
+  }
+  else if (f.hurtT > 0) { const n = f.hv ? 'hurt2' : 'hurt'; if (f.clip !== n || f.ht0 < f.hurtT) { f.clip = ''; setClip(f, n); f.hn = (f.hn || 0) + 1; } f.ht0 = f.hurtT; key = n + f.hn; sample(C[n], clamp(f.ct * 3.2, 0, 1), T); bd = .035; }
+  else if (f.stunT > 0) { key = 'stun'; setClip(f, key); sample(C.stun, (f.at * 1.2) % 1, T); }
+  else if (f.dashT > 0) { key = 'dash'; setClip(f, key); sample(C.dash, 1 - f.dashT / .24, T); bd = .05; }
+  else if (A) {
+    const d = A.d; bd = .075;
+    if (A.m) { key = A.m[0] + A.m[1]; setClip(f, A.m[0]); sample(C[A.m[0]], clamp((A.t - A.m[1]) / (A.m[2] - A.m[1]), 0, 1), T); }
+    else if (d.flurry && A.t > .22 && A.t < 1.45) { const q = A.t * 9; key = q % 2 < 1 ? 'p1' : 'p2'; setClip(f, key); sample(C[key], .22 + (q % 1) * .5, T); T.x += Math.sin(q * 3) * 2; bd = .05; }
+    else { const e = d.flurry && A.t >= 1.45; key = e ? 'roar' : d.clip; setClip(f, key); sample(C[key], e ? clamp((A.t - 1.45) / .4 + .42, 0, 1) : clamp(A.t / d.dur, 0, 1), T); }
+    if (d.spin) { const q = A.t * 24; T.lF = .5 + .35 * Math.cos(q); T.lB = -.45 - .35 * Math.cos(q); T.kF = .8 + .4 * Math.sin(q); T.to = .18 + .1 * Math.sin(q); T.y = 2 + 2 * Math.sin(q * .5); }
+    key += '#' + A.i0;
+  }
+  else if (f.y > 3 && !f.D.fly) { // 腾空姿势由上升/下落速度连续决定
+    key = 'jump'; setClip(f, key); sample(C.jump, clamp((1 - f.vy / 480) / 2, 0, 1), T); const o = JUMPW[wp]; if (o) for (const n in o) T[n] += o[n];
+    if (f.flip > 0) { const u = 1 - f.flip / .38; T.rot = TAU * EASE.io(u); Object.assign(T, TUCK); T.to = .6; T.hd = .4; } else T.rot = 0; bd = .07;
+  }
+  else if (f.run) { key = 'run'; setClip(f, key); runPose(f.ph, wp, f.D.armor && !f.D.boss || f.s > 1.5, T); bd = .11;
+    const h = Math.floor(f.ph / Math.PI); if (h !== f.step) { f.step = h; if (!f.team && Math.abs(f.vx) > 150) P({ k: 'dust', x: f.x - f.dir * 4, y: 2, vx: -f.dir * rnd(20, 60), vy: rnd(8, 26), life: .3, r: rnd(2, 4.5), col: THEME[W.theme].dust }); } }
+  else if (f.land > 0) { key = 'land'; setClip(f, key); sample(C.land, 1 - f.land / .2, T); bd = .04; }
+  else { key = id; setClip(f, id); sample(C[id], (f.at * .62) % 1, T); bd = .2; }
+  // 惯性过渡：切换动作时记下姿势差，再平滑消掉，既不跳变也不拖慢招式
+  const off = f.off || (f.off = {}), cur = f.cur;
+  if (key !== f.key) { f.key = key; f.bt = 0; f.bd = bd; for (const n of PK) { let d = cur[n] - T[n]; if (n === 'w' || n === 'rot') { d %= TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; } off[n] = d; } }
+  f.bt += dt; const r = 1 - EASE.io(clamp(f.bt / f.bd, 0, 1)); for (const n of PK) cur[n] = T[n] + off[n] * r;
+  // 上身惯性：急停前倾、起步后仰，头发和盔缨也跟着摆
+  const dv = (f.vx - (f.pvx || 0)) * f.dir; f.pvx = f.vx; f.lv = clamp((f.lv || 0) - dv * .011, -7, 7); f.lv += (-190 * (f.ln || 0) - 15 * f.lv) * dt; f.ln = clamp((f.ln || 0) + f.lv * dt, -.3, .3);
+  if (!f.air && !(f.downT > 0)) { cur.to += f.ln * .7; cur.hd += f.ln * .6; }
+  f.sway = clamp(f.ln * 2.5 + f.vy / 500 - Math.abs(f.vx) / 420 + Math.sin(f.at * 3) * .08, -1.3, 1.2);
+  // 压缩与拉伸
+  f.sqv = (f.sqv || 0) + (-420 * (f.sq || 0) - 24 * (f.sqv || 0)) * dt; f.sq = clamp((f.sq || 0) + f.sqv * dt, -.16, .14);
+  const j = solve(cur, WEAPON[wp].len, f.j);
+  // 刀尖不插进地里（震地除外）
+  if (f.y < 3 && j.tip.y > -1 && !cur.rot && key.indexOf('stab') !== 0 && wp !== 'fist' && wp !== 'bow' && wp !== 'ebow') { const L = WEAPON[wp].len, q = clamp((-2 - j.hF.y) / L, -1, 1), s = Math.sin(cur.w) < 0 ? -1 : 1; cur.w = Math.acos(q) * s; j.tip.x = j.hF.x + L * Math.sin(cur.w); j.tip.y = j.hF.y + L * q; j.mid.x = j.hF.x + L * .35 * Math.sin(cur.w); j.mid.y = j.hF.y + L * .35 * q; }
+  plant(f, dt);
+  if (A && A.d.trail) { const g = n => { const o = j[n]; return [f.x + f.dir * f.s * o.x, f.y - f.s * o.y]; }; const q = [...g('tip'), ...g('mid')], l = f.lt; f.lt = q; if (l && Math.hypot(q[0] - l[0], q[1] - l[1]) > 6.5 * f.s) { f.trail.push(q); if (f.trail.length > 9) f.trail.shift(); } else if (f.trail.length) f.trail.shift(); } // 只有挥动够快才有刀光，蓄力时没有 else if (f.trail.length) f.trail.shift();
+  if (!f.team || f.D.scarf) stepScarf(f, f.x + f.dir * f.s * (j.sh.x - 1), -(f.y - f.s * (j.sh.y - 2)), dt);
+}
+// 踩实地面：站立和出招时脚钉在原地，重心移动太多才迈一小步，不再滑步
+function plant(f, dt) {
+  const j = f.j, free = f.y > 1 || f.run || f.air || f.downT > 0 || f.dashT > 0 || f.cur.rot || f.cur.y > 3 || f.D.fly || (f.act && f.act.d.spin) || f.spawn > 0;
+  if (free) { f.feet = null; return; } const q = f.feet || (f.feet = [{}, {}]);
+  [['kF', 'fF'], ['kB', 'fB']].forEach(([kn, ft], i) => {
+    const o = q[i], want = f.x + f.dir * f.s * (j[ft].x - f.cur.x * .8); if (j[ft].y < -6) { o.x = undefined; return; }
+    if (o.x === undefined || Math.abs(want - o.x) > 46 * f.s || o.dir !== f.dir) { o.x = want; o.t = 0; o.dir = f.dir; }
+    const other = q[1 - i]; if (!(o.t > 0) && !(other.t > 0) && Math.abs(want - o.x) > 9 * f.s) { o.t = .1; o.a = o.x; }
+    let up = 0; if (o.t > 0) { o.t -= dt; const u = clamp(1 - o.t / .1, 0, 1); o.x = lerp(o.a, want, EASE.io(u)); up = Math.sin(u * Math.PI) * 5; }
+    const tx = legIK(j, kn, ft, (o.x - f.x) * f.dir / f.s, Math.min(-.5, j[ft].y) - up); o.x = f.x + f.dir * f.s * tx;
+  });
 }
 
 // ---------- AI ----------

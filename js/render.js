@@ -102,8 +102,8 @@ function drawFighter(c, f) {
   if (!f.team || D.scarf) { if (f.spawn <= 0) drawScarf(c, f); }
   const rise = f.spawn > 0 ? f.spawn / (D.boss ? 1.1 : .65) * 95 * f.s : 0; c.translate(f.x, -f.y + rise);
   const A = f.act, blink = f.inv > 0 && !A && !(f.dashT > 0) && !f.team && Math.sin(W.rt * 50) > .3; if (blink) c.globalAlpha = .55; if (A && A.d.ghost) c.globalAlpha = .25;
-  const yaw = A && A.d.spin ? Math.cos(A.t * 24) : 1; c.scale(f.dir * f.s * (Math.abs(yaw) < .15 ? .15 * (Math.sign(yaw) || 1) : yaw), f.s);
-  if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.cur, f.look, { solid: f.flash > .04 ? '#fff' : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, bones: showBones && W.mode === 'show' && !f.team });
+  const yaw = A && A.d.spin ? Math.cos(A.t * 24) : 1; c.scale(f.dir * f.s * (Math.abs(yaw) < .15 ? .15 * (Math.sign(yaw) || 1) : yaw) * (1 - (f.sq || 0) * .6), f.s * (1 + (f.sq || 0)));
+  if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.cur, f.look, { solid: f.flash > .04 ? '#fff' : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, bones: showBones && W.mode === 'show' && !f.team });
   c.restore();
   // 武器拖尾：直接取刀尖与刀身的运动轨迹
   const t = smoothTrail(f.trail); if (t.length > 2 && !(A && A.d.spin)) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = f.look.col; for (let i = 1; i < t.length; i++) { const a = t[i - 1], b = t[i]; c.globalAlpha = (i / t.length) ** 1.6 * .85; c.beginPath(); c.moveTo(a[0], -a[1]); c.lineTo(b[0], -b[1]); c.lineTo(b[2], -b[3]); c.lineTo(a[2], -a[3]); c.fill(); } c.strokeStyle = '#fff'; for (let i = (t.length / 3) | 0; i < t.length; i++) { const u = i / t.length; c.globalAlpha = u * .9; c.lineWidth = .4 + u * 2; c.beginPath(); c.moveTo(t[i - 1] ? t[i - 1][0] : t[i][0], -(t[i - 1] || t[i])[1]); c.lineTo(t[i][0], -t[i][1]); c.stroke(); } c.restore(); }

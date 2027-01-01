@@ -4,13 +4,18 @@ const BONE = { tor: 25, neck: 4, head: 8.6, ua: 14, la: 14, ul: 18.5, ll: 18.5 }
 const P0 = { x: 0, y: 0, rot: 0, to: .08, hd: 0, aF: .35, eF: .5, aB: -.3, eB: .7, lF: .3, kF: .3, lB: -.3, kB: .25, w: 1.2, s: 0 };
 const PK = Object.keys(P0);
 const pose = o => Object.assign({}, P0, o);
-const seq = (...ks) => ks.map(([t, o]) => [t, pose(o)]);
+const seq = (...ks) => ks.map(([t, o, e]) => [t, pose(o), e]);
 const ease = t => 1 - (1 - t) * (1 - t) * (1 - t);
+// 每段关键帧的节奏：默认缓入缓出；hit 先慢后爆发并略微冲过头；out 快出慢停；in 越来越快
+const EASE = {
+  io: t => t * t * (3 - 2 * t), out: ease, in: t => t * t, lin: t => t,
+  hit: t => t < .78 ? 1.05 * Math.pow(t / .78, 2.3) : 1.05 - .05 * EASE.io((t - .78) / .22)
+};
 
 function sample(clip, u, out) {
   let i = 0; while (i < clip.length - 2 && u > clip[i + 1][0]) i++;
   const a = clip[i], b = clip[Math.min(i + 1, clip.length - 1)];
-  const q = b[0] === a[0] ? 1 : ease(clamp((u - a[0]) / (b[0] - a[0]), 0, 1));
+  const q = b[0] === a[0] ? 1 : EASE[b[2] || 'io'](clamp((u - a[0]) / (b[0] - a[0]), 0, 1));
   for (const k of PK) out[k] = lerp(a[1][k], b[1][k], q);
   return out;
 }
@@ -35,6 +40,13 @@ function solve(p, len, j) {
   const m = Math.max(j.fF.y, j.fB.y, j.kF.y, j.kB.y, hip.y + 5, j.head.y + B.head, j.sh.y + 5);
   for (const n in j) { j[n].x += p.x; j[n].y -= m + p.y; }
   return j;
+}
+// 两节骨骼 IK，用来把脚踩在固定位置（膝盖总是朝前弯）
+function legIK(j, kn, ft, tx, ty) {
+  const B = BONE, h = j.hip; let dx = tx - h.x, dy = ty - h.y, d = Math.hypot(dx, dy); const mx = B.ul + B.ll - .2;
+  if (d > mx) { tx = h.x + Math.sign(dx) * Math.sqrt(Math.max(0, mx * mx - dy * dy)); dx = tx - h.x; d = Math.min(mx, Math.hypot(dx, dy)); } d = Math.max(d, 8);
+  const a = Math.acos(clamp((d * d + B.ul * B.ul - B.ll * B.ll) / (2 * d * B.ul), -1, 1)), b = Math.atan2(dy, dx) - a;
+  j[kn].x = h.x + Math.cos(b) * B.ul; j[kn].y = h.y + Math.sin(b) * B.ul; j[ft].x = tx; j[ft].y = ty; return tx;
 }
 // 双手武器：后手用 IK 去抓柄
 function ik(j, t, bend) {
@@ -72,10 +84,10 @@ function blob2(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
 
 // 每个角色的“模型”：体格、头部造型、围巾、武器
 function drawHead(c, h, look) {
-  c.fillStyle = look.tint || INK; const x = h.x, y = h.y;
+  c.fillStyle = look.tint || INK; const x = h.x, y = h.y, sw = h.sw || 0;
   switch (look.hd) {
-    case 'helm': poly(c, x - 9, y - 1, x - 8, y - 8, x - 1, y - 11, x + 7, y - 8, x + 11, y + 1, x + 5, y + 1); c.fillStyle = look.col; c.beginPath(); c.moveTo(x - 3, y - 10); c.quadraticCurveTo(x - 12, y - 26, x - 24, y - 15); c.quadraticCurveTo(x - 14, y - 16, x - 8, y - 6); c.fill(); break;
-    case 'hair': c.beginPath(); c.moveTo(x + 7, y - 6); c.quadraticCurveTo(x - 3, y - 15, x - 9, y - 5); c.quadraticCurveTo(x - 20, y - 2, x - 25, y + 13); c.quadraticCurveTo(x - 14, y + 5, x - 6, y + 6); c.fill(); c.fillStyle = look.col; poly(c, x - 11, y - 5, x - 7, y - 9, x - 6, y - 2); poly(c, x - 3, y - 8, x - 6, y - 19, x + 1, y - 9); break;
+    case 'helm': poly(c, x - 9, y - 1, x - 8, y - 8, x - 1, y - 11, x + 7, y - 8, x + 11, y + 1, x + 5, y + 1); c.fillStyle = look.col; c.beginPath(); c.moveTo(x - 3, y - 10); c.quadraticCurveTo(x - 12, y - 26 + sw * 4, x - 24, y - 15 + sw * 14); c.quadraticCurveTo(x - 14, y - 16 + sw * 5, x - 8, y - 6); c.fill(); break;
+    case 'hair': c.beginPath(); c.moveTo(x + 7, y - 6); c.quadraticCurveTo(x - 3, y - 15, x - 9, y - 5); c.quadraticCurveTo(x - 20, y - 2 + sw * 6, x - 25 + Math.abs(sw) * 2, y + 13 + sw * 17); c.quadraticCurveTo(x - 14, y + 5 + sw * 6, x - 6, y + 6); c.fill(); c.fillStyle = look.col; poly(c, x - 11, y - 5, x - 7, y - 9, x - 6, y - 2); poly(c, x - 3, y - 8, x - 6, y - 19, x + 1, y - 9); break;
     case 'spike': poly(c, x - 9, y + 2, x - 16, y - 4, x - 9, y - 5, x - 13, y - 14, x - 4, y - 9, x - 3, y - 18, x + 3, y - 9, x + 9, y - 13, x + 8, y - 3); c.fillStyle = look.col; c.fillRect(x - 9, y - 4, 17.5, 2.6); break;
     case 'hood': c.beginPath(); c.moveTo(x + 9, y - 3); c.quadraticCurveTo(x + 2, y - 15, x - 8, y - 9); c.lineTo(x - 17, y - 11); c.quadraticCurveTo(x - 11, y + 2, x - 8, y + 10); c.lineTo(x + 3, y + 9); c.fill(); c.fillStyle = look.col; c.fillRect(x - 6, y + 2.6, 14, 1.8); break;
     case 'ears': poly(c, x - 7, y - 4, x - 12, y - 17, x - 1, y - 8); poly(c, x + 1, y - 7, x + 5, y - 17, x + 8, y - 4); break;
@@ -106,7 +118,7 @@ function drawBody(c, j, p, look, o = {}) {
   });
   if (!o.solid) {
     const hx = j.head, a = p.rot + p.to * .3 + p.hd * .6;
-    c.save(); c.translate(hx.x, hx.y); c.rotate(a); drawHead(c, { x: 0, y: 0 }, look);
+    c.save(); c.translate(hx.x, hx.y); c.rotate(a); drawHead(c, { x: 0, y: 0, sw: o.sway }, look);
     c.fillStyle = look.eye; c.beginPath(); c.moveTo(2, -1.6); c.lineTo(8, -2.6); c.lineTo(7.4, .6); c.lineTo(3, .8); c.fill(); c.restore();
     if (look.belt) { c.strokeStyle = k; c.lineWidth = 2.4; c.beginPath(); const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), mx = lerp(j.hip.x, j.sh.x, .16), my = lerp(j.hip.y, j.sh.y, .16); c.moveTo(mx - nx * 5 * t, my - ny * 5 * t); c.lineTo(mx + nx * 5 * t, my + ny * 5 * t); c.stroke(); }
     if (look.pad) { c.fillStyle = INK; c.save(); c.translate(j.sh.x, j.sh.y); c.rotate(p.rot + p.to); poly(c, -10 * t, 1, -8 * t, -8 * t, 3, -9 * t, 10 * t, -2, 9 * t, 4); c.fillStyle = k; c.globalAlpha *= .9; c.fillRect(-8 * t, -1, 16 * t, 1.5); c.restore(); }
