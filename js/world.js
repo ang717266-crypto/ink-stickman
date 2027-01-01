@@ -58,6 +58,12 @@ function quake(x, col, r) { P({ k: 'shock', x, y: 0, r, col, life: .4 }); P({ k:
 const slashFx = (f, dx, dy, r, a, up) => P({ k: 'arc', x: f.x + f.dir * dx, y: f.y + dy, r, a, dir: f.dir, col: f.look.col, life: .22 });
 function fireCol(f) { for (let i = 0; i < 16; i++) P({ k: 'glow', x: f.x + f.dir * 26 + rnd(-14, 14), y: f.y + rnd(20, 60), vx: rnd(-30, 30), vy: rnd(200, 520), col: pick(['#ff4326', '#ffae3b']), life: rnd(.25, .5), r: rnd(8, 20) }); }
 function roarFx(f) { for (let i = 0; i < 3; i++) P({ k: 'cone', x: f.x + f.dir * 20, y: f.y + 46, dir: f.dir, r: 60 + i * 65, col: f.look.col, life: .25 + i * .09 }); }
+// 出刀：一两个很淡很短的残影，加上沿刀尖方向甩出的墨粒
+function inkSwing(f) {
+  P({ k: 'ghost', x: f.x - f.dir * 7, y: f.y, dir: f.dir, s: f.s, p: Object.assign({}, f.cur), look: f.look, life: .13, a: .2, ink: 1 });
+  const t = f.trail, a = t[t.length - 1], b = t[Math.max(0, t.length - 4)]; if (!a || !b || a === b) return; const dx = a[0] - b[0], dy = a[1] - b[1], d = Math.hypot(dx, dy) || 1;
+  for (let i = 0; i < 9; i++) { const q = t[t.length - 1 - (Math.random() * Math.min(8, t.length) | 0)], v = rnd(90, 330); P({ k: 'ink', x: q[0], y: q[1], vx: dx / d * v + rnd(-40, 40), vy: dy / d * v + rnd(20, 110), g: 800, life: rnd(.2, .42), r: rnd(.7, 2.3) }); }
+}
 function punchFx(f) { const x = f.x + f.dir * rnd(40, 120), y = f.y + rnd(15, 95); P({ k: 'fist', x, y, dir: f.dir, col: f.look.col, life: .13 }); sparks(x, y, '#ffd0a8', 3); }
 const lineFx = (a, b, col) => P({ k: 'line', x: a, y: 42, x2: b, y2: 48, col, life: .35, r: 7 });
 function cutFx(x, col) { const a = rnd(-1, 1); P({ k: 'line', x: x - Math.cos(a) * 130, y: 50 - Math.sin(a) * 90, x2: x + Math.cos(a) * 130, y2: 50 + Math.sin(a) * 90, col, life: .24, r: 6 }); const f = W.heroes.find(h => h.h === 'ye'); if (f) ghost(f, x - 40 * Math.sign(a), rnd(0, 50), 'd' + (1 + Math.random() * 4 | 0), .55); }
@@ -119,9 +125,9 @@ function damage(src, t, o, dir) {
 }
 // 伤害数字：小字号，飘在头顶外侧；短时间内的连续命中合并成一个数字，不挡住角色
 function hitText(t, d, crit, heavy) {
-  const q = t.dn; if (q && q.t < .32 && W.parts.includes(q)) { q.sum += d; if (crit && t.team && !q.crit) { q.crit = 1; q.col = '#ffd34a'; q.r = 16; q.life = .7; } q.s = '' + q.sum; q.t = Math.min(q.t, .09); return; }
+  const q = t.dn; if (q && q.t < .32 && W.parts.includes(q)) { q.sum += d; if (crit && t.team && !q.crit) { q.crit = 1; q.col = '#ffd34a'; q.r = 12; q.life = .7; } q.s = '' + q.sum; q.t = Math.min(q.t, .09); return; }
   const side = -t.dir;
-  text(t.x + side * rnd(8, 20) * t.s, t.y + 98 * t.s + rnd(0, 8), d, t.team ? (crit ? '#ffd34a' : '#fff') : '#ff6b5e', crit ? 16 : heavy ? 14 : 11, crit); const p = W.parts[W.parts.length - 1]; if (p && p.k === 'text') { p.sum = d; p.vy = 46; p.life = crit ? .7 : .5; t.dn = p; }
+  text(t.x + side * rnd(8, 20) * t.s, t.y + 104 * t.s + rnd(0, 8), d, t.team ? (crit ? '#ffd34a' : '#fff') : '#ff6b5e', crit ? 12 : heavy ? 10.5 : 8.5, crit); const p = W.parts[W.parts.length - 1]; if (p && p.k === 'text') { p.sum = d; p.vy = 46; p.life = crit ? .7 : .5; t.dn = p; }
 }
 const text = (x, y, s, col, r, crit) => P({ k: 'text', x, y, vy: 80, s: '' + s, col, r, life: crit ? .85 : .65, crit });
 function kill(t, dir, o) {
@@ -270,7 +276,7 @@ function anim(f, dt) {
   const tr = f.trail; while (tr.length && f.ct - tr[0][4] > .1) tr.shift();
   if (A && A.d.trail) {
     const H = j.hF, L = Math.hypot(j.tip.x - H.x, j.tip.y - H.y), n = [f.x + f.dir * f.s * H.x, f.y - f.s * H.y, Math.atan2(-(j.tip.y - H.y), (j.tip.x - H.x) * f.dir), L * f.s], l = f.lt; f.lt = n;
-    if (l && f.ltA === A) { let da = (n[2] - l[2]) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (Math.abs(da) * n[3] + Math.hypot(n[0] - l[0], n[1] - l[1]) * .5 > 6.5 * f.s) { const N = clamp(Math.ceil(Math.abs(da) / .28), 1, 10); for (let i = 1; i <= N; i++) { const u = i / N, a = l[2] + da * u, x = lerp(l[0], n[0], u), y = lerp(l[1], n[1], u); tr.push([x + Math.cos(a) * n[3], y + Math.sin(a) * n[3], x + Math.cos(a) * n[3] * .35, y + Math.sin(a) * n[3] * .35, f.ct - dt * (1 - u)]); } } }
+    if (l && f.ltA === A && !(A.d.ev.length === 2 && A.t < A.d.ev[1][0] - .09)) { let da = (n[2] - l[2]) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (Math.abs(da) * n[3] + Math.hypot(n[0] - l[0], n[1] - l[1]) * .5 > 6.5 * f.s) { const N = clamp(Math.ceil(Math.abs(da) / .28), 1, 10); for (let i = 1; i <= N; i++) { const u = i / N, a = l[2] + da * u, x = lerp(l[0], n[0], u), y = lerp(l[1], n[1], u); tr.push([x + Math.cos(a) * n[3], y + Math.sin(a) * n[3], x + Math.cos(a) * n[3] * .35, y + Math.sin(a) * n[3] * .35, f.ct - dt * (1 - u)]); } } }
     f.ltA = A;
   }
   if (!f.team || f.D.scarf) { const at = (f.look.sc || SC0).at, o = at === 'head' ? [j.head.x - 7, j.head.y - 3] : at === 'hip' ? [j.hip.x - 3, j.hip.y - 2] : [j.sh.x - 1, j.sh.y - 2]; stepScarf(f, f.x + f.dir * f.s * o[0], -(f.y - f.s * o[1]), dt); }

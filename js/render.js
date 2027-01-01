@@ -106,13 +106,23 @@ function drawFighter(c, f) {
   if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.cur, f.look, { solid: f.flash > .04 ? '#fff' : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, bones: showBones && W.mode === 'show' && !f.team });
   c.restore();
   // 武器拖尾：直接取刀尖与刀身的运动轨迹
-  const t = smoothTrail(f.trail); if (t.length > 2 && !(A && A.d.spin)) { for (const q of t) { q[2] = lerp(q[2], q[0], .5); q[3] = lerp(q[3], q[1], .5); } for (let i = 0; i < t.length; i++) { const u = 1 - i / t.length, q = t[i]; q[2] = lerp(q[2], q[0], u); q[3] = lerp(q[3], q[1], u); } c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = f.look.col; for (let i = 1; i < t.length; i++) { const a = t[i - 1], b = t[i]; c.globalAlpha = (i / t.length) ** 1.5 * .4; c.beginPath(); c.moveTo(a[0], -a[1]); c.lineTo(b[0], -b[1]); c.lineTo(b[2], -b[3]); c.lineTo(a[2], -a[3]); c.fill(); } c.strokeStyle = '#fff'; for (let i = (t.length / 3) | 0; i < t.length; i++) { const u = i / t.length; c.globalAlpha = u * .7; c.lineWidth = .3 + u * 1.1; c.beginPath(); c.moveTo(t[i - 1] ? t[i - 1][0] : t[i][0], -(t[i - 1] || t[i])[1]); c.lineTo(t[i][0], -t[i][1]); c.stroke(); } c.restore(); }
+  drawTrail(c, f, smoothTrail(f.trail));
   const top = -f.y - 92 * f.s + rise;
   if (A && A.d.tele && A.t < A.d.tele && f.team) { const q = A.t / A.d.tele, r = 15 * f.s * (1 - q * .4) + 8; c.drawImage(glow('#ff2a1a'), f.x + f.dir * f.s * f.j.head.x - r, -f.y + f.s * f.j.head.y - r, r * 2, r * 2); c.fillStyle = '#ff4a30'; c.font = `900 ${18 * Math.sqrt(f.s)}px sans-serif`; c.textAlign = 'center'; c.fillText('!', f.x, top - 12); }
   if (f.stunT > 0) for (let i = 0; i < 3; i++) { const a = W.t * 6 + i * 2.1; c.fillStyle = '#ffd34a'; star(c, f.x + Math.cos(a) * 15 * f.s, top + Math.sin(a) * 4, 4.5); }
   if (f.team && !D.boss && f.hpShow > 0 && W.mode !== 'show') { const w = 30 * f.s; c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(f.x - w / 2 - 1, top - 9, w + 2, 5); c.fillStyle = D.elite ? '#ffab2e' : '#ff4a36'; c.fillRect(f.x - w / 2, top - 8, w * f.hp / f.mhp, 3); }
   if (!f.team && !lead && W.mode !== 'home' && W.mode !== 'show') { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(f.x - 15, top - 4, 30, 4); c.fillStyle = f.look.col; c.fillRect(f.x - 14, top - 3, 28 * f.hp / f.mhp, 2); }
   if (lead && W.mode !== 'home' && W.mode !== 'show') { c.fillStyle = f.look.col; c.beginPath(); const y = top - 4 + Math.sin(W.rt * 5) * 2; c.moveTo(f.x - 6, y - 7); c.lineTo(f.x + 6, y - 7); c.lineTo(f.x, y + 1); c.fill(); }
+}
+// 剑气像一笔飞白：外缘一道细亮线，里面几根长短不一的笔丝，不再是整片扇形
+const STRAND = [[.03, 1, 2.6, .6], [.13, .82, 1.9, .34], [.22, .6, 1.4, .26], [.34, .72, 1, .18], [.47, .42, .8, .14]];
+function drawTrail(c, f, t) {
+  const n = t.length; if (n < 3 || (f.act && f.act.d.spin)) return; c.save();
+  const line = (off, from, w, a, col) => { // 两头尖、中间略宽的笔丝
+    const s = Math.floor(n * (1 - from)), L = [], R = []; if (n - s < 3) return;
+    for (let i = s; i < n; i++) { const u = (i - s) / (n - 1 - s), q = t[i], x = lerp(q[0], q[2], off), y = lerp(q[1], q[3], off), dx = q[2] - q[0], dy = q[3] - q[1], d = Math.hypot(dx, dy) || 1, h = w * f.s * Math.pow(u, 1.3) * Math.sqrt(Math.min(1, (1 - u) * 6 + .08)); L.push([x - dx / d * h, y - dy / d * h]); R.push([x + dx / d * h, y + dy / d * h]); }
+    c.globalAlpha = a; c.fillStyle = col; c.beginPath(); for (const q of L) c.lineTo(q[0], -q[1]); for (const q of R.reverse()) c.lineTo(q[0], -q[1]); c.fill(); };
+  line(.1, .9, 3.4, .16, INK); for (const [o, fr, w, a] of STRAND) line(o, fr, w, a, f.look.col); line(.02, .7, .8, .9, '#fff6df'); c.restore();
 }
 // 轨迹点做 Catmull-Rom 插值，刀光才是圆弧；同时不让刀光画进地里
 function smoothTrail(t) {
@@ -147,7 +157,7 @@ function drawPart(c, p) {
     case 'cone': c.globalCompositeOperation = 'lighter'; c.globalAlpha = q; c.strokeStyle = p.col; c.lineWidth = 15 * q; c.beginPath(); { const r = p.r * (.5 + u * .6), m = p.dir > 0 ? 0 : Math.PI; c.arc(p.x, y, r, m - .62, m + .62); } c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 2.5 * q; c.stroke(); break;
     case 'fist': c.globalAlpha = q; c.globalCompositeOperation = 'lighter'; c.fillStyle = p.col; poly(c, p.x + p.dir * 24, y, p.x - p.dir * 4, y - 12, p.x - p.dir * 52, y, p.x - p.dir * 4, y + 12); c.fillStyle = '#fff'; blob2(c, p.x + p.dir * 10, y, 6); break;
     case 'line': c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, q * 1.5); { const dx = p.x2 - p.x, dy = p.y2 - p.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d * p.r * q, ny = dx / d * p.r * q, mx = (p.x + p.x2) / 2, my = (p.y + p.y2) / 2; c.fillStyle = p.col; poly(c, p.x, -p.y, mx + nx * 2, -my - ny * 2, p.x2, -p.y2, mx - nx * 2, -my + ny * 2); c.fillStyle = '#fff'; poly(c, p.x, -p.y, mx + nx, -my - ny, p.x2, -p.y2, mx - nx, -my + ny); } break;
-    case 'ghost': c.save(); c.globalAlpha = q * .5; c.translate(p.x, y); c.scale(p.dir * p.s, p.s); drawBody(c, solve(p.p, WEAPON[p.look.wp].len, {}, boneOf(p.look)), p.p, p.look, { solid: p.look.col }); c.restore(); break;
+    case 'ghost': c.save(); c.globalAlpha = q * (p.a || .5); c.translate(p.x, y); c.scale(p.dir * p.s, p.s); drawBody(c, solve(p.p, WEAPON[p.look.wp].len, {}, boneOf(p.look)), p.p, p.look, { solid: p.ink ? INK : p.look.col }); c.restore(); break;
     case 'limb': c.globalAlpha = Math.min(1, q * 3); c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = p.r * 2; { const a = Math.cos(p.a) * p.l / 2, b = Math.sin(p.a) * p.l / 2; c.beginPath(); c.moveTo(p.x - a, y - b); c.lineTo(p.x + a, y + b + .01); c.stroke(); } break;
     case 'coin': c.fillStyle = '#ffc83a'; c.beginPath(); c.ellipse(p.x, y, Math.abs(Math.cos(p.t * 9 + p.x)) * 4 + 1, 4.6, 0, 0, TAU); c.fill(); break;
     case 'heart': c.drawImage(glow('#4fe07c'), p.x - 16, y - 16, 32, 32); c.fillStyle = '#eafff0'; c.fillRect(p.x - 2, y - 6, 4, 12); c.fillRect(p.x - 6, y - 2, 12, 4); break;

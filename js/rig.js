@@ -4,7 +4,7 @@ const BONE = { tor: 25, neck: 4, head: 8, ua: 14, la: 14, ul: 18.5, ll: 18.5 };
 // 体格：胸、腰、胯、大腿、膝、踝、上臂、肘、腕的半宽
 const BODY = { ch: 6, wa: 3.9, hi: 4.3, th: 4.4, kn: 3, an: 1.9, up: 3.4, el: 2.5, wr: 2.1 };
 const boneOf = look => look.bone || BONE;
-const P0 = { x: 0, y: 0, rot: 0, to: .08, hd: 0, aF: .35, eF: .5, aB: -.3, eB: .7, lF: .3, kF: .3, lB: -.3, kB: .25, w: 1.2, s: 0 };
+const P0 = { x: 0, y: 0, rot: 0, to: .08, hd: 0, aF: .35, eF: .5, aB: -.3, eB: .7, lF: .3, kF: .3, lB: -.3, kB: .25, w: 1.2, s: 0, tw: 0 };
 const PK = Object.keys(P0);
 const pose = o => Object.assign({}, P0, o);
 const seq = (...ks) => ks.map(([t, o, e]) => [t, pose(o), e]);
@@ -28,10 +28,12 @@ function solve(p, len, j, B = BONE) {
   const set = (n, x, y) => { const o = j[n] || (j[n] = { x: 0, y: 0 }); o.x = x; o.y = y; return o; };
   const hip = set('hip', 0, 0), sh = set('sh', B.tor * S(p.to), -B.tor * C(p.to));
   const ha = p.to * .6 + p.hd, hl = B.neck + B.head * .9;
+  // tw 是腰部旋转：正值前肩送出、后肩拉回，蓄力时反过来
+  const nx = C(p.to), ny = S(p.to), br = (B.br || 0) + p.tw * 5, sF = set('sF', sh.x + nx * br, sh.y + ny * br), sB = set('sB', sh.x - nx * br, sh.y - ny * br);
   set('head', sh.x + hl * S(ha), sh.y - hl * C(ha));
-  let e = set('eF', sh.x + B.ua * S(p.aF), sh.y + B.ua * C(p.aF));
+  let e = set('eF', sF.x + B.ua * S(p.aF), sF.y + B.ua * C(p.aF));
   const hF = set('hF', e.x + B.la * S(p.aF + p.eF), e.y + B.la * C(p.aF + p.eF));
-  e = set('eB', sh.x + B.ua * S(p.aB), sh.y + B.ua * C(p.aB));
+  e = set('eB', sB.x + B.ua * S(p.aB), sB.y + B.ua * C(p.aB));
   set('hB', e.x + B.la * S(p.aB + p.eB), e.y + B.la * C(p.aB + p.eB));
   e = set('kF', B.ul * S(p.lF), B.ul * C(p.lF)); set('fF', e.x + B.ll * S(p.lF - p.kF), e.y + B.ll * C(p.lF - p.kF));
   e = set('kB', B.ul * S(p.lB), B.ul * C(p.lB)); set('fB', e.x + B.ll * S(p.lB - p.kB), e.y + B.ll * C(p.lB - p.kB));
@@ -53,9 +55,9 @@ function legIK(j, kn, ft, tx, ty, B = BONE) {
 }
 // 双手武器：后手用 IK 去抓柄
 function ik(j, t, bend, B = BONE) {
-  const dx = t.x - j.sh.x, dy = t.y - j.sh.y, d = clamp(Math.hypot(dx, dy), 4, B.ua + B.la - .1);
+  const sh = j.sB, dx = t.x - sh.x, dy = t.y - sh.y, d = clamp(Math.hypot(dx, dy), 4, B.ua + B.la - .1);
   const a = Math.acos(clamp((d * d + B.ua * B.ua - B.la * B.la) / (2 * d * B.ua), -1, 1)), b = Math.atan2(dy, dx) + a * bend;
-  j.eB.x = j.sh.x + Math.cos(b) * B.ua; j.eB.y = j.sh.y + Math.sin(b) * B.ua;
+  j.eB.x = sh.x + Math.cos(b) * B.ua; j.eB.y = sh.y + Math.sin(b) * B.ua;
   const g = Math.atan2(t.y - j.eB.y, t.x - j.eB.x); j.hB.x = j.eB.x + Math.cos(g) * B.la; j.hB.y = j.eB.y + Math.sin(g) * B.la;
 }
 
@@ -69,9 +71,11 @@ function ribbon(c, q) {
   const n = q.length, nr = q.map((p, i) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; }), h = Math.PI / 2;
   const t0 = Math.atan2(nr[0][1], nr[0][0]), t1 = Math.atan2(nr[n - 1][1], nr[n - 1][0]);
   c.moveTo(q[0][0] + nr[0][1] * q[0][2], q[0][1] - nr[0][0] * q[0][2]);
-  for (let i = 1; i < n; i++) c.lineTo(q[i][0] + nr[i][1] * q[i][2], q[i][1] - nr[i][0] * q[i][2]);
+  // 边缘用中点曲线相连，放大看也没有折角
+  const side = (s, i) => [q[i][0] + s * nr[i][1] * q[i][2], q[i][1] - s * nr[i][0] * q[i][2]], curve = (s, a, b, d) => { for (let i = a; i !== b; i += d) { const u = side(s, i), v = side(s, i + d), e = i + d === b; c.quadraticCurveTo(u[0], u[1], (u[0] + v[0]) / 2, (u[1] + v[1]) / 2); if (e) c.lineTo(v[0], v[1]); } };
+  curve(1, 0, n - 1, 1);
   c.arc(q[n - 1][0], q[n - 1][1], q[n - 1][2], t1 - h, t1 + h);
-  for (let i = n - 2; i >= 0; i--) c.lineTo(q[i][0] - nr[i][1] * q[i][2], q[i][1] + nr[i][0] * q[i][2]);
+  curve(-1, n - 1, 0, -1);
   c.arc(q[0][0], q[0][1], q[0][2], t0 + h, t0 + h * 3); c.closePath();
 }
 function limb(c, a, m, b, ra, rm, rb) {
@@ -84,7 +88,11 @@ function poly(c, ...p) { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i 
 // 武器：沿 +x 方向画，原点在握把
 const INK = '#0a080d';
 const WEAPON = {
-  gsword: { len: 56, two: 1, d(c, k) { c.fillStyle = INK; c.fillRect(-13, -1.8, 22, 3.6); blob2(c, -14, 0, 3); poly(c, 8, -8, 12, -8, 12, 8, 8, 8); poly(c, 12, -5.5, 46, -7, 60, 1, 50, 6, 12, 5); c.fillStyle = k; poly(c, 13, 3.2, 49, 4, 60, 1, 50, 6.4, 13, 5.4); c.globalAlpha *= .55; c.fillRect(16, -2, 24, 1.4); c.globalAlpha /= .55; } },
+  // 巨剑：一体成形的长刃，剑身外有一圈细光，叠在身体前面也分得清
+  gsword: { len: 46, two: 1, d(c, k) {
+    c.beginPath(); c.moveTo(-13, -1.5); c.lineTo(5.4, -1.5); c.lineTo(5.8, -5.6); c.lineTo(8.6, -5.2); c.lineTo(9.4, -3.9); c.quadraticCurveTo(26, -5, 39, -4.6); c.quadraticCurveTo(45, -3, 50, 1.6); c.quadraticCurveTo(43, 5, 36, 4.8); c.quadraticCurveTo(22, 4, 9.4, 4); c.lineTo(8.6, 5.4); c.lineTo(5.8, 5.6); c.lineTo(5.4, 1.5); c.lineTo(-13, 1.5); c.arc(-13.6, 0, 2.1, 1, 5.2); c.closePath();
+    const solid = k !== '#ffb01f'; if (!solid) { c.strokeStyle = '#ffd58a'; c.lineWidth = 1.5; c.lineJoin = 'round'; c.globalAlpha *= .8; c.stroke(); c.globalAlpha /= .8; } c.fillStyle = solid ? k : INK; c.fill();
+    c.fillStyle = k; c.beginPath(); c.moveTo(10, 3.4); c.quadraticCurveTo(24, 3, 37, 3.4); c.quadraticCurveTo(44, 3.4, 50, 1.6); c.quadraticCurveTo(43, 5.2, 36, 5); c.quadraticCurveTo(22, 4.4, 10, 4.3); c.fill(); } },
   bow: { len: 6, d() { } },
   fist: { len: 8, both: 1, d(c, k) { c.fillStyle = INK; blob2(c, 1, 0, 5.6); c.fillStyle = k; poly(c, 2, -5, 6, -4, 7.4, 0, 6, 4, 2, 5, 4, 0); } },
   dagger: { len: 27, both: 1, d(c, k) { c.fillStyle = INK; c.fillRect(-5, -1.5, 9, 3); poly(c, 3, -4, 5, -4, 5, 4, 3, 4); poly(c, 5, -2.5, 20, -4, 29, -7, 21, 2.4, 5, 2.5); c.fillStyle = k; poly(c, 5, 1, 20, 0, 29, -7, 21, 2.8, 5, 2.7); } },
@@ -103,6 +111,7 @@ function blob2(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
 function drawHead(c, h, look) {
   c.fillStyle = look.tint || INK; const x = h.x, y = h.y, sw = h.sw || 0;
   switch (look.hd) {
+    case 'knot': c.beginPath(); c.moveTo(x - 1, y - 8.6); c.quadraticCurveTo(x - 4, y - 14, x - 8.5, y - 13.4); c.quadraticCurveTo(x - 12.4, y - 10, x - 7.4, y - 5); c.fill(); c.beginPath(); c.moveTo(x - 8, y - 12.6); c.quadraticCurveTo(x - 15, y - 12 + sw * 5, x - 18, y - 4 + sw * 13); c.quadraticCurveTo(x - 12.5, y - 8 + sw * 5, x - 7, y - 8.6); c.fill(); break;
     case 'helm': poly(c, x - 9, y - 1, x - 8, y - 8, x - 1, y - 11, x + 7, y - 8, x + 11, y + 1, x + 5, y + 1); c.fillStyle = look.col; c.beginPath(); c.moveTo(x - 3, y - 10); c.quadraticCurveTo(x - 12, y - 26 + sw * 4, x - 24, y - 15 + sw * 14); c.quadraticCurveTo(x - 14, y - 16 + sw * 5, x - 8, y - 6); c.fill(); break;
     case 'hair': c.beginPath(); c.moveTo(x + 7, y - 6); c.quadraticCurveTo(x - 3, y - 15, x - 9, y - 5); c.quadraticCurveTo(x - 20, y - 2 + sw * 6, x - 25 + Math.abs(sw) * 2, y + 13 + sw * 17); c.quadraticCurveTo(x - 14, y + 5 + sw * 6, x - 6, y + 6); c.fill(); c.fillStyle = look.col; poly(c, x - 11, y - 5, x - 7, y - 9, x - 6, y - 2); poly(c, x - 3, y - 8, x - 6, y - 19, x + 1, y - 9); break;
     case 'spike': poly(c, x - 9, y + 2, x - 16, y - 4, x - 9, y - 5, x - 13, y - 14, x - 4, y - 9, x - 3, y - 18, x + 3, y - 9, x + 9, y - 13, x + 8, y - 3); c.fillStyle = look.col; c.fillRect(x - 9, y - 4, 17.5, 2.6); c.beginPath(); c.moveTo(x - 8, y - 4); c.quadraticCurveTo(x - 17, y - 5 + sw * 7, x - 24, y + 3 + sw * 15); c.quadraticCurveTo(x - 17, y - 1 + sw * 7, x - 8, y - 1); c.fill(); break;
@@ -128,20 +137,22 @@ function drawBody(c, j, p, look, o = {}) {
   const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), at = (u, f) => [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f];
   const foot = (f, kn) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = a * .5; cap(c, { x: f.x - Math.cos(q) * 1.2, y: f.y - Math.sin(q) * 1.2 }, { x: f.x + Math.cos(q) * 6.4 * z, y: f.y + Math.sin(q) * 6.4 + .7 }, B.an * 1.12 * z, 1.35 * z); };
   c.beginPath();
-  limb(c, j.sh, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, B.wr * 1.28 * z);
+  limb(c, j.sB, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, B.wr * 1.28 * z);
   limb(c, j.hip, j.kB, j.fB, B.th * z, B.kn * z, B.an * z); foot(j.fB, j.kB);
   ribbon(c, [[...at(-.1, 0), B.hi * .92 * z], [...at(.12, -.2), B.hi * z], [...at(.4, -.5), B.wa * z], [...at(.72, .5), B.ch * .98 * z], [...at(.92, .3), B.ch * .9 * z], [...at(1.06, 0), B.ch * .6 * z]]);
   ribbon(c, [[j.sh.x, j.sh.y, B.ch * .5 * z], [lerp(j.sh.x, j.head.x, .5), lerp(j.sh.y, j.head.y, .5), 2.5 * z], [j.head.x, j.head.y, 2.8 * z]]);
-  const hr = boneOf(look).head * (look.hs || 1); blob(c, j.head.x, j.head.y, hr);
+  if (B.del) { const d = B.del * z; for (const q of [j.sB, j.sF]) ribbon(c, [[...at(.72, 0), d], [(q.x + at(1, 0)[0]) / 2, (q.y + at(1, 0)[1]) / 2, d], [q.x, q.y, d * .92]]); }
+  const hr = boneOf(look).head * (look.hs || 1); if (look.oval) { const ha = p.rot + p.to * .3 + p.hd * .6 + .1; c.moveTo(j.head.x + Math.cos(ha) * hr * .9, j.head.y + Math.sin(ha) * hr * .9); c.ellipse(j.head.x, j.head.y, hr * .9, hr * 1.1, ha, 0, TAU); } else blob(c, j.head.x, j.head.y, hr);
   limb(c, j.hip, j.kF, j.fF, B.th * 1.04 * z, B.kn * 1.03 * z, B.an * z); foot(j.fF, j.kF);
-  limb(c, j.sh, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, B.wr * 1.28 * z);
+  limb(c, j.sF, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, B.wr * 1.28 * z);
   if (!o.solid) { const g = c.globalAlpha; c.lineJoin = 'round'; c.strokeStyle = look.rim; c.lineWidth = 1.5; if (look.body) c.globalAlpha = g * .55; c.stroke(); c.globalAlpha = g; }
   c.fillStyle = ink; c.fill();
   if (!o.solid) {
     const hx = j.head, a = p.rot + p.to * .3 + p.hd * .6, q = hr / 8.6;
     c.save(); c.translate(hx.x, hx.y); c.rotate(a); c.scale(q, q); drawHead(c, { x: 0, y: 0, sw: o.sway }, look);
     c.fillStyle = look.eye; c.beginPath(); c.moveTo(2, -1.6); c.lineTo(8, -2.6); c.lineTo(7.4, .6); c.lineTo(3, .8); c.fill(); c.restore();
-    if (look.pad) { c.fillStyle = INK; c.save(); c.translate(j.sh.x, j.sh.y); c.rotate(p.rot + p.to); c.beginPath(); c.moveTo(-10.5 * t, 2); c.quadraticCurveTo(-11 * t, -8 * t, 0, -8.5 * t); c.quadraticCurveTo(10 * t, -7 * t, 10.5 * t, 3); c.quadraticCurveTo(0, -1, -10.5 * t, 2); c.fill(); c.restore(); }
+    if (look.pad === 2) { const a = Math.atan2(j.eF.y - j.sF.y, j.eF.x - j.sF.x) - Math.PI / 2; c.save(); c.translate(j.sF.x, j.sF.y); c.rotate(a * .55 + (p.rot + p.to) * .3); c.fillStyle = INK; c.beginPath(); c.moveTo(-5.4, -2.4); c.quadraticCurveTo(-1, -7.6, 4.6, -4); c.quadraticCurveTo(7.6, -.5, 6.6, 5.2); c.quadraticCurveTo(1, 2.6, -5, 3.6); c.closePath(); c.fill(); c.restore(); }
+    else if (look.pad) { c.fillStyle = INK; c.save(); c.translate(j.sh.x, j.sh.y); c.rotate(p.rot + p.to); c.beginPath(); c.moveTo(-10.5 * t, 2); c.quadraticCurveTo(-11 * t, -8 * t, 0, -8.5 * t); c.quadraticCurveTo(10 * t, -7 * t, 10.5 * t, 3); c.quadraticCurveTo(0, -1, -10.5 * t, 2); c.fill(); c.restore(); }
   }
   // 前手与武器
   if (look.wp === 'bow' || look.wp === 'ebow') {
