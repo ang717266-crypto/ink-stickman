@@ -461,7 +461,7 @@ function stepParts(dt) {
   const L = W.heroes[W.lead];
   for (const p of W.parts) {
     if (p.A && p.f.act !== p.A) p.t = Math.max(p.t, p.life - .1);
-    p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= p.g * dt; if (p.va) p.a += p.va * dt;
+    p.t += dt; if (p.hold) { const h = p.hold; if (h.f.act === h.A && p.t < h.t) { h.o = h.o || tipArc(h.f, p); p.x = h.f.x + h.f.dir * h.o[0]; p.y = h.f.y + h.o[1]; p.dir = h.f.dir; } else p.hold = 0; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= p.g * dt; if (p.va) p.a += p.va * dt;
     if (p.k === 'spark') { p.vx *= .93; p.vy *= .93; }
     if ((p.k === 'limb' || p.k === 'coin' || p.k === 'heart' || p.k === 'ink') && p.y < p.r) { p.y = p.r; p.vy = Math.abs(p.vy) * .35; p.vx *= .6; if (p.va) p.va *= .5; if (p.k === 'ink') { p.vx = p.vy = p.g = 0; p.flat = 1; } }
     // 战利品自动吸附（原作被吐槽要手动捡）
