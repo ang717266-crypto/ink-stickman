@@ -273,3 +273,4 @@ body:not([data-in=kb]) #pad.cus{position:fixed;left:var(--cx);top:var(--cy);bott
 @media(orientation:portrait) and (max-width:700px){#tools.trn~#combo{top:112px}}
 @media(orientation:landscape) and (max-width:700px){#tools.trn~#combo{top:122px;left:12px;right:auto}}
 @media(orientation:portrait) and (max-width:340px){#money{font-size:12px;gap:5px;padding-left:8px;padding-right:8px}#money span{font-size:12px;gap:3px}#money i{width:15px;height:15px}}
+.skr p.dm{margin-top:3px;color:var(--tx)}.skr p.dm b{font-size:17px;color:var(--red)}.skr p.dm span{white-space:nowrap}.skr p.dm em{font-style:normal;font-size:12px;margin-left:6px;color:var(--red)}.skr p.dm small{display:block;font-size:12px;color:var(--tx2)}.dmn{font-size:12px!important;color:var(--tx2);margin-top:6px}

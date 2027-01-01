@@ -138,6 +138,8 @@ const Bgm = {
 // ---------- 存档（只存在这台设备的浏览器里） ----------
 const KEY = 'ink-stickman-save-v1';
 const PADS = ['pad', 'atk', 'jump', 'dash', 's0', 's1', 's2', 's3'], KSIZE = [.6, 1.8]; // 手机按键：位置按屏幕比例存，横竖屏各一份
+// 技能每升一级，伤害在上一级的基础上再加：2~4 级各 3%，5~7 级各 4%，8~10 级各 5%，满级合计约 42%
+const SKMAX = 10, skUp = l => l < 2 ? 0 : l < 5 ? 3 : l < 8 ? 4 : 5, skMul = l => { let m = 1; for (let i = 2; i <= l; i++) m *= 1 + skUp(i) / 100; return m; };
 const Save = {
   d: null,
   fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {}, keys: {} }),
