@@ -25,7 +25,7 @@ function makeHero(id, x) {
 function spawn(k, x) {
   const D = FOE[k], p = W.pow, f = base(clamp(x, W.x0 + 30, W.x1 - 30), 1, D);
   f.hp = f.mhp = Math.round(D.hp * p.hp * (D.boss ? .66 : W.stage > 0 ? 1.25 : 1)); f.atk = D.atk * p.atk * (D.boss ? 1 : W.stage ? 1.65 : 1); f.def = 0; f.k = k; f.spawn = D.boss ? 1.1 : .65; f.cdT = D.boss ? 1.3 : rnd(.15, .9); f.armor = D.armor;
-  if (D.fly) f.y = f.fy = 105 + rnd(30);
+  if (D.fly) f.y = f.fy = 56 + rnd(16); // 大约在英雄头顶的高度，站在地上也砍得到
   const l = W.heroes[W.lead]; if (l) f.dir = Math.sign(l.x - f.x) || 1;
   W.foes.push(f); smoke(f.x, 18);
   if (D.boss) { W.boss = f; f.pmax = f.mhp * .2; Snd.play('warn'); banner(D.n, D.look.col); shake(8); }
@@ -83,11 +83,13 @@ const wave = (f, x, d) => shoot({ ...f, dir: d }, { src: f, kind: 'wave', x, y: 
 const crescent = (f, y) => { Snd.play('heavy'); shoot(f, { kind: 'moon', y: y + 14, vx: 480, h: 17, w: 20, m: .9, kb: 160, pierce: 9, life: 1.5 }); };
 
 // ---------- 判定与伤害 ----------
+// 受击范围的下沿。会飞的敌人身体画在高处，受击范围往下多留一截，地面的刀、箭、飞镖都能碰到
+const low = t => t.D.fly ? Math.max(0, t.y - 40) : t.y;
 function strike(f, b, o) {
   let n = 0; const me = f.real || f;
   for (const t of foes(f)) {
     const dx = (t.x - f.x) * f.dir, r = 12 * t.s;
-    if (dx + r < b.x0 || dx - r > b.x1 || t.y > f.y + b.y1 || t.y + 82 * t.s < f.y + b.y0) continue;
+    if (dx + r < b.x0 || dx - r > b.x1 || low(t) > f.y + b.y1 || t.y + 82 * t.s < f.y + b.y0) continue;
     if (o.once) { const S = me.act && (me.act.hit || (me.act.hit = new Set())); if (S) { if (S.has(t)) continue; S.add(t); } }
     const from = b.x0 < -60 ? Math.sign(t.x - f.x) || f.dir : f.dir;
     if (damage(me, t, o, from)) n++;
@@ -368,19 +370,19 @@ function aiHero(f, idx, dt) {
   if (f.ai <= 0 && !f.act) {
     f.ai = rnd(.25, .7); const near = foes(f).filter(e => Math.abs(e.x - f.x) < 200).length;
     const R = { yue: [90, 150, 80, 250], yu: [420, 150, 80, 300], quan: [60, 170, 200, 110], ye: [190, 260, 300, 300], chen: [130, 120, 340, 260] }[f.h];
-    for (const i of [3, 2, 1, 0]) if (f.cds[i] <= 0 && d < R[i] && t.y < 90 && (i < 3 || near >= 3 || big || t.D.elite) && (isLead || Math.random() < .6) && (!f.D.sk[i].parry || t.act && t.act.d.ev.length && t.act.i < t.act.d.ev.length)) { c.mx = 0; f.dir = dir; trySkill(f, i); return; }
+    for (const i of [3, 2, 1, 0]) if (f.cds[i] <= 0 && d < R[i] && low(t) < 90 && (i < 3 || near >= 3 || big || t.D.elite) && (isLead || Math.random() < .6) && (!f.D.sk[i].parry || t.act && t.act.d.ev.length && t.act.i < t.act.d.ev.length)) { c.mx = 0; f.dir = dir; trySkill(f, i); return; }
   }
   if (!isLead && Math.abs(f.x - lead.x) > 420) { c.mx = Math.sign(lead.x - f.x); return; }
   const reach = f.D.rng + 12 * t.s;
   if (f.h === 'yu' && d < 85 && !big) { c.mx = -dir; if (Math.random() < .01) tryDash(f); if (f.x < W.x0 + 40 || f.x > W.x1 - 40) tryAttack(f); return; }
-  if (d > reach) c.mx = dir; else { f.dir = f.act ? f.dir : dir; if (t.y > 85 && f.h !== 'yu') tryJump(f); tryAttack(f); }
+  if (d > reach) c.mx = dir; else { f.dir = f.act ? f.dir : dir; if (low(t) > 85 && f.h !== 'yu') tryJump(f); tryAttack(f); }
 }
 function aiFoe(f, dt) {
   const c = f.ctl = { mx: 0 }, t = nearest(f); if (!t || f.act || f.stunT > 0 || f.hurtT > 0 || f.downT > 0 || f.spawn > 0) return;
   const d = Math.abs(t.x - f.x), dir = Math.sign(t.x - f.x) || 1; f.cdT -= dt;
   if (f.D.fly) {
     if (f.air) return; if (f.sw) { const q = f.sw; q.t += dt; const u = q.t / .95; f.x = lerp(q.a, q.b, u); f.y = f.fy - Math.sin(Math.min(1, u) * Math.PI) * (f.fy - 26); f.dir = Math.sign(q.b - q.a) || 1; if (!q.h && strike(f, B4(26, 50, -26), { m: 1, kb: 110 })) q.h = 1; if (u >= 1) { f.sw = null; f.cdT = rnd(...f.D.cd); } return; }
-    f.y += (f.fy + Math.sin(f.at * 4) * 8 - f.y) * Math.min(1, dt * 4); f.vy = 0; f.dir = dir; c.mx = d > 170 ? dir : d < 90 ? -dir * .8 : 0; c.back = 1; if (f.cdT <= 0 && d < 220) { f.sw = { t: 0, a: f.x, b: clamp(t.x + dir * 140, W.x0 + 20, W.x1 - 20) }; f.flash = .15; Snd.play('arrow'); } return;
+    f.y += (f.fy + Math.sin(f.at * 4) * 8 - f.y) * Math.min(1, dt * 4); f.vy = 0; f.dir = dir; c.mx = d > 170 ? dir : d < 50 ? -dir * .5 : 0; c.back = 1; if (f.cdT <= 0 && d < 220) { f.sw = { t: 0, a: f.x, b: clamp(t.x + dir * 140, W.x0 + 20, W.x1 - 20) }; f.flash = .15; Snd.play('arrow'); } return;
   }
   if (f.D.boss) {
     const p2 = f.hp < f.mhp * .5; if (p2 && !f.p2) { f.p2 = 1; banner('狂暴', f.look.col); Snd.play('warn'); shake(12); flash(f.look.col, .4); P({ k: 'shock', x: f.x, y: 0, r: 260, col: f.look.col, life: .6 }); }
@@ -464,8 +466,8 @@ function stepWorld(dt) {
   // 弹道
   for (const s of W.shots) {
     s.t += dt; if (s.back && s.t > s.life * .42) { const sx = s.src.x - s.x; if (!s.ret) { s.ret = 1; s.hit.clear(); } s.vx += Math.sign(sx) * 3600 * dt; s.vx = clamp(s.vx, -720, 720); s.vy += (s.src.y + 46 - s.y) * dt * 30; s.vy *= .9; if (Math.abs(sx) < 24 && s.t > s.life * .6) s.t = 99; }
-    s.x += s.vx * dt; s.y += s.vy * dt; if (s.y < 0 && !s.back) { s.y = 0; s.t = 99; if (s.boom) { P({ k: 'fx', fn: 'splash', x: s.x, y: 0, dir: 1, r: 46, col: s.col, seed: Math.random() * 99 | 0, life: .3 }); ink(s.x, 4, 3, 220); for (const t of foes(s)) if (Math.abs(t.x - s.x) < 42 && t.y < 60 && !s.hit.has(t)) damage(s.src, t, s, s.dir); } }
-    if (!s.ghost) for (const t of foes(s)) if (!s.hit.has(t) && Math.abs(t.x - s.x) < s.w + 13 * t.s && s.y + s.h > t.y && s.y - s.h < t.y + 84 * t.s) { s.hit.add(t); damage(s.src, t, s, Math.sign(s.vx) || s.dir); if (--s.pierce <= 0) { s.t = 99; break; } }
+    s.x += s.vx * dt; s.y += s.vy * dt; if (s.y < 0 && !s.back) { s.y = 0; s.t = 99; if (s.boom) { P({ k: 'fx', fn: 'splash', x: s.x, y: 0, dir: 1, r: 46, col: s.col, seed: Math.random() * 99 | 0, life: .3 }); ink(s.x, 4, 3, 220); for (const t of foes(s)) if (Math.abs(t.x - s.x) < 42 && low(t) < 60 && !s.hit.has(t)) damage(s.src, t, s, s.dir); } }
+    if (!s.ghost) for (const t of foes(s)) if (!s.hit.has(t) && Math.abs(t.x - s.x) < s.w + 13 * t.s && s.y + s.h > low(t) && s.y - s.h < t.y + 84 * t.s) { s.hit.add(t); damage(s.src, t, s, Math.sign(s.vx) || s.dir); if (--s.pierce <= 0) { s.t = 99; break; } }
     if (s.kind === 'fire' || s.kind === 'ice') P({ k: 'glow', x: s.x, y: s.y + rnd(-8, 8), vx: rnd(-20, 20), vy: rnd(-20, 30), col: s.col, life: .25, r: s.kind === 'ice' ? 13 : 16 });
     if (s.kind === 'ice' && Math.abs(s.x - (s.fx ?? s.x - 60)) > 44) { s.fx = s.x; P({ k: 'fx', fn: 'frost', x: s.x - s.dir * 20, y: 0, dir: s.dir, col: s.col, seed: Math.random() * 99 | 0, life: 1, back: 1 }); }
     if (s.kind === 'wave') P({ k: 'ink', x: s.x, y: 2, vx: rnd(-30, 30), vy: rnd(160, 330), g: 1100, life: .4, r: rnd(2, 5) });
