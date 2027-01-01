@@ -22,7 +22,7 @@ python3 -m http.server 8000
 | 文件 | 内容 |
 | --- | --- |
 | `js/core.js` | 工具函数、音效合成、大厅音乐、存档 |
-| `audio/lobby.mp3` | 大厅音乐，不在仓库里；缺少时自动改用合成配乐 |
+| `audio/lobby.mp3` | 大厅音乐，不在仓库里；缺少时自动改用合成配乐。歌单在 `js/core.js` 的 `SONGS` |
 | `js/rig.js` | 骨骼、剪影模型、武器、围巾物理 |
 | `js/actions.js` | 动作关键帧、英雄、敌人、关卡数据 |
 | `js/mocap.js` | 3D 动作数据（由 `tools/bake.js` 生成） |

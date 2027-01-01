@@ -41,7 +41,22 @@ const UI = {
     this.pickStage(this.sel);
     const nav = (b, t, d, url, off) => { b.disabled = !!off; b.innerHTML = `<img src="${url}" alt="" draggable="false"><span><b>${t}</b><small>${d}</small></span>`; };
     nav($('bHero'), '英雄', '技能与装备', navIcon('hero')); nav($('bTrain'), '训练场', '练招不限时', navIcon('train')); nav($('bEnd'), '无尽试炼', n < 4 ? '过 1-4 解锁' : `最高 ${D.endless} 波`, navIcon('end'), n < 4);
-    this.sndIcon(); this.place();
+    this.sndIcon(); this.bgmBar(); this.place();
+  },
+  bgmBar() {
+    $('bgmN').textContent = SONGS[Bgm.i].n; $('bgmM').textContent = Bgm.one ? '单曲循环' : '列表循环';
+    if ($('bgmBox') && !$('modal').hidden) this.bgmBox();
+  },
+  bgmBox() {
+    $('modal').hidden = false; const L = Bgm.list();
+    $('box').innerHTML = `<h2 id="bgmBox">大厅音乐</h2><div class="tr"><span>曲目</span><div>${SONGS.map((s, i) => `<button data-m="${i}" class="${i === Bgm.i ? 'on' : ''}" aria-pressed="${i === Bgm.i}" ${Bgm.bad[i] ? 'disabled' : ''}>${s.n}</button>`).join('')}</div></div>
+<div class="tr"><span>循环</span><div><button data-m="all" class="${Bgm.one ? '' : 'on'}" aria-pressed="${!Bgm.one}">列表循环</button><button data-m="one" class="${Bgm.one ? 'on' : ''}" aria-pressed="${Bgm.one}">单曲循环</button></div></div>
+<div class="row"><button class="btn" data-m="x">关闭</button><button class="btn hot" data-m="next" ${L.length < 2 ? 'disabled' : ''}>下一首</button></div>`;
+  },
+  // 选歌或切歌时如果声音关着，顺便打开
+  bgmAct(v) {
+    if (v === 'x') { $('modal').hidden = true; return; } if (v === 'all' || v === 'one') return Bgm.mode(v === 'one');
+    if (!Snd.on) { Snd.toggle(); this.sndIcon(); } v === 'next' ? Bgm.next() : Bgm.pick(+v);
   },
   sndIcon() { const b = $('bSnd'); b.classList.toggle('mute', !Snd.on); b.title = Snd.on ? '音效开' : '音效关'; b.setAttribute('aria-pressed', Snd.on); },
   pickStage(i) {
@@ -63,7 +78,7 @@ const UI = {
   // 大厅里英雄的站位和名牌跟着屏幕大小走，给右侧卷轴让出位置
   place() {
     const key = VW + 'x' + VH + W.heroes.length; if (this.pk === key) return; this.pk = key; const land = VW > VH, m = $('map').getBoundingClientRect(), area = land ? m.left : VW, hs = W.heroes, gap = hs.length > 1 ? hs[1].x - hs[0].x : 0, cx = hs.reduce((a, f) => a + f.home, 0) / hs.length;
-    const top = $('home').querySelector('header').getBoundingClientRect().bottom, gy = VH * (land ? .8 : .46); W.cam.z = Math.min(land ? 1.3 : 1.5, area / ((hs.length - 1) * gap + 128) / SC, (gy - top - (VW <= 940 ? 44 : 26)) / 98 / SC); const z = SC * W.cam.z; W.cam.x = cx - (area / 2 - VW / 2) / z;
+    const top = (land ? $('bgm') : $('home').querySelector('header')).getBoundingClientRect().bottom, gy = VH * (land ? .8 : .46); W.cam.z = Math.min(land ? 1.3 : 1.5, area / ((hs.length - 1) * gap + 128) / SC, (gy - top - (VW <= 940 ? 44 : 26)) / 98 / SC); const z = SC * W.cam.z; W.cam.x = cx - (area / 2 - VW / 2) / z;
     [...$('plates').children].forEach((b, i) => { const w = Math.max(44, Math.min(gap || 99, 99) * z - 4), h = 96 * z + 24; b.style.cssText += `;left:${VW / 2 + (hs[i].home - W.cam.x) * z - w / 2}px;top:${gy - h}px;width:${w}px;height:${h}px`; });
   },
   begin(i) {
@@ -214,6 +229,7 @@ function bindInput() {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, D = Save.d; if (!b.closest('#hud')) Snd.play('tap');
     if (d.c) { UI.ch = +d.c; UI.home(); } else if (d.s) UI.pickStage(+d.s); else if (b.id === 'bGo') UI.begin(UI.sel); else if (d.hero) UI.heroes(d.hero);
     else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bTrain') UI.train(); else if (d.o) UI.trainSet(d.o, d.w); else if (b.id === 'bSnd') { Snd.toggle(); UI.sndIcon(); }
+    else if (b.id === 'bgmO') UI.bgmBox(); else if (b.id === 'bgmX') UI.bgmAct('next'); else if (d.m) UI.bgmAct(d.m);
     else if (b.id === 'bSave') UI.saveBox(); else if (d.v) UI.saveAct(d.v);
     else if (b.id === 'hBack') UI.home(); else if (b.id === 'hBone') { showBones = !showBones; b.textContent = showBones ? '看剪影' : '看骨骼'; }
     else if (d.h) UI.heroes(d.h); else if (d.p) { const f = W.heroes[0]; if (!f.act) { f.x = 200; f.dir = 1; } trySkill(f, +d.p); }
@@ -231,6 +247,6 @@ function frame(t) {
   // 连续偏慢就降一档清晰度，优先保证流畅
   if (!$('hud').hidden && !W.paused && dt < .09) { slowN = dt > .024 ? slowN + 1 : Math.max(0, slowN - 2); if (slowN > 80 && quality > .6) { quality *= .8; slowN = 0; resize(); } }
   if (!W.paused) { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; stepWorld(1 / 60); } if (n > 4) acc = 0; }
-  if (W.mode === 'home') UI.place(); render(); UI.hud(dt); { const lobby = W.mode === 'home' || W.mode === 'show'; Bgm.step(lobby && Snd.on && !document.hidden, dt); if (!W.paused && (!lobby || Bgm.bad)) Snd.music(); }
+  if (W.mode === 'home') UI.place(); render(); UI.hud(dt); { const lobby = W.mode === 'home' || W.mode === 'show'; Bgm.step(lobby && Snd.on && !document.hidden, dt); if (!W.paused && (!lobby || Bgm.synth())) Snd.music(); }
 }
 cv = $('cv'); cx = cv.getContext('2d', { alpha: false }); Save.load(); Input.mode(matchMedia('(hover:hover) and (pointer:fine)').matches); resize(); new ResizeObserver(() => { sized = true; }).observe(cv); UI.ch = Math.min(2, nextStage() >> 2); bindInput(); UI.home(); Bgm.load(); requestAnimationFrame(frame);

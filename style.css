@@ -204,3 +204,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #dummy { width: auto; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
 @media (max-width: 360px) { #tools { gap: 4px; } #tools button { min-width: 42px; font-size: 13px; } #dummy { width: 44px; padding: 0 6px; white-space: normal; line-height: 1.15; } }
 .tr button:disabled{opacity:.35;cursor:not-allowed}
+/* 大厅音乐条：横屏放在标题下面，竖屏收成标题右边的一个按钮 */
+#bgm{position:absolute;z-index:2;display:flex;height:46px;background:rgba(250,238,212,.86);border:1.5px solid #3a2a20;border-radius:23px}
+#bgm button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;height:100%;color:var(--tx);background:none;text-align:left}
+#bgm svg{flex:none;width:23px;height:23px;fill:none;stroke:var(--tx);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#bgm b{display:block;font-size:15px;line-height:1.2;white-space:nowrap}#bgm small{display:block;font-size:12px;line-height:1.2;white-space:nowrap;opacity:.8}
+#bgmO{padding:0 10px 0 13px}#bgmX{width:48px;border-left:1.5px solid rgba(58,42,32,.35)!important}
+@media(orientation:landscape){#bgm{left:max(14px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + var(--h1) + 10px)}}
+@media(orientation:portrait){#bgm{right:max(14px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 52px + (var(--h1) - 46px)/2);width:46px}#bgm span,#bgm #bgmX{display:none}#bgmO{width:100%;padding:0}}
+@media(orientation:portrait) and (max-width:360px){#logo i{display:none}}
+@media(orientation:portrait) and (min-width:700px) and (min-height:900px){#bgm{top:calc(max(10px,env(safe-area-inset-top)) + 72px + (var(--h1) - 46px)/2)}}

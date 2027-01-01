@@ -87,19 +87,42 @@ const Snd = {
   }
 };
 
-// ---------- 大厅音乐：循环播放 audio/lobby.mp3，没有这个文件时退回合成配乐 ----------
+// ---------- 大厅音乐 ----------
+// 歌单：加新歌就把 mp3 放进 audio/ 再加一行；没有 src 的是游戏原来的实时合成配乐
+const SONGS = [{ n: '末日星域', src: 'audio/lobby.mp3' }, { n: '墨影鼓韵' }];
 const Bgm = {
-  el: null, bad: false, v: 0, wait: 0,
+  i: 0, one: false, el: null, cur: -1, want: false, v: 0, wait: 0, t: 0, ok: false, arm: false, bad: {},
   load() {
-    const url = 'audio/lobby.mp3', use = src => { const a = new Audio(); a.loop = true; a.preload = 'auto'; a.addEventListener('error', () => { this.bad = true; this.el = null; }); a.src = src; this.el = a; };
-    // 先整首取回再播，循环和拖动都不依赖服务器；直接双击打开网页时取不了，就改为直接引用
-    if (location.protocol === 'file:') return use(url);
-    fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => use(URL.createObjectURL(b))).catch(() => use(url));
+    try { const q = JSON.parse(localStorage.getItem('ink-stickman-bgm') || '{}'); if (SONGS[q.i]) this.i = q.i; this.one = !!q.one; } catch (e) { }
+    const a = this.el = new Audio(); a.preload = 'auto';
+    a.addEventListener('ended', () => this.next(true));
+    a.addEventListener('error', () => { if (this.cur < 0 || !a.getAttribute('src')) return; this.bad[this.cur] = true; const k = this.cur; this.cur = -1; if (k === this.i) this.i = SONGS.findIndex((s, n) => !this.bad[n]); UI.bgmBar(); });
+    this.cue();
   },
-  // 浏览器要求先有点击才能出声，所以每次点击都会再试一次
-  tap() { this.wait = 0; },
+  synth() { return !SONGS[this.i].src; },
+  list() { return SONGS.map((s, n) => n).filter(n => !this.bad[n]); },
+  // 先整首取回再播，循环不依赖服务器；直接双击打开网页时取不了，就改为直接引用
+  cue() {
+    const k = this.i, s = SONGS[k], a = this.el; this.t = 0; if (!s.src || this.bad[k]) return; if (this.cur === k) { a.currentTime = 0; return; }
+    const use = u => { s.url = u; if (this.i !== k) return; this.cur = k; a.src = u; this.v = 0; this.wait = 0; };
+    if (s.url) use(s.url); else if (location.protocol === 'file:') use(s.src); else fetch(s.src).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => use(URL.createObjectURL(b))).catch(() => use(s.src));
+  },
+  pick(k) { if (this.bad[k] || !SONGS[k]) return; this.i = k; this.cue(); this.keep(); this.tap(); UI.bgmBar(); },
+  // 自己放完时按循环方式走；玩家点“下一首”时，单曲循环也照样换歌
+  next(auto) { const L = this.list(); this.pick(auto && this.one ? this.i : L[(L.indexOf(this.i) + 1) % L.length]); },
+  mode(one) { this.one = one; this.keep(); UI.bgmBar(); },
+  keep() { try { localStorage.setItem('ink-stickman-bgm', JSON.stringify({ i: this.i, one: this.one })); } catch (e) { } },
+  // 浏览器只让点击触发出声：第一次点击时先静音放一下，之后自动换歌才不会被拦
+  tap() {
+    this.wait = 0; const a = this.el; if (!a || this.cur < 0 || this.arm || !a.paused) return; const go = this.want && !this.synth(); if (this.ok && !go) return;
+    this.arm = true; a.muted = !go; const done = ok => { this.arm = false; this.ok = this.ok || ok; if (!(this.want && !this.synth())) a.pause(); a.muted = false; };
+    const p = a.play(); if (p) p.then(() => done(true), () => done(false)); else done(true);
+  },
   step(on, dt) {
-    const a = this.el; if (!a) return; this.v = clamp(this.v + (on ? dt / 1.2 : -dt / .5), 0, 1);
+    this.want = on; const a = this.el; if (!a) return;
+    if (this.synth()) { if (on && Snd.ac && Snd.ac.state === 'running' && (this.t += dt) > 64) this.next(true); on = false; }
+    if (this.arm) return; if (this.cur !== this.i) on = false;
+    this.v = clamp(this.v + (on ? dt / 1.2 : -dt / .5), 0, 1);
     if (on && a.paused && (this.wait -= dt) <= 0) { this.wait = 2; const p = a.play(); if (p) p.catch(() => { }); }
     if (a.paused) this.v = 0; a.volume = this.v; if (!on && !a.paused && (this.v <= 0 || Math.abs(a.volume - this.v) > .01)) a.pause(); // iPhone 不让网页调音量，直接停
   },
