@@ -139,7 +139,7 @@ const Bgm = {
 const KEY = 'ink-stickman-save-v1';
 const Save = {
   d: null,
-  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false }),
+  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {} }),
   load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } },
   // 存档码：INK1.内容.校验
@@ -152,6 +152,7 @@ const Save = {
     for (let i = 0; i < 12; i++) { const v = n((q.stars || {})[i], 0, 3); if (v) d.stars[i] = v; } d.coins = n(q.coins, 0, 9999999); d.lv = n(q.lv, 1, 40); d.xp = n(q.xp, 0, 9999999); d.endless = n(q.endless, 0, 9999); d.tut = q.tut === 2 ? 2 : !!q.tut; d.auto = !!q.auto;
     for (const h of H) if (Array.isArray((q.sk || {})[h])) d.sk[h] = [0, 1, 2, 3].map(i => n(q.sk[h][i], 1, 10));
     if (Array.isArray(q.team)) { const t = [...new Set(q.team.filter(h => H.includes(h)))].slice(0, 3); if (t.length) d.team = t; }
+    for (const h in SKIN) { const k = (q.skin || {})[h]; if (typeof k === 'string' && Object.hasOwn(SKIN[h], k)) d.skin[h] = k; }
     for (const s of ['wp', 'ar', 'ch']) { const g = (q.gear || {})[s]; if (g) d.gear[s] = { s, r: n(g.r, 0, 4), e: n(g.e, 0, 10), b: n(g.b, 1, 999) }; }
     return d;
   },

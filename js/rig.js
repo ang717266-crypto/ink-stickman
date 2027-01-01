@@ -113,7 +113,8 @@ const WEAPON = {
   // 样版图的武器都是纯黑，外面只留一圈很淡的纸色，叠在身体前面才分得清
   gsword: { len: 40, two: 1, d(c, k) { edge(c, k, () => { c.moveTo(-8, -1.3); c.lineTo(3.6, -1.3); c.lineTo(3.2, -6.4); c.lineTo(5.8, -6.6); c.lineTo(6.4, -3.3); c.lineTo(36, -3.5); c.lineTo(44, 1.4); c.lineTo(36, 3.7); c.lineTo(6.4, 3.4); c.lineTo(6, 6.6); c.lineTo(3.4, 6.5); c.lineTo(3.6, 1.3); c.lineTo(-8, 1.3); c.lineTo(-9.4, 0); }); } },
   // 霜鸣：银白直剑，墨黑剑柄，剑脊一线淡青
-  jian: { len: 46, d(c, k) {
+  jian: { len: 46, d(c, k, look) {
+    if (look && look.robe) return moonBlade(c, k);
     const s = k[7] === 'S', B = () => { c.beginPath(); c.moveTo(4, -1.9); c.lineTo(43, -1.5); c.lineTo(50, 0); c.lineTo(43, 1.5); c.lineTo(4, 1.9); c.closePath(); }, H = () => { c.beginPath(); c.moveTo(-10, -1.2); c.lineTo(3, -1.3); c.lineTo(3.2, -4.4); c.lineTo(5.6, -3.4); c.lineTo(5.6, 3.4); c.lineTo(3.2, 4.4); c.lineTo(3, 1.3); c.lineTo(-10, 1.2); c.closePath(); };
     if (s) { c.fillStyle = k.slice(0, 7); B(); c.fill(); H(); c.fill(); return; }
     c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 1.5; B(); c.stroke(); c.fillStyle = '#f4f8f8'; c.fill(); c.strokeStyle = '#86c9c9'; c.lineWidth = .9; c.beginPath(); c.moveTo(6, .2); c.lineTo(44, .2); c.stroke();
@@ -142,7 +143,7 @@ function drawHead(c, h, look) {
     case 'ball': break;
     case 'sage': // 白发高束，鬓角垂一缕
       c.lineJoin = 'round'; c.strokeStyle = INK; c.fillStyle = '#f2f5f3'; c.lineWidth = 1.5;
-      c.beginPath(); c.moveTo(-5.4, -7); c.quadraticCurveTo(-5.5, -14.6, -10.2, -14.2); c.quadraticCurveTo(-15, -12.4, -12, -7.4); c.quadraticCurveTo(-10.4, -4.6, -8, -4.4); c.closePath(); c.stroke(); c.fill();
+      if (look.robe) { c.beginPath(); c.arc(-9.4, -11.6, 4.3, 0, TAU); c.stroke(); c.fill(); } else { c.beginPath(); c.moveTo(-5.4, -7); c.quadraticCurveTo(-5.5, -14.6, -10.2, -14.2); c.quadraticCurveTo(-15, -12.4, -12, -7.4); c.quadraticCurveTo(-10.4, -4.6, -8, -4.4); c.closePath(); c.stroke(); c.fill(); }
       c.beginPath(); c.moveTo(6.6, -6.2); c.quadraticCurveTo(1.6, -11.4, -4, -9.6); c.quadraticCurveTo(-10.2, -7.2, -10, .4); c.quadraticCurveTo(-9.9, 4.6, -7.4, 7.4); c.quadraticCurveTo(-6.6, 2.6, -3.8, .2); c.quadraticCurveTo(-3.2, 4.4, -1.4, 7.6); c.quadraticCurveTo(-1.6, 0, 1.2, -3.2); c.quadraticCurveTo(3.4, -5.4, 6.6, -6.2); c.closePath(); c.stroke(); c.fill();
       c.strokeStyle = look.sash; c.lineWidth = 2.3; c.beginPath(); c.moveTo(-9.6, -5.2); c.lineTo(-4.8, -9); c.stroke(); break;
     case 'mane': c.beginPath(); c.moveTo(x + 8, y - 4); c.quadraticCurveTo(x + 4, y - 16, x - 3, y - 19); c.lineTo(x - 3, y - 13); c.quadraticCurveTo(x - 9, y - 19, x - 16, y - 17); c.lineTo(x - 11, y - 10); c.quadraticCurveTo(x - 18, y - 11, x - 24, y - 5); c.lineTo(x - 15, y - 2); c.quadraticCurveTo(x - 22, y + 3, x - 22, y + 11); c.quadraticCurveTo(x - 12, y + 10, x - 3, y + 7); c.closePath(); c.fill(); c.fillStyle = look.col; poly(c, x + 8.6, y + 1, x + 15, y + 4, x + 8, y + 5); break;
@@ -168,7 +169,7 @@ function drawBody(c, j, p, look, o = {}) {
   const t = look.th || 1, wp = WEAPON[look.wp], ink = o.solid || look.ink || INK, k = look.col, B = look.body || BODY, z = look.body ? 1 : t;
   const gr = p.g === undefined ? 1 : p.g; // 0 单手持剑，1 双手握柄，中间平滑过渡
   if (wp.two && !o.noIK && gr > .02) ik(j, { x: lerp(j.hB.x, j.hF.x - 6 * Math.sin(p.w - p.rot), gr), y: lerp(j.hB.y, j.hF.y - 6 * Math.cos(p.w - p.rot), gr) }, -1, boneOf(look));
-  const weap = (h, a, q = 1) => { c.save(); c.translate(h.x, h.y); c.rotate(a); if (q < .999) c.scale(q, 1); wp.d(c, o.solid ? (o.solid.length === 4 ? '#ffffff' : o.solid) + 'S' : k); c.restore(); };
+  const weap = (h, a, q = 1) => { c.save(); c.translate(h.x, h.y); c.rotate(a); if (q < .999) c.scale(q, 1); wp.d(c, o.solid ? (o.solid.length === 4 ? '#ffffff' : o.solid) + 'S' : k, look); c.restore(); };
   const wa = Math.PI / 2 - p.w + p.rot;
   if (wp.both) { let a = Math.PI / 2 - (p.aB + p.eB) + p.rot + (look.wp === 'dagger' ? -.5 : 0); const L = wp.len + 3; if (look.wp === 'dagger' && j.hB.y < 0 && j.hB.y + L * Math.sin(a) > -1) { const q = Math.asin(clamp((-1 - j.hB.y) / L, -1, 1)); a = Math.cos(a) < 0 ? Math.PI - q : q; } weap(j.hB, a); }
   if (look.quiver && !o.solid) { c.save(); c.translate(j.sh.x, j.sh.y); c.rotate(p.to + p.rot - .5); c.fillStyle = INK; c.beginPath(); c.moveTo(-9, -5); c.lineTo(-4, -6); c.lineTo(-3, 17); c.lineTo(-7.5, 17); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); for (const q of [-8, -6.4, -4.8]) { c.moveTo(q, -4); c.lineTo(q - 1, -13); } c.stroke(); c.fillStyle = k; for (const q of [-9, -7.4, -5.8]) c.fillRect(q - .8, -14, 1.7, 4.4); c.restore(); }
@@ -176,6 +177,8 @@ function drawBody(c, j, p, look, o = {}) {
   // 全身并成一个轮廓：先描一圈细光，再整体填黑，内部不会露出接缝
   const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), tl = (p.bn || 0) * 4 * boneOf(look).tor, at = (u, f) => { f += tl * Math.max(0, u * (1 - u)); return [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f]; };
   const foot = (f, kn, ft) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = lerp(a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), (ft || 0) + p.rot, p.pw || 0), C = Math.cos(q), S = Math.sin(q), fc = p.tc || 1, Z = z * (look.hero ? 1.2 : 1.08), m = (x, y) => [f.x + (x * fc * C - (y - 2.2) * S) * Z, f.y + .7 * z + (x * fc * S + (y - 2.2) * C) * Z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
+  const robe = look.robe && robeShape(j, p, at);
+  if (robe) robeBack(c, robe, o.solid);
   c.beginPath();
   limb(c, j.sB, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, (B.fi || B.wr * 1.28) * z);
   limb(c, j.hip, j.kB, j.fB, B.th * z, B.kn * z, B.an * z); foot(j.fB, j.kB, p.pB);
@@ -187,9 +190,10 @@ function drawBody(c, j, p, look, o = {}) {
   limb(c, j.sF, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, (B.fi || B.wr * 1.28) * z);
   if (!o.solid) { const g = c.globalAlpha; c.lineJoin = 'round'; c.strokeStyle = look.rim; c.lineWidth = 1.5; if (look.body) c.globalAlpha = g * .55; c.stroke(); c.globalAlpha = g; }
   c.fillStyle = ink; c.fill();
+  if (robe) robeFront(c, robe, j, p, at, o.solid, ink, () => { c.beginPath(); limb(c, j.sF, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, (B.fi || B.wr * 1.28) * z); });
   if (!o.solid) {
     const band = (u0, u1, w, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(...at(u0, -w - .3)); c.quadraticCurveTo(...at(u0 - .03, 0), ...at(u0, w - .3)); c.lineTo(...at(u1, w - .5)); c.quadraticCurveTo(...at(u1 - .03, 0), ...at(u1, -w - .5)); c.closePath(); c.fill(); };
-    if (look.sash) { band(.07, .27, B.wa + 1.5, look.sash); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = .6; c.beginPath(); c.moveTo(...at(.17, -B.wa - 1)); c.lineTo(...at(.16, B.wa + .6)); c.stroke(); }
+    if (look.sash && !robe) { band(.07, .27, B.wa + 1.5, look.sash); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = .6; c.beginPath(); c.moveTo(...at(.17, -B.wa - 1)); c.lineTo(...at(.16, B.wa + .6)); c.stroke(); }
     if (look.wraps) for (const [e, h] of [[j.eB, j.hB], [j.eF, j.hF]]) { c.beginPath(); cap(c, { x: lerp(e.x, h.x, .36), y: lerp(e.y, h.y, .36) }, { x: lerp(e.x, h.x, .86), y: lerp(e.y, h.y, .86) }, B.el * 1.06, B.wr * 1.16); c.fillStyle = look.cc; c.fill(); c.strokeStyle = 'rgba(20,6,4,.55)'; c.lineWidth = .7; const qx = -(h.y - e.y), qy = h.x - e.x, d = Math.hypot(qx, qy) || 1; c.beginPath(); for (const u of [.44, .6, .76]) { const x = lerp(e.x, h.x, u), y = lerp(e.y, h.y, u), v = lerp(e.x, h.x, u + .07), w = lerp(e.y, h.y, u + .07), r = B.el * .95; c.moveTo(x + qx / d * r, y + qy / d * r); c.lineTo(v - qx / d * r, w - qy / d * r); } c.stroke(); c.fillStyle = ink; c.beginPath(); blob(c, h.x, h.y, B.fi); c.fill(); }
     if (look.collar) { const [cx, cy] = at(1.04, .9), a = p.rot + p.to + .32; c.save(); c.translate(cx, cy); c.rotate(a); c.fillStyle = look.cc; c.beginPath(); c.moveTo(-6.4, -1.6); c.quadraticCurveTo(0, -3.6, 6.2, -2.4); c.quadraticCurveTo(7.6, 1, 5, 3.4); c.quadraticCurveTo(-1, 5, -6, 2.6); c.quadraticCurveTo(-7.6, .6, -6.4, -1.6); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = .7; c.beginPath(); c.moveTo(-5.6, .8); c.quadraticCurveTo(0, 2.4, 5.8, .2); c.stroke(); c.restore(); c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); }
     const hx = j.head, a = p.rot + p.to * .3 + p.hd * .6, q = hr / 8.6;
@@ -214,6 +218,52 @@ function drawBody(c, j, p, look, o = {}) {
   if (o.bones) { c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); for (const [a, b] of [['hip', 'sh'], ['sh', 'head'], ['sh', 'eF'], ['eF', 'hF'], ['sh', 'eB'], ['eB', 'hB'], ['hip', 'kF'], ['kF', 'fF'], ['hip', 'kB'], ['kB', 'fB'], ['hF', 'tip']]) { c.moveTo(j[a].x, j[a].y); c.lineTo(j[b].x, j[b].y); } c.stroke(); c.fillStyle = look.col; for (const n in j) if (n !== 'mid') blob2(c, j[n].x, j[n].y, 2.1); }
 }
 
+// 霜月剑仙：白袍分前后两片，跟着两条大腿张合，中间开衩露出墨绿内衬
+const ROBE = { w: '#f3eee4', sh: '#cdd6de', dk: '#1d4649', md: '#4f7f80', cy: '#9fd6d8' };
+function moon(c, x, y, r, a, col, line) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.arc(0, 0, r, .7, TAU - .7); c.bezierCurveTo(-r * .72, -r * .66, -r * .72, r * .66, r * Math.cos(.7), r * Math.sin(.7)); c.closePath(); if (line) { c.strokeStyle = INK; c.lineWidth = line; c.lineJoin = 'round'; c.stroke(); } c.fillStyle = col; c.fill(); c.restore(); }
+function moonBlade(c, k) {
+  const s = k[7] === 'S', B = () => { c.beginPath(); c.moveTo(4, -1.7); c.lineTo(44, -1.4); c.lineTo(51, 0); c.lineTo(44, 1.4); c.lineTo(4, 1.7); c.closePath(); };
+  if (s) { c.fillStyle = k.slice(0, 7); B(); c.fill(); c.fillRect(-10, -1.3, 14, 2.6); moon(c, 5.6, 0, 5, 0, c.fillStyle); return; }
+  c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 1.5; B(); c.stroke(); c.fillStyle = '#f6fafb'; c.fill(); c.strokeStyle = '#a9c9dc'; c.lineWidth = .9; c.beginPath(); c.moveTo(6, .5); c.lineTo(46, .4); c.stroke();
+  c.beginPath(); c.rect(-9.5, -1.3, 13, 2.6); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); c.fillStyle = ROBE.dk; c.fill(); blob2(c, -10.6, 0, 2.1); c.fillStyle = '#f6fafb'; blob2(c, -10.6, 0, 1.3);
+  moon(c, 5.6, 0, 5, 0, '#eef6fa', 1.5);
+}
+function robeShape(j, p, at) {
+  const H = j.hip, R = p.rot, rel = k => { let a = (Math.atan2(k.x - H.x, k.y - H.y) + R) % TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a += TAU; return a; }, a = rel(j.kF), b = rel(j.kB), s = p.th === undefined || Math.cos(p.th) >= 0 ? 1 : -1;
+  let lo = clamp(Math.min(a, b), -1.25, 1) - .24, hi = clamp(Math.max(a, b), -1, 1.2) + .16; const g = .8 - (hi - lo); if (g > 0) { lo -= g / 2; hi += g / 2; }
+  const k0 = s > 0 ? lo : hi, k1 = s > 0 ? hi : lo, P = (u, L) => { const q = lerp(k0, k1, u) - R; return [H.x + Math.sin(q) * L, Math.min(-.6, H.y + Math.cos(q) * L)]; };
+  return { P, s, dir: u => lerp(k0, k1, u) - R, W: (u, h = .1) => at(h, lerp(-3.9, 3.9, u) * s), back: p.th !== undefined && Math.sin(p.th) < -.3 };
+}
+const robePath = (c, q) => { c.beginPath(); c.moveTo(...q[0]); for (let i = 1; i < q.length; i++) { const e = q[i]; e.length > 2 ? c.quadraticCurveTo(...e) : c.lineTo(...e); } c.closePath(); };
+function robeFill(c, q, col, solid, w = 1.4) { robePath(c, q); if (!solid) { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); } c.fillStyle = solid || col; c.fill(); }
+function robeBack(c, r, solid) { const { P, W } = r; robeFill(c, [W(.1), P(.14, 25), P(.34, 22), P(.5, 27.5), P(.66, 22), P(.84, 24), W(.9)], ROBE.dk, solid); }
+function robeFront(c, r, j, p, at, solid, ink, arm) {
+  const { P, W, s, back } = r, n = (a, b) => { const x = b.x - a.x, y = b.y - a.y, d = Math.hypot(x, y) || 1; return [x / d, y / d]; };
+  // 后片大、前片小，下摆裁成尖角
+  const side = (u, L, b) => { const m = P(u, L * .5); return [lerp(m[0], P(u + b, L * .5)[0], .5), lerp(m[1], P(u + b, L * .5)[1], .5)]; };
+  const tb = P(0, 30), ti = P(.46, 23), tf = P(1, 27), tg = P(.7, 21);
+  if (!solid) { robeFill(c, [W(.5), P(.47, 25), P(.6, 23), W(.66)], ROBE.dk); }
+  robeFill(c, [W(.5), [...side(.85, 20, .1), ...tg].slice(0, 4), P(.84, 23), tf, [...side(1, 27, .12), ...W(1)]], ROBE.w, solid);
+  robeFill(c, [W(0), [...side(0, 30, -.12), ...tb], P(.22, 26.5), ti, [...side(.4, 23, .1), ...W(.72)]], ROBE.w, solid);
+  if (!solid && !back) {
+    const m = P(.21, 18.5), q = r.dir(.21); moon(c, m[0], m[1], 2.9, -q - .5 * s, ROBE.cy); c.strokeStyle = ROBE.cy; c.lineWidth = .9; c.lineCap = 'round'; c.beginPath(); c.moveTo(...P(.05, 27.6)); c.quadraticCurveTo(...P(.1, 22.5), ...P(.22, 23.8)); c.quadraticCurveTo(...P(.3, 24.4), ...P(.38, 21.6)); c.moveTo(...P(.14, 26.6)); c.quadraticCurveTo(...P(.2, 24.8), ...P(.3, 24.9)); c.stroke();
+    c.strokeStyle = 'rgba(60,70,78,.35)'; c.lineWidth = .7; c.beginPath(); c.moveTo(...W(.3)); c.quadraticCurveTo(...P(.3, 9), ...P(.32, 15)); c.stroke();
+  }
+  const sleeve = (q, e) => { const d = n(q, e), v = [-d[1], d[0]], m = (a, b) => [q.x + d[0] * a + v[0] * b, q.y + d[1] * a + v[1] * b]; robeFill(c, [m(-1.6, -1.6), m(1, -2.9), m(6.9, -4.1), m(5.6, 0), m(6.4, 3.3), m(1, 2.7), m(-1.6, 1.6)], ROBE.w, solid, 1.3); };
+  const cuff = (e, h) => { if (solid) return; const d = n(e, h), v = [-d[1], d[0]], m = (a, b) => { const x = lerp(e.x, h.x, a), y = lerp(e.y, h.y, a); return [x + v[0] * b, y + v[1] * b]; }; robeFill(c, [m(.5, -1.9), m(.86, -2), m(.86, 2), m(.5, 1.9)], ROBE.dk, 0, 1); c.strokeStyle = ROBE.cy; c.lineWidth = 1; c.beginPath(); c.moveTo(...m(.72, -1.9)); c.lineTo(...m(.72, 1.9)); c.stroke(); robeFill(c, [m(.26, -2.5), m(.52, -3), m(.5, 0), m(.56, 3), m(.26, 2.5)], ROBE.w, 0, 1.1); };
+  const arms = p.wb ? [[j.sF, j.eF, j.hF], [j.sB, j.eB, j.hB]] : [[j.sB, j.eB, j.hB], [j.sF, j.eF, j.hF]];
+  cuff(arms[0][1], arms[0][2]); sleeve(arms[0][0], arms[0][1]);
+  // 上身交领短衫
+  robeFill(c, [at(.1, -3.4), [...at(.5, -3.3), ...at(.84, -5)], at(1, -3.4), at(1.03, 3.2), at(.84, 5), [...at(.5, 3.6), ...at(.1, 3.4)]], ROBE.w, solid, 1.3);
+  if (!solid) {
+    c.lineCap = 'butt'; c.lineJoin = 'miter'; const L = (w, col, ...q) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(...q[0]); if (q.length > 2) c.quadraticCurveTo(...q[1], ...q[2]); else c.lineTo(...q[1]); c.stroke(); };
+    if (back) L(2.4, ROBE.dk, at(1.03, -3), at(1.03, 3)); else { const A = [at(1.06, -3 * s), at(.86, .6 * s)], M = [at(1.06, 3.1 * s), at(.7, 1.9 * s), at(.24, -2.1 * s)]; L(3.3, INK, ...A); L(2.3, ROBE.dk, ...A); L(3.9, INK, ...M); L(2.8, ROBE.dk, ...M); c.save(); c.translate(-.9 * s, -.2); L(.8, ROBE.cy, ...M); c.restore(); }
+    robeFill(c, [at(.04, -4.1), at(.28, -3.9), at(.28, 3.9), at(.04, 4.1)], ROBE.dk, 0, 1.2); L(1.9, ROBE.cy, at(.16, -4), at(.16, 4));
+    if (!back) { const b = at(.16, 2.1 * s); moon(c, b[0], b[1], 2.7, p.rot + p.to - .35 * s + (s < 0 ? Math.PI : 0), '#f8fbfb', 1.2); }
+  }
+  if (!p.wb) { arm(); if (!solid) { c.strokeStyle = 'rgba(226,238,242,.55)'; c.lineWidth = .8; c.stroke(); } c.fillStyle = ink; c.fill(); cuff(arms[1][1], arms[1][2]); sleeve(arms[1][0], arms[1][1]); }
+  c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, 7); c.fill();
+}
 // 布料：围巾、发带、腰带的飘带。每条都是一串 Verlet 质点，跑动和翻滚时自然甩开
 const ANCH = { neck: j => [lerp(j.sh.x, j.head.x, .18) - 4, j.sh.y - 1.5], head: j => [j.head.x - 6, j.head.y - 5.5], waist: j => [lerp(j.hip.x, j.sh.x, .17) - 2, lerp(j.hip.y, j.sh.y, .17)] };
 function stepCloth(f, dt) {

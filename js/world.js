@@ -18,7 +18,7 @@ function base(x, team, D) {
 }
 function makeHero(id, x) {
   const D = HERO[id], s = heroStat(id), f = base(x, 0, D);
-  return Object.assign(f, { h: id, hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
+  return Object.assign(f, { h: id, look: lookOf(id), hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
 }
 function spawn(k, x) {
   const D = FOE[k], p = W.pow, f = base(clamp(x, W.x0 + 30, W.x1 - 30), 1, D);

@@ -175,10 +175,10 @@ const UI = {
     const U = H.unlock - 1;
     $('hInfo').style.setProperty('--c', H.look.col);
     $('hInfo').innerHTML = `<h2>${H.n}</h2><span>${H.role}</span><p>${H.desc}</p><div class="stat"><span>攻击 <b>${Math.round(S.atk)}</b></span><span>生命 <b>${S.hp}</b></span><span>暴击 <b>${Math.round(S.crit * 100)}%</b></span><span>金币 <b>${D.coins}</b></span></div>
-<div class="row" style="margin:6px 0 10px">${ok ? `<button class="btn ${inT ? '' : 'hot'}" data-t="1" ${inT && D.team.length === 1 ? 'disabled' : ''}>${inT ? '已上阵，点此下阵' : D.team.length >= 3 ? '上阵（替换末位）' : '上阵'}</button>${inT && D.team[0] !== h ? '<button class="btn" data-t="2">设为队长</button>' : ''}` : `<button class="btn" disabled>通关 ${(U / 4 | 0) + 1}-${U % 4 + 1} 后加入</button>`}</div>
+<div class="row" style="margin:6px 0 10px">${ok ? `<button class="btn ${inT ? '' : 'hot'}" data-t="1" ${inT && D.team.length === 1 ? 'disabled' : ''}>${inT ? '已上阵，点此下阵' : D.team.length >= 3 ? '上阵（替换末位）' : '上阵'}</button>${inT && D.team[0] !== h ? '<button class="btn" data-t="2">设为队长</button>' : ''}` : `<button class="btn" disabled>通关 ${(U / 4 | 0) + 1}-${U % 4 + 1} 后加入</button>`}</div>${SKIN[h] ? `<h3>皮肤</h3><div class="skins">${['', ...Object.keys(SKIN[h])].map(k => `<button data-k="${k}" class="${k === skinOf(h) ? 'on' : ''}" aria-pressed="${k === skinOf(h)}"><canvas width="200" height="260"></canvas><b>${k ? SKIN[h][k].n : '原本造型'}</b><small>${k === skinOf(h) ? '使用中' : '点击换上'}</small></button>`).join('')}</div><h3>技能</h3>` : ''}
 ${H.sk.map((s, i) => { const l = Save.sk(h, i), c = skCost(l); return `<div class="skr"><button class="ic" data-p="${i}" aria-label="演示${s.n}"><img src="${iconURL(h, i)}" alt="" draggable="false"></button><div><b>${s.n}<small>${l} 级　冷却 ${s.cd} 秒</small></b><p>${s.d}</p></div><button class="up" data-u="${i}" ${!ok || l >= 10 || D.coins < c ? 'disabled' : ''}>${l >= 10 ? '满级' : '升级<br>' + c}</button></div>`; }).join('')}
 <h3>全队装备</h3>${Object.keys(SLOT).map(k => { const g = D.gear[k]; if (!g) return `<div class="skr"><button class="ic gr" disabled>${{ wp: '剑', ar: '甲', ch: '符' }[k]}</button><div><b>${SLOT[k][0]}</b><p>还没有，击败巨影和 Boss 容易掉落</p></div><span></span></div>`; const c = gCost(g.e); return `<div class="skr" style="--c:${RARD[g.r]}"><button class="ic gr" disabled>${{ wp: '剑', ar: '甲', ch: '符' }[k]}</button><div><b style="color:${RARD[g.r]}">${RAR[g.r][0]}${SLOT[k][0]}${g.e ? ' +' + g.e : ''}</b><p>${SLOT[k][1]} +${Math.round(g.b * (1 + g.e * .12) * (k === 'ch' ? .5 : 1))}%</p></div><button class="up" data-g="${k}" ${g.e >= 10 || D.coins < c ? 'disabled' : ''}>${g.e >= 10 ? '满级' : '强化<br>' + c}</button></div>`; }).join('')}`;
-    sc.scrollTop = top;
+    $('hInfo').querySelectorAll('.skins button').forEach(b => full(b.firstChild, h, b.dataset.k)); sc.scrollTop = top;
   }
 };
 // 敌人头像：同一套骨骼模型，裁到肩膀
@@ -193,7 +193,9 @@ function navIcon(id) {
   if (id === 'hero') at2(g, 52, 54, 0, 1.18, () => SHAPE.ninja(g, INK, '#fff6df', '#8f3a22')); if (id === 'train') { at2(g, 50, 50, .78, .96, () => SHAPE.sword(g, INK)); at2(g, 50, 50, -.78, .96, () => SHAPE.sword(g, INK)); } if (id === 'end') at2(g, 50, 48, 0, .98, () => SHAPE.tiger(g, INK, '#d4583a', '#ffd98a'));
   g.restore(); brush(g, arcPts(50, 50, 46, 46, -1, TAU - 1.3, 40), 3.4, INK, 4, { dry: 2, peak: .5 }); return iconC[key] = c.toDataURL();
 }
-function face(c, h) { const g = c.getContext('2d'), H = HERO[h], p = sample(C[{ yue: 'idle_gsword', yu: 'idle_bow', quan: 'idle_fist', ye: 'idle_dagger', chen: 'idle_jian' }[h]], 0, {}); p.w = .2; p.aF = .2; p.eF = .3; const j = solve(p, 20, {}, boneOf(H.look)); g.translate(50 - j.head.x * 2.7, 52 - j.head.y * 2.7); g.scale(2.7, 2.7); drawBody(g, j, p, H.look); }
+// 皮肤预览：全身站姿
+function full(c, h, k) { const g = c.getContext('2d'), L = lookOf(h, k), f = makeHero(h, 0); f.look = L; f.cl = null; f.dir = 1; for (let i = 0; i < 90; i++) { f.at += 1 / 60; anim(f, 1 / 60); } g.translate(112, 244); g.scale(2.25, 2.25); drawCloth(g, f); g.save(); g.scale(f.s, f.s); drawBody(g, f.j, f.cur, L); g.restore(); }
+function face(c, h, k) { const g = c.getContext('2d'), H = HERO[h], p = sample(C[{ yue: 'idle_gsword', yu: 'idle_bow', quan: 'idle_fist', ye: 'idle_dagger', chen: 'idle_jian' }[h]], 0, {}); p.w = .2; p.aF = .2; p.eF = .3; const L = lookOf(h, k), j = solve(p, 20, {}, boneOf(L)); g.translate(50 - j.head.x * 2.7, 52 - j.head.y * 2.7); g.scale(2.7, 2.7); drawBody(g, j, p, L); }
 
 // ---------- 事件 ----------
 function bindInput() {
@@ -232,7 +234,7 @@ function bindInput() {
     else if (b.id === 'bgmO') UI.bgmBox(); else if (b.id === 'bgmX') UI.bgmAct('next'); else if (d.m) UI.bgmAct(d.m);
     else if (b.id === 'bSave') UI.saveBox(); else if (d.v) UI.saveAct(d.v);
     else if (b.id === 'hBack') UI.home(); else if (b.id === 'hBone') { showBones = !showBones; b.textContent = showBones ? '看剪影' : '看骨骼'; }
-    else if (d.h) UI.heroes(d.h); else if (d.p) { const f = W.heroes[0]; if (!f.act) { f.x = 200; f.dir = 1; } trySkill(f, +d.p); }
+    else if (d.h) UI.heroes(d.h); else if (d.k !== undefined) { const h = UI.hero; (D.skin = D.skin || {})[h] = d.k; Save.save(); $('pick').innerHTML = ''; const f = W.heroes[0]; if (f && f.h === h) { f.look = lookOf(h); f.cl = null; smoke(f.x, 26); } Snd.play('dash'); UI.heroInfo(); } else if (d.p) { const f = W.heroes[0]; if (!f.act) { f.x = 200; f.dir = 1; } trySkill(f, +d.p); }
     else if (d.u) { const h = UI.hero, i = +d.u, l = Save.sk(h, i), c = skCost(l); if (D.coins >= c && l < 10) { D.coins -= c; (D.sk[h] = D.sk[h] || [1, 1, 1, 1])[i]++; Save.save(); Snd.play('up'); UI.heroInfo(); trySkill(W.heroes[0], i); } }
     else if (d.g) { const g = D.gear[d.g], c = gCost(g.e); if (D.coins >= c && g.e < 10) { D.coins -= c; g.e++; Save.save(); Snd.play('up'); UI.heroInfo(); } }
     else if (d.t) { const h = UI.hero, k = D.team.indexOf(h); if (d.t === '2') { D.team.splice(k, 1); D.team.unshift(h); } else if (k >= 0) { if (D.team.length > 1) D.team.splice(k, 1); } else { if (D.team.length >= 3) D.team.pop(); D.team.push(h); } Save.save(); UI.heroInfo(); }
