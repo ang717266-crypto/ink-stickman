@@ -7,8 +7,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud button,#pad{pointer-events:auto}
-#team{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:5px}
-.mem{display:flex;align-items:center;gap:6px;text-align:left;opacity:.82;min-height:38px}
+#team{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:2px}
+.mem{display:flex;align-items:center;gap:6px;text-align:left;opacity:.82;min-height:44px}
 .mem canvas{width:38px;height:38px;border-radius:50%;background:var(--c);border:2px solid #100a0e}
 .mem.on{opacity:1}.mem.on canvas{width:50px;height:50px;border:3px solid #fff}
 .mem.dead{filter:grayscale(1);opacity:.5}
@@ -82,7 +82,7 @@ header{padding:22px 20px 0;text-align:center}
 #box ul{list-style:none;padding:0;text-align:left;font-size:15px}#box li{padding:4px 0}
 @media(orientation:landscape){
   .panel{max-width:none;width:min(52vw,560px);align-self:flex-end;margin:auto 0;padding:10px 18px}
-  #home header{position:absolute;left:0;top:0;width:46vw;padding-top:16px}h1{font-size:clamp(40px,8vw,84px)}
+  #home header{position:absolute;left:0;top:0;width:46vw;padding-top:16px}h1{font-size:clamp(34px,7.6vw,84px);white-space:nowrap}
   #stages button{min-height:84px}
   #home .panel{background:rgba(22,10,14,.82);border-radius:16px 0 0 16px}
   .side{width:min(48vw,520px);height:100%;max-height:none;margin:0}
@@ -92,4 +92,26 @@ header{padding:22px 20px 0;text-align:center}
 @media(prefers-reduced-motion:reduce){#go,.ult.rdy{animation:none}}
 
 .ab.cd{color:transparent}.ab.cd em{color:#fff}
-@media(orientation:portrait){#coin{position:absolute;right:2px;top:50px;white-space:nowrap}#combo{top:88px}#mid{top:118px;width:62vw}}
+@media(orientation:portrait){#coin{position:absolute;right:2px;top:50px;white-space:nowrap}#combo{top:88px}#mid{top:154px;width:72vw}#tip{top:36%}#go{top:30%}}
+
+/* 手机：小屏按钮不小于 44px；弹窗能滑动，底部按钮始终可见 */
+.ab.sm{--r:max(22px,calc(23px*var(--u)))}
+#box{touch-action:pan-y;-webkit-overflow-scrolling:touch}#box *{touch-action:pan-y}
+#box .row{position:sticky;bottom:-20px;background:#1a1016;padding:10px 0 20px;margin-bottom:-20px}
+@media(orientation:landscape) and (max-height:480px){#box{width:min(620px,92vw);padding:12px 20px 14px}#box h2,#box>.stars{display:inline-block;margin:0 8px;vertical-align:middle}#box h2{font-size:36px}#box .stars{font-size:28px}#box p{margin:2px 0}#box ul{columns:2}#box .row{bottom:-14px;padding-bottom:14px;margin-bottom:-14px}}
+@media(orientation:landscape) and (max-width:700px){#mid{width:30vw;left:47%}#boss b{font-size:20px}}
+/* 电脑：键盘鼠标布局 */
+[data-in=kb] #pad{display:none}
+[data-in=kb] #btns{left:0;right:0;bottom:30px;width:auto;height:auto;display:flex;justify-content:center;align-items:center;gap:14px;pointer-events:none}
+[data-in=kb] .ab{position:relative;left:auto;top:auto;margin:0;--r:29px;font-size:30px!important;overflow:visible}
+[data-in=kb] .ab.big{--r:34px;font-size:36px!important}[data-in=kb] .ab.ult{--r:34px}
+[data-in=kb] .ab em{font-size:20px}
+[data-in=kb] .ab::before{content:attr(data-k);position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);z-index:2;min-width:24px;padding:0 5px;border-radius:5px;background:#fff;color:#100a0e;font:700 14px/21px sans-serif;text-align:center}
+[data-in=kb] button:not(:disabled):hover{filter:brightness(1.25)}
+@media(min-width:1100px) and (min-height:620px){
+  [data-in=kb] #team,[data-in=kb] #tools,[data-in=kb] #mid,[data-in=kb] #combo{zoom:1.3}
+  [data-in=kb] #btns{zoom:1.15}
+  #home .panel{width:min(46vw,680px);padding:24px 28px}#home #stages button{min-height:128px;font-size:16px}#home #stages button b{font-size:42px}#home .btn{min-height:58px;font-size:17px}
+  #box{padding:30px}#box .row{bottom:-30px;padding-bottom:30px;margin-bottom:-30px}#tip{font-size:19px}
+}
+@media(orientation:landscape) and (max-width:700px){#home .panel{width:55vw;padding:10px}#home header{width:45vw}#stages{gap:5px}#stages button{padding:8px 1px;font-size:13px}#home .btn{padding:0 2px;font-size:14px}#home .btn.sq{flex-basis:62px}}

@@ -5,7 +5,7 @@ const THEME = [
   { sky: ['#1a0410', '#5c0a1f', '#c4241f', '#ff8a33'], sun: '#ffcf6b', sunR: 78, sunY: 130, sx: .5, lay: ['#a81e1f', '#6a1019', '#350811'], gnd: ['#16040a', '#080205'], dust: '#7c2018', mote: '#ff9a3c', haze: '#ff7a33' }
 ];
 const TW = 1400;
-let cv, cx, VW = 0, VH = 0, DPR = 1, SC = 1, GY = 0, bgc = {}, motes = [], showBones = false;
+let quality = 1, cv, cx, VW = 0, VH = 0, DPR = 1, SC = 1, GY = 0, bgc = {}, motes = [], showBones = false;
 function rng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 const glowC = {};
 function glow(col) { if (glowC[col]) return glowC[col]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.25, col); r.addColorStop(1, 'transparent'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return glowC[col] = c; }
@@ -41,7 +41,7 @@ function gate(g, x, h) { g.fillRect(x - 62, -h, 15, h); g.fillRect(x + 47, -h * 
 function deadTree(g, x, h, seed) { const R = rng(seed); const br = (x, y, a, l, w) => { const nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); if (w > 1.3) { br(nx, ny, a - .2 - R() * .5, l * .74, w * .66); br(nx, ny, a + .15 + R() * .6, l * .7, w * .62); } }; br(x, 0, -1.5, h * .33, 13); }
 
 function resize() {
-  const r = cv.getBoundingClientRect(); VW = r.width || innerWidth; VH = r.height || innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const r = cv.getBoundingClientRect(); VW = r.width || innerWidth; VH = r.height || innerHeight; DPR = Math.max(.75, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (VW * VH))) * quality); // 大屏限制总像素，卡顿时再降
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); const old = SC; SC = Math.min(VW / 400, VH / 330); GY = VH * (VH > VW ? .61 : .76); if (Math.abs(old - SC) > .25) bgc = {};
   document.documentElement.style.setProperty('--u', clamp(Math.min(VW / 390, VH / 340), .72, 1.25));
   motes = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: rnd(.4, 1.4), p: rnd(TAU) }));

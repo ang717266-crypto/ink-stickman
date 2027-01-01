@@ -94,7 +94,7 @@ function damage(src, t, o, dir) {
   if (o.sk) d *= o.sk; else if (src.act && src.act.sk) d *= src.act.sk;
   if (!t.team && W.heroes[W.lead] !== t) d *= .45; if (!src.team && W.heroes[W.lead] !== src) d *= .6;
   if (t.stunT > 0 && t.D.boss) d *= 1.35;
-  d = Math.max(1, Math.round(d)); t.hp -= d; t.flash = t.D.boss ? .055 : .1; t.hpShow = 2.5;
+  d = Math.max(1, Math.round(d)); t.hp -= d; if (!t.D.boss) t.flash = .1; else if (W.t - (t.lf || 0) > .2) { t.flash = .055; t.lf = W.t; } t.hpShow = 2.5;
   if (!src.team) { W.combo++; W.comboT = 2.2; W.maxCombo = Math.max(W.maxCombo, W.combo); }
   text(t.x + rnd(-10, 10), mid + 34 * t.s, d, t.team ? (crit ? '#ffd34a' : '#fff') : '#ff6b5e', crit ? 25 : o.m > 2 ? 21 : 15, crit);
   const big = o.m >= 1.8 || crit; Snd.play(big ? 'bighit' : t.team ? 'hit' : 'hurt');
@@ -296,7 +296,7 @@ function stepWorld(dt) {
   W.zones = W.zones.filter(z => !z.done);
   stepParts(dt); if (W.mode === 'stage' || W.mode === 'endless') director(dt);
   // 镜头
-  if (W.mode === 'stage' || W.mode === 'endless') { const c = W.cam, l = W.heroes[W.lead]; let gx = l.x + l.dir * 34; if (W.boss) gx = lerp(gx, W.boss.x, .28); const a = W.x0 + c.vw / 2, b = W.x1 - c.vw / 2 + (VW > VH ? 85 : 0); c.z += ((W.boss ? (VW > VH ? .86 : .94) : 1) - c.z) * dt * 3; gx = a > b ? (W.x0 + W.x1) / 2 : clamp(gx, a, b); c.x += (gx - c.x) * (1 - Math.exp(-dt * 5)); }
+  if (W.mode === 'stage' || W.mode === 'endless') { const c = W.cam, l = W.heroes[W.lead]; let gx = l.x + l.dir * 34; if (W.boss) gx = lerp(gx, W.boss.x, .28); const a = W.x0 + c.vw / 2, b = W.x1 - c.vw / 2 + (VW > VH && !Input.kb ? 85 : 0); c.z += ((W.boss ? (VW > VH ? .86 : .94) : 1) - c.z) * dt * 3; gx = a > b ? (W.x0 + W.x1) / 2 : clamp(gx, a, b); c.x += (gx - c.x) * (1 - Math.exp(-dt * 5)); }
 }
 function zoneHit(z) {
   const c = { fire: '#ff7a1f', meteor: '#ff5a1f', rock: '#ffb347', clone: '#b07bff' }[z.kind]; Snd.play('boom'); shake(z.kind === 'meteor' ? 10 : 6); quake(z.x, c, z.w);
