@@ -104,5 +104,7 @@ const want = i => lvK(recLv(i)) * (1 + (16 + 5.2 * i) * .015);
 const ramp = (i, a, b) => i < 23 ? 1 : 1 + a * Math.min(1, (i - 22) / 20) + b * (i - 22) / 69;
 // 技能每级加成从 12% 改成 3%~5% 以后，按这一关大概的技能等级把敌人生命相应调低，通关难度保持和原来差不多
 const soft = i => { const l = Math.min(10, 1 + i * .23); return 1 - .7 * (1 - skMul(Math.round(l)) / (1 + .12 * (Math.round(l) - 1))); };
-function stagePow(i) { const j = Math.min(i, 11), k = i > 11 ? want(i) / want(11) : 1; return { hp: (i ? 1.75 : 1.3) * Math.pow(1.2, j) * k * ramp(i, .7, .9) * soft(i), atk: 1.25 * Math.pow(1.145, j) * k * ramp(i, .45, .4) }; }
+// 有了天赋、换装备保留强化以后，队伍后期强很多；从第 5 章起敌人跟着慢慢变强，前 4 章不变
+const grow = (i, m) => 1 + m * clamp((i - 16) / 36, 0, 1);
+function stagePow(i) { const j = Math.min(i, 11), k = i > 11 ? want(i) / want(11) : 1; return { hp: (i ? 1.75 : 1.3) * Math.pow(1.2, j) * k * ramp(i, .7, .9) * soft(i) * grow(i, 1.3), atk: 1.25 * Math.pow(1.145, j) * k * ramp(i, .45, .4) * grow(i, .7) }; }
 const stageNo = i => (i >> 2) + 1 + '-' + (i % 4 + 1);

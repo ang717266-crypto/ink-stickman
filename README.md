@@ -28,6 +28,8 @@ python3 -m http.server 8000
 | `js/mocap.js` | 3D 动作数据（由 `tools/bake.js` 生成） |
 | `js/motion.js` | 动作合成：剪接、对准命中点、烘焙成每个动作 180 帧 |
 | `js/skills.js` | 20 个技能：动作关键姿势、判定时间、特效时间点 |
+| `js/talent.js` | 天赋树、天赋点和天赋效果 |
+| `js/gear.js` | 装备掉落、附加属性、背包、强化和分解 |
 | `js/icons.js` | 毛笔笔触、造型和技能图标，全部用代码画 |
 | `js/fx.js` | 技能特效和命中特效 |
 | `js/world.js` | 战斗模拟、判定、AI、波次 |

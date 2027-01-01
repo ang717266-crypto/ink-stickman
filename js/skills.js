@@ -126,7 +126,7 @@ function cutAt(f, o, arc) {
 const REPLY = { n: '镜心', clip: 's_reply', dur: .78, inv: 1, trail: 1, t0: .2, ev: [[.2, f => { f.vx = 0; stepIn(f, 260, 5); }], [.27, () => Snd.play('slash')], [.32, f => { cutAt(f, { m: 3.4, kb: 150, up: 160, stun: 1.1, stop: .15, brk: 1, cut: -.75 }, { rx: 66, ry: 58, t0: -2.3, t1: .75 }); Snd.play('cutbig'); shake(5); }]] };
 function parry(t, src) {
   const sk = t.act.sk, dx = src ? src.x - t.x : t.dir * 60; t.dir = Math.sign(dx) || t.dir; fx('glint', t, { x: t.x + t.dir * 22, y: t.y + 58, r: 40, life: .26 }); fx('ring', t, { x: t.x + t.dir * 14, y: t.y + 46, r: 74, life: .3 }); Snd.play('block'); Snd.play('ice');
-  text(t.x, t.y + 112, '镜心', pale(t.look.col), 17, 1); W.stop = Math.max(W.stop, .09); W.slowT = .22; W.slow = .4; start(t, REPLY, sk); t.vx = 0;
+  text(t.x, t.y + 112, '镜心', pale(t.look.col), 17, 1); W.stop = Math.max(W.stop, .09); W.slowT = .22; W.slow = .4; start(t, REPLY, sk); t.vx = 0; if (t.tal && t.tal.u === 'chen') for (let i = 0; i < 4; i++) t.cds[i] = Math.max(0, t.cds[i] - 2.5);
 }
 HERO.chen.sk = [
   { n: '破云', cd: 5, d: '收剑蓄势，瞬步突刺点破敌阵，再回腕从头顶补上一剑。', clip: 's_cloud', dur: 1.18, trail: 1, t0: .36, ev: [[.34, f => { Snd.play('dash'); stepIn(f, 105, 5); }], [.455, f => { cutAt(f, { R: 150, m: 1.45, kb: 12, stun: .35, stop: .075, cut: 0 }); fx('mark', f, { x: ahead(f, 92), y: f.y + 58, a: 0, r: 72, b: 0, w: 3.2, life: .26 }); shake(2); }], [.82, f => { stepIn(f, 40, 0); Snd.play('slash'); }], [.915, f => { cutAt(f, { m: 1.75, kb: 170, stop: .1, cut: .8 }, { rx: 62, ry: 56, t0: -2.2, t1: .6 }); Snd.play('cutbig'); shake(4); }]] },
@@ -136,4 +136,4 @@ HERO.chen.sk = [
 // 剑气：淡墨月牙，三道依次变宽
 const qi = (f, h, y, i, o) => shoot(f, { kind: 'qi', x: ahead(f, 40), y: f.y + y, vx: 620 + i * 40, h, w: 15 + i * 5, r: h, n: i, pierce: 99, life: .62 + i * .1, ...o });
 // 每个技能全部命中同一个敌人时的总伤害倍率（面板上显示的伤害 = 攻击 × 倍率 × 等级加成）。改了招式里的 m 要同步改这里
-const SKDMG = { yue: [2.5, 2, 7.75, 9], yu: [2.4, 4.6, 3, 9.5], quan: [3.3, 2.3, 3.85, 11.4], ye: [2.7, 6, 2.8, 9.42], chen: [3.2, 3.4, 3.9, 9.5] }, skDmg = (h, i, l = Save.sk(h, i)) => Math.round(heroStat(h).atk * SKDMG[h][i] * skMul(l));
+const SKDMG = { yue: [2.5, 2, 7.75, 9], yu: [2.4, 4.6, 3, 9.5], quan: [3.3, 2.3, 3.85, 11.4], ye: [2.7, 6, 2.8, 9.42], chen: [3.2, 3.4, 3.9, 9.5] }, skDmg = (h, i, l = Save.sk(h, i)) => Math.round(heroStat(h).atk * SKDMG[h][i] * skMul(l) * (1 + Tal.val(h).sk));

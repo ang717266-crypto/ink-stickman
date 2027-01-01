@@ -142,7 +142,7 @@ const PADS = ['pad', 'atk', 'jump', 'dash', 's0', 's1', 's2', 's3'], KSIZE = [.6
 const SKMAX = 10, skUp = l => l < 2 ? 0 : l < 5 ? 3 : l < 8 ? 4 : 5, skMul = l => { let m = 1; for (let i = 2; i <= l; i++) m *= 1 + skUp(i) / 100; return m; };
 const Save = {
   d: null,
-  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {}, keys: {} }),
+  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {}, tal: {}, bag: [], keys: {} }),
   load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } },
   // 存档码：INK1.内容.校验。钻石、碎片、保底、抽奖记录和皮肤在 Wal 里，不进存档码
@@ -154,9 +154,11 @@ const Save = {
     const d = this.fresh(), n = (v, a, b) => Number.isFinite(v) ? clamp(Math.round(v), a, b) : a, H = HORDER;
     for (let i = 0; i < STAGE.length; i++) { const v = n((q.stars || {})[i], 0, 3); if (v) d.stars[i] = v; } d.coins = n(q.coins, 0, BIG); d.lv = n(q.lv, 1, LVMAX); d.xp = n(q.xp, 0, 9999999); d.endless = n(q.endless, 0, 9999); d.tut = q.tut === 2 ? 2 : !!q.tut; d.auto = !!q.auto;
     for (const h of H) if (Array.isArray((q.sk || {})[h])) d.sk[h] = [0, 1, 2, 3].map(i => n(q.sk[h][i], 1, 10));
+    for (const h of H) { const a = Tal.clean(h, (q.tal || {})[h], d.lv); if (a) d.tal[h] = a; }
     if (Array.isArray(q.team)) { const t = [...new Set(q.team.filter(h => H.includes(h)))].slice(0, 3); if (t.length) d.team = t; }
     for (const o of ['p', 'l']) for (const k of PADS) { const v = ((q.keys || {})[o] || {})[k]; if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) (d.keys[o] = d.keys[o] || {})[k] = [clamp(v[0], 0, 1), clamp(v[1], 0, 1), clamp(v[2], ...KSIZE)]; }
-    for (const s of ['wp', 'ar', 'ch']) { const g = (q.gear || {})[s]; if (g) d.gear[s] = { s, r: n(g.r, 0, 4), e: n(g.e, 0, EMAX), b: n(g.b, 1, 999) }; }
+    for (const s of ['wp', 'ar', 'ch']) { const g = (q.gear || {})[s]; if (g) d.gear[s] = Gear.clean(g, s); }
+    if (Array.isArray(q.bag)) d.bag = q.bag.slice(0, BAGMAX).map(g => g && Gear.clean({ ...g, e: 0 }, g.s)).filter(Boolean);
     return d;
   },
   sk(h, i) { return (this.d.sk[h] || [1, 1, 1, 1])[i]; }

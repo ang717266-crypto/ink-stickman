@@ -9,8 +9,8 @@ function nearest(f, max = 1e9) { let b = null, d = max; for (const t of foes(f))
 let uid = 1;
 function gearPct(s) { const g = Save.d.gear[s]; return g ? (g.b * (1 + g.e * .12)) / 100 : 0; }
 function heroStat(id) {
-  const H = HERO[id], k = lvK(Save.d.lv), cr = .1 + gearPct('ch') * .5; // 暴击率满 100% 以后，多出来的一半加到暴击伤害上
-  return { hp: Math.round(H.hp * k * (1 + gearPct('ar'))), atk: H.atk * k * (1 + gearPct('wp')), crit: Math.min(1, cr), cdm: 1.8 + Math.max(0, cr - 1) * .5 };
+  const H = HERO[id], k = lvK(Save.d.lv), T = Tal.val(id), cr = .1 + gearPct('ch') * .5 + T.crit; // 暴击率满 100% 以后，多出来的一半加到暴击伤害上
+  return { hp: Math.round(H.hp * k * (1 + gearPct('ar')) * (1 + T.hp)), atk: H.atk * k * (1 + gearPct('wp')) * (1 + T.atk), crit: Math.min(1, cr), cdm: 1.8 + Math.max(0, cr - 1) * .5 + T.cdm };
 }
 function base(x, team, D) {
   const f = { id: uid++, x, y: 0, vx: 0, vy: 0, dir: team ? -1 : 1, team, D, look: D.look, s: D.s, act: null, hurtT: 0, stunT: 0, downT: 0, inv: 0, slowT: 0, flash: 0, air: 0, ph: 0, at: rnd(2), cur: pose({}), tgt: pose({}), j: {}, clip: '', combo: 0, comboT: 0, trail: [], dead: 0, jumps: 0, ctl: { mx: 0 }, lane: rnd(-3, 5), poise: 0, spawn: 0 };
@@ -18,7 +18,7 @@ function base(x, team, D) {
 }
 function makeHero(id, x) {
   const D = HERO[id], s = heroStat(id), f = base(x, 0, D);
-  Object.assign(f, { h: id, hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, msp: D.sp, cdm: s.cdm, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
+  const T = Tal.val(id); Object.assign(f, { h: id, tal: T, hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, msp: D.sp, cdm: s.cdm, cds: [0, 0, 0, D.sk[3].cd * .35 * (1 - T.cdr)], dashCd: 0, ai: rnd(.5), dir: 1 });
   // 外观每次都按当前选的皮肤现取，不存在角色身上，动作、重置和刷新都碰不到它。fix 只给皮肤预览图用
   let fix = null; return Object.defineProperty(f, 'look', { enumerable: true, get: () => fix || lookOf(id), set: v => { fix = v; } });
 }
@@ -75,7 +75,7 @@ function ultStart(f) { W.dark = 1; W.punch = .13 * RM; W.slowT = .5; W.slow = .3
 
 // ---------- 弹道 ----------
 function shoot(f, o) {
-  const a = o.a || 0, s = Object.assign({ x: f.x + f.dir * 26 * f.s, y: f.y + 47 * f.s, t: 0, life: 1, pierce: 1, h: 7, w: 10, dir: f.dir, team: f.team, src: f, hit: new Set(), col: f.look.col, sk: f.act && f.act.sk || 1 /* 伤害按射出那一刻的技能等级算 */ }, o);
+  const a = o.a || 0, s = Object.assign({ x: f.x + f.dir * 26 * f.s, y: f.y + 47 * f.s, t: 0, life: 1, pierce: 1, h: 7, w: 10, dir: f.dir, team: f.team, src: f, hit: new Set(), col: f.look.col, sk: f.act && f.act.sk || 1 /* 伤害按射出那一刻的技能等级算 */, nor: !(f.act && f.act.sk) }, o);
   s.vy = (o.vy0 || 0) + Math.sin(a) * o.vx; s.vx = Math.cos(a) * o.vx * f.dir; W.shots.push(s); return s;
 }
 function arrow(f, o) { Snd.play('arrow'); return shoot(f, Object.assign({ kind: 'arrow', vx: o.sp || 860, life: .75 }, o)); }
@@ -107,13 +107,17 @@ function damage(src, t, o, dir) {
   if (t.D.shield && !t.stunT && !t.air && !o.brk && dir === -t.dir && !(t.act && t.act.t > .5)) { t.guard = (t.guard || 0) + 1; Snd.play('block'); sparks(px, mid, '#ffe2a0', 6, 220); if (t.guard % 2) text(t.x, mid + 30, '格挡', '#cfc6bd', 14); if (t.guard > 5) { t.guard = 0; t.stunT = 1.6; t.act = null; text(t.x, mid + 40, '破盾！', '#ffd34a', 20); } return true; }
   let d = src.atk * o.m * rnd(.92, 1.08) * (1 - t.def); const crit = !src.team && Math.random() < src.crit; if (crit) d *= src.cdm || 1.8;
   if (o.sk) d *= o.sk; else if (src.act && src.act.sk) d *= src.act.sk;
+  const nor = !src.team && (o.src ? o.nor : src.act && !src.act.sk); // 这一下是不是普攻
+  if (!src.team) d *= Tal.mul(src, t, dir, nor); else if (t.tal) d *= 1 - t.tal.red;
   if (!t.team && W.heroes[W.lead] !== t) d *= .45; if (!src.team && W.heroes[W.lead] !== src) d *= .6;
   if (t.stunT > 0 && t.D.boss) d *= 1.35;
   d = Math.max(1, Math.round(d)); t.hp -= d; if (W.mode === 'train') trainHit(src, t, d, dir); if (W.tut && W.tut.hold && t.team && !W.auto) t.hp = Math.max(1, t.hp); if (W.mode === 'train') t.hp = Math.max(1, t.hp); if (!t.D.boss) t.flash = .1; else if (W.t - (t.lf || 0) > .2) { t.flash = .055; t.lf = W.t; } t.hpShow = 2.5;
+  if (t.hp <= 0 && t.tal && t.tal.undy && !t.undy) { t.undy = 1; t.hp = 1; t.inv = 2; text(t.x, t.y + 112, '不屈', '#ffd34a', 20, 1); Snd.play('up'); }
+  if (!src.team && src.tal) { const H = W.heroes.find(h => h.h === src.h); if (H && !H.dead) { if (nor && src.tal.flow) for (let i = 0; i < 4; i++) H.cds[i] = Math.max(0, H.cds[i] - src.tal.flow); if (t.hp <= 0 && src.tal.leech) H.hp = Math.min(H.mhp, H.hp + H.mhp * src.tal.leech); } }
   if (!src.team) { W.combo++; W.comboT = 2.2; W.maxCombo = Math.max(W.maxCombo, W.combo); }
   hitText(t, d, crit, o.m > 2);
   const big = (o.m >= 1.8 || crit || o.stop >= .09) && !o.light; hitFx(src, t, o, dir, big, px, mid);
-  if (o.slow) t.slowT = o.slow;
+  if (o.slow) t.slowT = src.tal && src.tal.u === 'yu' ? Math.max(o.slow, 4) : o.slow;
   if (t.hp <= 0) { kill(t, dir, o); return true; }
   // 敌人出手前一刻不会被轻击打断：要么闪，要么用技能打断
   const ar = (t.team && t.act && t.act.d.tele && t.act.t > t.act.d.tele * .55 && o.m < 1.5 && !o.up && !o.stun) || t.armor || (t.act && t.act.d.armor);
@@ -124,7 +128,7 @@ function damage(src, t, o, dir) {
   if (o.up) { t.vy = o.up; t.y = Math.max(t.y, 1); t.air = 1; } else if (t.y > 2 && !t.D.fly) { t.vy = Math.max(t.vy, 150); t.air = 1; }
   if (t.D.fly) { t.air = 1; t.vy = Math.max(t.vy, 80); }
   if (o.stun && !(o.stun < .35 && t.stunT)) t.stunT = Math.max(t.stunT, o.stun * (t.team ? 1 : .6));
-  if (!t.team) t.inv = .28;
+  if (!t.team) t.inv = Math.max(t.inv, .28);
   return true;
 }
 // 打击反馈：顿帧、镜头朝受力方向一顿、按武器区分的伤口和声音、挨打的人整个身子被带动
@@ -175,7 +179,7 @@ function explode(f) {
   const byHero = f.dead; f.dead = 1;
   for (const t of (byHero ? [] : W.heroes).concat(W.foes)) if (t !== f && !t.dead && Math.abs(t.x - f.x) < 95 && Math.abs(t.y - f.y) < 90) damage({ ...f, act: null }, t, { m: t.team ? 2 : 1, kb: 260, up: 300, brk: 1 }, Math.sign(t.x - f.x) || 1);
 }
-function rollLoot(boss) { const s = pick(['wp', 'ar', 'ch']), lvl = W.stage < 0 ? Math.min(11, W.wave / 3) : W.stage, x = Math.random() + (boss ? .25 : 0), r = x > .97 ? 4 : x > .85 ? 3 : x > .6 ? 2 : x > .3 ? 1 : 0; W.loot.push({ s, r, e: 0, b: Math.round(6 + lvl * 4 + r * (5 + lvl * .6) + rnd(4)) }); Snd.play('up'); text(W.heroes[W.lead].x, 130, '获得装备', RAR[r][1], 20); }
+function rollLoot(boss) { const s = pick(['wp', 'ar', 'ch']), lvl = W.stage < 0 ? Math.min(11, W.wave / 3) : W.stage, x = Math.random() + (boss ? .25 : 0), r = x > .97 ? 4 : x > .85 ? 3 : x > .6 ? 2 : x > .3 ? 1 : 0; W.loot.push({ s, r, e: 0, a: Gear.roll(r), b: Math.round(6 + lvl * 4 + r * (5 + lvl * .6) + rnd(4)) }); Snd.play('up'); text(W.heroes[W.lead].x, 130, '获得装备', RAR[r][1], 20); }
 const RAR = [['凡品', '#b9b3ab'], ['良品', '#4fd67a'], ['珍品', '#4aa8ff'], ['绝品', '#c27bff'], ['神品', '#ffae2b']];
 
 // ---------- 动作执行 ----------
@@ -189,7 +193,7 @@ function trySkill(f, i) {
   if (f.dead || f.cds[i] > 0 || f.stunT > 0 || f.downT > 0 || (f.hurtT > 0 && i < 3) || (f.act && f.act.sk && !(i === 3 && !f.act.d.ult))) return false;
   const d = f.D.sk[i], t = nearest(f, 420); if (t && f.h !== 'yu' || t && Math.abs(t.x - f.x) < 330) { if (!f.ctl.mx) f.dir = Math.sign(t.x - f.x) || f.dir; }
   if (f.ctl.mx) f.dir = Math.sign(f.ctl.mx);
-  start(f, d, skMul(Save.sk(f.h, i))); f.cds[i] = d.cd; if (W.mode === 'show') f.cds[i] = .3; f.hurtT = 0; return true;
+  start(f, d, skMul(Save.sk(f.h, i)) * (1 + f.tal.sk)); f.cds[i] = d.cd * (1 - f.tal.cdr); if (f.tal.u === 'yue') f.mom = W.t + 4; if (W.mode === 'show') f.cds[i] = .3; f.hurtT = 0; return true;
 }
 function perfect(t) {
   if (!t.pd || t !== W.heroes[W.lead] || !t.cds) return; t.pd = 0; W.slowT = .3; W.slow = .35; for (let i = 0; i < 4; i++) t.cds[i] = Math.max(0, t.cds[i] - 1.5); text(t.x, t.y + 112, '完美闪避', '#9ff0ff', 17, 1); Snd.play('ice'); W.perfect = (W.perfect || 0) + 1;
