@@ -32,6 +32,7 @@ python3 -m http.server 8000
 | `js/fx.js` | 技能特效和命中特效 |
 | `js/world.js` | 战斗模拟、判定、AI、波次 |
 | `js/render.js` | 场景与特效绘制 |
+| `js/lobby.js` | 大厅的月夜浮岛场景、发光建筑和布局 |
 | `js/ui.js` | 触屏与键盘输入、界面、主循环 |
 
 进度保存在浏览器的 localStorage 里。主页的“存档”按钮可以把进度导出成一段存档码，在另一台设备上粘贴导入。
