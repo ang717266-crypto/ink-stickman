@@ -281,10 +281,10 @@ function plant(f, dt) {
   if (free) { f.feet = null; return; } const q = f.feet || (f.feet = [{}, {}]);
   [['kF', 'fF'], ['kB', 'fB']].forEach(([kn, ft], i) => {
     const o = q[i], want = f.x + f.dir * f.s * (j[ft].x - f.cur.x * .8); if (j[ft].y < -6) { o.x = undefined; return; }
-    if (o.x === undefined || Math.abs(want - o.x) > 46 * f.s || o.dir !== f.dir) { o.x = want; o.t = 0; o.dir = f.dir; }
-    const other = q[1 - i]; if (!(o.t > 0) && !(other.t > 0) && Math.abs(want - o.x) > 9 * f.s) { o.t = .1; o.a = o.x; }
+    if (o.x === undefined || Math.abs(want - o.x) > 46 * f.s || o.dir !== f.dir) { o.x = o.w = want; o.t = 0; o.dir = f.dir; }
+    const other = q[1 - i]; if (!(o.t > 0) && !(other.t > 0) && Math.abs(want - o.x) > 9 * f.s && !(Math.abs(want - o.w) < 5 * f.s)) { o.t = .1; o.a = o.x; o.w = want; } // 目标没变就不重复迈步，够不着也不会来回抖
     let up = 0; if (o.t > 0) { o.t -= dt; const u = clamp(1 - o.t / .1, 0, 1); o.x = lerp(o.a, want, EASE.io(u)); up = Math.sin(u * Math.PI) * 5; }
-    const tx = legIK(j, kn, ft, (o.x - f.x) * f.dir / f.s, Math.min(-.5, j[ft].y) - up); o.x = f.x + f.dir * f.s * tx;
+    const tx = legIK(j, kn, ft, (o.x - f.x) * f.dir / f.s, Math.min(-.5, j[ft].y) - up, boneOf(f.look)); o.x = f.x + f.dir * f.s * tx;
   });
 }
 
