@@ -107,8 +107,8 @@ function drawFighter(c, f) {
   if (f.spawn <= 0) drawCloth(c, f);
   const rise = f.spawn > 0 ? f.spawn / (D.boss ? 1.1 : .65) * 95 * f.s : 0; c.translate(f.x + jx, -f.y + rise);
   const A = f.act, blink = f.inv > 0 && !A && !(f.dashT > 0) && !f.team && Math.sin(W.rt * 50) > .3; if (blink) c.globalAlpha = .55;
-  const Y = A && A.d.yaw, yaw = A && A.d.spin && A.t < A.d.spin ? Math.cos(A.t * TAU * 6 / A.d.spin) : Y && A.t > Y[0] && A.t < Y[1] ? Math.cos((A.t - Y[0]) / (Y[1] - Y[0]) * TAU * Y[2]) : 1; c.scale(f.dir * f.s * (Math.abs(yaw) < .15 ? .15 * (Math.sign(yaw) || 1) : yaw) * (1 - (f.sq || 0) * .6), f.s * (1 + (f.sq || 0)));
-  if (D.post) drawPost(c, f); else if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.cur, f.look, { solid: f.flash > .04 ? (f.team ? '#fff' : '#b3261a') : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, bones: (showBones && W.mode === 'show' && !f.team) || (W.mode === 'train' && TR.bones) });
+  c.scale(f.dir * f.s * (1 - (f.sq || 0) * .6), f.s * (1 + (f.sq || 0)));
+  if (D.post) drawPost(c, f); else if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.dp || f.cur, f.look, { solid: f.flash > .04 ? (f.team ? '#fff' : '#b3261a') : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, bones: (showBones && W.mode === 'show' && !f.team) || (W.mode === 'train' && TR.bones) });
   c.restore();
   // 武器拖尾：直接取刀尖与刀身的运动轨迹
   drawTrail(c, f, smoothTrail(f.trail));
@@ -122,7 +122,7 @@ function drawFighter(c, f) {
 // 剑气像一笔飞白：外缘一道细亮线，里面几根长短不一的笔丝，不再是整片扇形
 const STRAND = [[.03, 1, 2.6, .6], [.13, .82, 1.9, .34], [.22, .6, 1.4, .26], [.34, .72, 1, .18], [.47, .42, .8, .14]];
 function drawTrail(c, f, t) {
-  const n = t.length; if (n < 3 || (f.act && f.act.d.spin && f.act.t < f.act.d.spin)) return; const sk = f.act && f.act.sk; c.save();
+  const n = t.length; if (n < 3 || f.dp) return; const sk = f.act && f.act.sk; c.save();
   const line = (off, from, w, a, col) => { // 两头尖、中间略宽的笔丝
     const s = Math.floor(n * (1 - from)), L = [], R = []; if (n - s < 3) return;
     for (let i = s; i < n; i++) { const u = (i - s) / (n - 1 - s), q = t[i], x = lerp(q[0], q[2], off), y = lerp(q[1], q[3], off), dx = q[2] - q[0], dy = q[3] - q[1], d = Math.hypot(dx, dy) || 1, h = w * f.s * Math.pow(u, 1.3) * Math.sqrt(Math.min(1, (1 - u) * 6 + .08)); L.push([x - dx / d * h, y - dy / d * h]); R.push([x + dx / d * h, y + dy / d * h]); }

@@ -71,6 +71,18 @@ function ik(j, t, bend, B = BONE) {
   const g = Math.atan2(t.y - j.eB.y, t.x - j.eB.x); j.hB.x = j.eB.x + Math.cos(g) * B.la; j.hB.y = j.eB.y + Math.sin(g) * B.la;
 }
 
+// 立体转身：给每个关节补上左右方向的厚度，绕身体中轴真正转一圈再投影回画面
+// 四肢和武器按透视变短，头、躯干和四肢的粗细不变；镜头略带俯视，所以朝外的低一点、朝里的高一点
+const TILT = .2;
+function turn3D(j, p, th, look) {
+  const q = Object.assign({}, p), c = Math.cos(th), s = Math.sin(th), H = WEAPON[look.wp], two = H.two && p.g > .5, W = (look.body ? look.body.ch : 5) + 1.8, D = {};
+  if (two) ik(j, { x: j.hF.x - 6 * Math.sin(p.w - p.rot), y: j.hF.y - 6 * Math.cos(p.w - p.rot) }, -1, boneOf(look));
+  const Z = { sF: W, sB: -W, eF: two ? W * .8 : W + 4, eB: two ? -W * .8 : -W - 4, hF: two ? 0 : W + 3, hB: two ? 0 : -W - 3, kF: 4, fF: 5.5, kB: -4, fB: -5.5 }; Z.tip = Z.mid = Z.hF; const ox = j.hip.x;
+  for (const n in j) { const o = j[n], x = o.x - ox, z = Z[n] || 0, d = D[n] = x * s + z * c; o.x = ox + x * c - z * s; o.y += d * TILT; }
+  const ang = (a, b) => Math.atan2(b.x - a.x, b.y - a.y) + p.rot;
+  q.w = ang(j.hF, j.tip); q.wf = Math.max(.1, Math.hypot(j.tip.x - j.hF.x, j.tip.y - j.hF.y) / H.len); q.aB = ang(j.eB, j.hB); q.eB = 0; if (two) q.g = 0;
+  q.to = Math.atan2(j.sh.x - j.hip.x, j.hip.y - j.sh.y) - p.rot; q.bn = p.bn * c; q.hd = p.hd * c; q.pw = 0; q.tc = Math.abs(c) < .4 ? .4 * (Math.sign(c) || 1) : c; q.th = th; q.wb = D.tip < 0; return q;
+}
 function cap(c, a, b, r1, r2) { // 粗细渐变的肢体
   const t = Math.atan2(b.y - a.y, b.x - a.x), h = Math.PI / 2;
   c.moveTo(a.x + Math.cos(t + h) * r1, a.y + Math.sin(t + h) * r1);
@@ -148,9 +160,10 @@ function drawBody(c, j, p, look, o = {}) {
   const wa = Math.PI / 2 - p.w + p.rot;
   if (wp.both) { let a = Math.PI / 2 - (p.aB + p.eB) + p.rot + (look.wp === 'dagger' ? -.5 : 0); const L = wp.len + 3; if (look.wp === 'dagger' && j.hB.y < 0 && j.hB.y + L * Math.sin(a) > -1) { const q = Math.asin(clamp((-1 - j.hB.y) / L, -1, 1)); a = Math.cos(a) < 0 ? Math.PI - q : q; } weap(j.hB, a); }
   if (look.quiver && !o.solid) { c.save(); c.translate(j.sh.x, j.sh.y); c.rotate(p.to + p.rot - .5); c.fillStyle = INK; c.beginPath(); c.moveTo(-9, -5); c.lineTo(-4, -6); c.lineTo(-3, 17); c.lineTo(-7.5, 17); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); for (const q of [-8, -6.4, -4.8]) { c.moveTo(q, -4); c.lineTo(q - 1, -13); } c.stroke(); c.fillStyle = k; for (const q of [-9, -7.4, -5.8]) c.fillRect(q - .8, -14, 1.7, 4.4); c.restore(); }
+  if (p.wb) weap(j.hF, wa, p.wf);
   // 全身并成一个轮廓：先描一圈细光，再整体填黑，内部不会露出接缝
   const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), tl = (p.bn || 0) * 4 * boneOf(look).tor, at = (u, f) => { f += tl * Math.max(0, u * (1 - u)); return [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f]; };
-  const foot = (f, kn, ft) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = lerp(a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), (ft || 0) + p.rot, p.pw || 0), C = Math.cos(q), S = Math.sin(q), m = (x, y) => [f.x + (x * C - (y - 1.5) * S) * z, f.y + (x * S + (y - 1.5) * C) * z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
+  const foot = (f, kn, ft) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = lerp(a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), (ft || 0) + p.rot, p.pw || 0), C = Math.cos(q), S = Math.sin(q), fc = p.tc || 1, m = (x, y) => [f.x + (x * fc * C - (y - 1.5) * S) * z, f.y + (x * fc * S + (y - 1.5) * C) * z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
   c.beginPath();
   limb(c, j.sB, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, (B.fi || B.wr * 1.28) * z);
   limb(c, j.hip, j.kB, j.fB, B.th * z, B.kn * z, B.an * z); foot(j.fB, j.kB, p.pB);
@@ -169,7 +182,9 @@ function drawBody(c, j, p, look, o = {}) {
     if (look.collar) { const [cx, cy] = at(1.04, .9), a = p.rot + p.to + .32; c.save(); c.translate(cx, cy); c.rotate(a); c.fillStyle = look.cc; c.beginPath(); c.moveTo(-6.4, -1.6); c.quadraticCurveTo(0, -3.6, 6.2, -2.4); c.quadraticCurveTo(7.6, 1, 5, 3.4); c.quadraticCurveTo(-1, 5, -6, 2.6); c.quadraticCurveTo(-7.6, .6, -6.4, -1.6); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = .7; c.beginPath(); c.moveTo(-5.6, .8); c.quadraticCurveTo(0, 2.4, 5.8, .2); c.stroke(); c.restore(); c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); }
     const hx = j.head, a = p.rot + p.to * .3 + p.hd * .6, q = hr / 8.6;
     c.save(); c.translate(hx.x, hx.y); c.rotate(a); c.scale(q, q); drawHead(c, { x: 0, y: 0, sw: o.sway }, look);
-    c.fillStyle = look.eye; c.beginPath(); if (look.hero) { c.moveTo(.4, 1.1); c.quadraticCurveTo(3.4, 2.5, 6.6, 4.6); c.quadraticCurveTo(2.4, 5.5, .4, 1.1); } else { c.moveTo(1.6, -.6); c.lineTo(7.4, 1); c.lineTo(6.4, 3); c.lineTo(2.2, 2); } c.fill(); c.restore();
+    c.fillStyle = look.eye; c.beginPath(); if (p.th !== undefined) for (const e of [.52, -.52]) { // 转身时两只眼睛跟着脸走，背对镜头就看不见
+      const F = p.th + e, v = Math.sin(F); if (v < .05) continue; const m = e > 0 ? 1 : -1, x = Math.cos(F) * 7, k = m * (.45 + .6 * v); c.moveTo(x - 3.1 * k, 1.1); c.quadraticCurveTo(x - .1 * k, 2.5, x + 3.1 * k, 4.6); c.quadraticCurveTo(x - 1.1 * k, 5.5, x - 3.1 * k, 1.1); }
+    else if (look.hero) { c.moveTo(.4, 1.1); c.quadraticCurveTo(3.4, 2.5, 6.6, 4.6); c.quadraticCurveTo(2.4, 5.5, .4, 1.1); } else { c.moveTo(1.6, -.6); c.lineTo(7.4, 1); c.lineTo(6.4, 3); c.lineTo(2.2, 2); } c.fill(); c.restore();
     if (look.pad === 2) { const a = Math.atan2(j.eF.y - j.sF.y, j.eF.x - j.sF.x) - Math.PI / 2; c.save(); c.translate(j.sF.x, j.sF.y); c.rotate(a * .55 + (p.rot + p.to) * .3); c.fillStyle = INK; c.beginPath(); c.moveTo(-5.4, -2.4); c.quadraticCurveTo(-1, -7.6, 4.6, -4); c.quadraticCurveTo(7.6, -.5, 6.6, 5.2); c.quadraticCurveTo(1, 2.6, -5, 3.6); c.closePath(); c.fill(); c.restore(); }
     else if (look.pad) { c.fillStyle = INK; c.save(); c.translate(j.sh.x, j.sh.y); c.rotate(p.rot + p.to); c.beginPath(); c.moveTo(-10.5 * t, 2); c.quadraticCurveTo(-11 * t, -8 * t, 0, -8.5 * t); c.quadraticCurveTo(10 * t, -7 * t, 10.5 * t, 3); c.quadraticCurveTo(0, -1, -10.5 * t, 2); c.fill(); c.restore(); }
   }
@@ -181,8 +196,8 @@ function drawBody(c, j, p, look, o = {}) {
     c.strokeStyle = ink; c.lineWidth = 2.1; bow(); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(2.4, -5); c.lineTo(2.4, 5); c.stroke();
     if (p.s > .3 && !o.solid) { c.strokeStyle = c.fillStyle = INK; c.lineWidth = 1.1; c.beginPath(); c.moveTo(sx, sy); c.lineTo(10, 0); c.stroke(); poly(c, 9, -2.3, 16, 0, 9, 2.3, 10.4, 0); }
     c.restore();
-  } else weap(j.hF, wa, p.wf);
-  if (!o.solid && look.wp !== 'fist') { c.beginPath(); if (B.fi) blob(c, j.hF.x, j.hF.y, B.fi); cap(c, { x: lerp(j.hF.x, j.eF.x, .35), y: lerp(j.hF.y, j.eF.y, .35) }, j.hF, B.wr * z, B.wr * 1.28 * z); c.fillStyle = ink; c.fill(); }
+  } else if (!p.wb) weap(j.hF, wa, p.wf);
+  if (!o.solid && !p.wb && look.wp !== 'fist') { c.beginPath(); if (B.fi) blob(c, j.hF.x, j.hF.y, B.fi); cap(c, { x: lerp(j.hF.x, j.eF.x, .35), y: lerp(j.hF.y, j.eF.y, .35) }, j.hF, B.wr * z, B.wr * 1.28 * z); c.fillStyle = ink; c.fill(); }
   if (look.wp === 'sshield' && !o.solid) { c.save(); c.translate(j.hB.x + 6, j.hB.y); c.rotate(p.rot); c.fillStyle = INK; c.strokeStyle = look.rim; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-5, -27); c.quadraticCurveTo(8, -25, 11, -14); c.lineTo(11, 14); c.quadraticCurveTo(8, 24, -5, 27); c.closePath(); c.stroke(); c.fill(); c.strokeStyle = k; c.lineWidth = 1.4; c.beginPath(); c.moveTo(6.5, -17); c.lineTo(6.5, 17); c.stroke(); c.fillStyle = k; c.beginPath(); c.ellipse(3, 0, 2.6, 5, 0, 0, TAU); c.fill(); c.restore(); }
   if (o.bones) { c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); for (const [a, b] of [['hip', 'sh'], ['sh', 'head'], ['sh', 'eF'], ['eF', 'hF'], ['sh', 'eB'], ['eB', 'hB'], ['hip', 'kF'], ['kF', 'fF'], ['hip', 'kB'], ['kB', 'fB'], ['hF', 'tip']]) { c.moveTo(j[a].x, j[a].y); c.lineTo(j[b].x, j[b].y); } c.stroke(); c.fillStyle = look.col; for (const n in j) if (n !== 'mid') blob2(c, j[n].x, j[n].y, 2.1); }
 }
@@ -194,7 +209,7 @@ function stepCloth(f, dt) {
   T.forEach((K, k) => {
     const o = ANCH[K.at](f.j), ax = f.x + f.dir * f.s * o[0], ay = -(f.y - f.s * o[1]), n = K.n, s = K.l * f.s; let q = L[k];
     if (!q || Math.abs(q[0].x - ax) > 220) q = L[k] = Array.from({ length: n }, (_, i) => ({ x: ax - f.dir * i * s, y: ay + i, px: ax - f.dir * i * s, py: ay + i }));
-    const wind = -f.dir * (K.wind || 190) + Math.sin(W.t * 2.6 + f.id + k * 1.7) * 45;
+    const wind = -f.dir * (K.wind || 190) + Math.sin(W.t * 2.6 + f.id + k * 1.7) * 45 + (f.dp ? -Math.cos(f.dp.th + .9) * f.dir * 1150 : 0);
     for (let i = 1; i < n; i++) { const p = q[i], vx = (p.x - p.px) * .9, vy = (p.y - p.py) * .9; p.px = p.x; p.py = p.y; p.x += vx + wind * dt * dt * 9; p.y += vy + (K.g + Math.sin(W.t * 4.4 + i * .9 + k * 2) * 210) * dt * dt * 3; }
     q[0].x = ax; q[0].y = ay;
     for (let r = 0; r < 3; r++) for (let i = 1; i < n; i++) { const a = q[i - 1], b = q[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, e = (d - s) / d; if (i === 1) { b.x -= dx * e; b.y -= dy * e; } else { a.x += dx * e * .5; a.y += dy * e * .5; b.x -= dx * e * .5; b.y -= dy * e * .5; } }

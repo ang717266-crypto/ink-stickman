@@ -218,7 +218,7 @@ function stepFighter(f, dt) {
     if (d.free && ctl.mx) { f.vx = ctl.mx * 190; }
     if (d.leap && A.t > d.leap[0] && A.t < d.leap[1]) { const t = nearest(f); if (A.tx === undefined) A.tx = clamp(t ? t.x : f.x, W.x0 + 50, W.x1 - 50); f.vx = (A.tx - f.x) * 4; f.y = Math.sin((A.t - d.leap[0]) / (d.leap[1] - d.leap[0]) * Math.PI) * 210; f.vy = 0; }
     if (d.trailBody) { f.gT = (f.gT || 0) - dt; if (f.gT <= 0 && Math.abs(f.vx) > 250) { ghost(f); f.gT = .035; } }
-    if (d.echo && !f.team) { f.gE = (f.gE || 0) - dt; const mv = Math.abs(f.cur.y - (f.ey || 0)) + Math.abs(f.cur.rot - (f.er || 0)) * 16 + Math.abs(f.cur.w - (f.ew || 0)) * 8; if (f.gE <= 0) { if (mv > 7) P({ k: 'ghost', x: f.x, y: f.y, dir: f.dir, s: f.s, p: Object.assign({}, f.cur), look: f.look, life: .2, a: .3 }); f.ey = f.cur.y; f.er = f.cur.rot; f.ew = f.cur.w; f.gE = .045; } }
+    if (d.echo && !f.team) { f.gE = (f.gE || 0) - dt; const mv = Math.abs(f.cur.y - (f.ey || 0)) + Math.abs(f.cur.rot - (f.er || 0)) * 16 + Math.abs(f.cur.w - (f.ew || 0)) * 8; if (f.gE <= 0) { if (mv > 7 && !f.dp) P({ k: 'ghost', x: f.x, y: f.y, dir: f.dir, s: f.s, p: Object.assign({}, f.cur), look: f.look, life: .2, a: .3 }); f.ey = f.cur.y; f.er = f.cur.rot; f.ew = f.cur.w; f.gE = .045; } }
     while (A.i < d.ev.length && A.t >= d.ev[A.i][0]) { d.ev[A.i++][1](f); if (f.dead || f.act !== A) break; }
     if (f.act === A) {
       if (d.multi) for (const m of d.multi) if (A.t >= m[1]) A.m = m;
@@ -240,7 +240,12 @@ function stepFighter(f, dt) {
   f.run = run; if (run) { f.gait = gaitOf(f); f.ph += dt * TAU / cadence(f) * (ctl.back ? -1 : 1); }
   anim(f, dt);
 }
-const JUMPW = { gsword: { aF: .55, w: 1.35 }, halberd: { aF: .55, w: 1.35 }, bow: { aF: -.9, w: -1.1 }, fist: { aF: -.5, eF: .9, aB: .8, eB: 1 } };
+const JUMPW = { halberd: { aF: .55, w: 1.35 }, fist: { aF: -.5, eF: .9, aB: .8, eB: 1 } }, OWN = { gsword: 1, bow: 1 };
+// 旋身角度：起转和收势慢，中间快
+function yawOf(A) {
+  const d = A.d, Y = d.yaw; if (d.spin) { const u = A.t / d.spin; return u >= 1 ? 0 : TAU * d.turns * (u - Math.sin(u * TAU) / TAU * .4); }
+  if (!Y || A.t <= Y[0] || A.t >= Y[1]) return 0; return TAU * Y[2] * EASE.io((A.t - Y[0]) / (Y[1] - Y[0]));
+}
 function anim(f, dt) {
   const T = f.tgt, wp = f.look.wp, A = f.act; let key, bd = .12;
   const guard = (wp === 'gsword' || wp === 'halberd') && W.foes.length && W.mode !== 'home' && W.mode !== 'show';
@@ -252,7 +257,7 @@ function anim(f, dt) {
   }
   else if (f.air) { // 被击飞：身体随速度翻转，四肢松垮地拖在后面
 key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f.ct * 13 + f.id); sample(C.air, (1 - v) / 2, T);
-    T.rot = -Math.min(.3, f.ct * .25); T.aF += q * .22; T.aB -= q * .22; T.lF += q * .16; T.lB -= q * .16; T.w = T.aF + T.eF; T.wf = 1; bd = .07;
+    T.rot = -Math.min(.3, f.ct * .25); T.aF += q * .22; T.aB -= q * .22; T.lF += q * .16; T.lB -= q * .16; { if (f.clip0 !== 'air') f.aw = f.cur.w; let d = (T.aF + T.eF * .5 - f.aw) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; f.aw += d * (1 - Math.exp(-dt * 6)); T.w = f.aw; } T.wf = 1; bd = .07;
   }
   else if (f.hurtT > 0) { const n = f.hv ? 'hurt2' : 'hurt'; if (f.clip !== n || f.ht0 < f.hurtT) { f.clip = ''; setClip(f, n); f.hn = (f.hn || 0) + 1; } f.ht0 = f.hurtT; key = n + f.hn; sample(C[n], clamp(f.ct * 3.2, 0, 1), T); bd = .035; }
   else if (f.stunT > 0) { key = 'stun'; setClip(f, key); sample(C.stun, (f.at * 1.2) % 1, T); }
@@ -262,16 +267,17 @@ key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f
     if (A.m) { key = A.m[0] + A.m[1]; setClip(f, A.m[0]); sample(C[A.m[0]], clamp((A.t - A.m[1]) / (A.m[2] - A.m[1]), 0, 1), T); }
     else if (d.flurry && A.t > .24 && A.t < 1.38) { const q = (A.t - .24) / .104, n = q | 0, L = d.flurry; key = L[n % L.length]; setClip(f, key); sample(C[key], .2 + (q - n) * .46, T); key += n; T.x += 4 + Math.sin(q * 3) * 3; bd = .045; }
     else { const e = d.flurry && A.t >= 1.38; key = e ? 's_final' : d.clip; setClip(f, key); sample(C[key], e ? clamp((A.t - 1.38) / .62, 0, 1) : clamp(A.t / (d.flurry ? .24 : d.dur), 0, 1), T); }
-    if (d.spin && A.t < d.spin) { const q = A.t * TAU * 6 / d.spin, k = clamp((d.spin - A.t) * 8, 0, 1); T.lF = lerp(T.lF, .5 + .35 * Math.cos(q), k); T.lB = lerp(T.lB, -.45 - .35 * Math.cos(q), k); T.kF = lerp(T.kF, .8 + .4 * Math.sin(q), k); }
+    if (d.spin && A.t < d.spin) { const q = yawOf(A), k = clamp((d.spin - A.t) * 8, 0, 1) * clamp(A.t * 9, 0, 1); T.lF = lerp(T.lF, .2 + .16 * Math.cos(q), k); T.kF = lerp(T.kF, .42 + .14 * Math.cos(q), k); T.lB = lerp(T.lB, -.62 + .2 * Math.cos(q), k); T.kB = lerp(T.kB, 1 - .3 * Math.cos(q), k); T.y += 2.5 * (1 - Math.cos(q * 2)) * k; }
+    if (d.flut && T.y > 8) { const q = Math.sin(A.t * 46); T.aF += q * .16; T.aB -= q * .2; T.kB += q * .12; T.hd += q * .03; }
     key += '#' + A.i0;
   }
   else if (f.y > 3 && !f.D.fly) { // 腾空姿势由上升/下落速度连续决定
-    key = 'jump'; setClip(f, key); sample(C[wp === 'dagger' || wp === 'fist' ? 'njump' : 'jump'], clamp((1 - f.vy / 480) / 2, 0, 1), T); const o = JUMPW[wp]; if (o) for (const n in o) T[n] += o[n];
+    key = 'jump'; setClip(f, key); sample(C[C['jump_' + wp] ? 'jump_' + wp : 'jump'], clamp((1 - f.vy / 480) / 2, 0, 1), T); const o = JUMPW[wp]; if (o && !C['jump_' + wp]) for (const n in o) T[n] += o[n];
     if (f.flip > 0) { const u = 1 - f.flip / .38; T.rot = TAU * EASE.io(u); Object.assign(T, TUCK); T.l1 = T.l2 = T.m1 = T.m2 = 1; T.to = .6; T.hd = .4; } else T.rot = 0; bd = .07;
   }
   else if (f.run) { key = 'run-' + f.gait; setClip(f, key); runPose(f, T); bd = .11;
     const h = Math.floor(f.ph / Math.PI); if (h !== f.step) { f.step = h; if (!f.team && Math.abs(f.vx) > 150) P({ k: 'dust', x: f.x - f.dir * 4, y: 2, vx: -f.dir * rnd(20, 60), vy: rnd(8, 26), life: .3, r: rnd(2, 4.5), col: THEME[W.theme].dust }); } }
-  else if (f.land > 0) { key = 'land'; setClip(f, key); sample(C.land, 1 - f.land / .2, T); bd = .04; }
+  else if (f.land > 0) { key = 'land'; setClip(f, key); sample(C[OWN[wp] ? 'land_' + wp : 'land'], 1 - f.land / .2, T); bd = .04; }
   else { key = id; setClip(f, id); sample(C[id], (f.at * .42) % 1, T); bd = .2; }
   // 惯性过渡：切换动作时记下姿势差，再平滑消掉，既不跳变也不拖慢招式
   const off = f.off || (f.off = {}), cur = f.cur;
@@ -285,6 +291,10 @@ key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f
   if (!f.air && !(f.downT > 0)) { cur.to += f.ln * .7; cur.hd += f.ln * .6; }
   // 挨打的冲力叠在任何动作上：上身被打歪，头和手晚一拍甩出去
   f.iv = clamp((f.iv || 0) + (-330 * (f.im || 0) - 17 * (f.iv || 0)) * dt, -14, 14); f.im = clamp((f.im || 0) + f.iv * dt, -.6, .6); if (Math.abs(f.im) > .002 && !(f.downT > 0)) { cur.to += f.im * .8; cur.bn += f.im * .35; cur.hd += f.im * .5 + f.iv * .018; if (!A) { cur.aF -= f.im * .7; cur.aB -= f.im * .9; } }
+  // 跟随与重叠：躯干先动，头和空着的手晚一拍甩到位，停下时再荡回来
+  const tv = clamp((cur.to - (f.pto === undefined ? cur.to : f.pto)) / dt, -14, 14); f.pto = cur.to; f.dv = clamp((f.dv || 0) + (-300 * (f.dg || 0) - 19 * (f.dv || 0) - tv * 15) * dt, -9, 9); f.dg = clamp((f.dg || 0) + f.dv * dt, -.4, .4);
+  if (!f.air && !(f.downT > 0)) { cur.hd += f.dg * .55; cur.bn += f.dg * .2; if (cur.g < .3 && wp !== 'bow' && wp !== 'ebow') { cur.aB += f.dg * .9; cur.eB += Math.abs(f.dg) * .5; } }
+  f.clip0 = key;
   f.sway = clamp(f.ln * 2.5 + f.vy / 500 - Math.abs(f.vx) / 420 + Math.sin(f.at * 3) * .08, -1.3, 1.2);
   // 压缩与拉伸
   f.sqv = (f.sqv || 0) + (-420 * (f.sq || 0) - 24 * (f.sqv || 0)) * dt; f.sq = clamp((f.sq || 0) + f.sqv * dt, -.16, .14);
@@ -292,6 +302,9 @@ key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f
   // 刀尖不插进地里（震地除外）
   if (f.y < 3 && j.tip.y > -1 && !cur.rot && key.indexOf('stab') !== 0 && wp !== 'fist' && wp !== 'bow' && wp !== 'ebow') { const L = WEAPON[wp].len, q = clamp((-2 - j.hF.y) / L, -1, 1), s = Math.sin(cur.w) < 0 ? -1 : 1; cur.w = Math.acos(q) * s; j.tip.x = j.hF.x + L * Math.sin(cur.w); j.tip.y = j.hF.y + L * q; j.mid.x = j.hF.x + L * .35 * Math.sin(cur.w); j.mid.y = j.hF.y + L * .35 * q; }
   plant(f, dt); lockFeet(f, dt);
+  // 掉头时身体真的转过来，而不是一帧镜像
+  if (f.pdir !== undefined && f.pdir !== f.dir && !f.team && !f.air && !(f.downT > 0) && !cur.rot) f.tn = .13; f.pdir = f.dir; if (f.tn > 0) f.tn -= dt; if (f.air || cur.rot) f.tn = 0;
+  const th = (A ? yawOf(A) : 0) || (f.tn > 0 ? Math.PI * EASE.io(f.tn / .13) : 0); f.dp = null; if (th) { f.sw3 = [j.tip.x - j.hip.x, j.tip.y, j.hip.x]; f.dp = turn3D(j, cur, th, f.look); }
   // 刀光：按刀身转过的角度补点，快挥时也是圆弧；只有挥动够快才有，蓄力时没有
   const tr = f.trail; while (tr.length && f.ct - tr[0][4] > .1) tr.shift();
   if (A && A.d.trail) {
