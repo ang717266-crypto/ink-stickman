@@ -110,9 +110,9 @@ const HERO = {
     air: swing('airslash', .3, .11, B4(82, 74, -30, -45), { m: 1.05, kb: 60, up: 110 })
   }
 };
-// 皮肤只换外形，动作、数值和特效都不变。look 里没写的沿用原本的样子
+// 皮肤换外形和技能特效（fxs），动作、判定和数值都不变。look 里没写的沿用原本的样子
 const SKIN = {
-  chen: { moon: { n: '霜月剑仙', look: { robe: 1, sash: '#9fd6d8', rim: 'rgba(226,238,242,.9)', cloth: [{ at: 'head', col: '#e3e8ea', edge: '#14100e', n: 10, l: 4.9, w: 2.9, g: 90, wind: 220 }, { at: 'head', col: '#f6f5f0', edge: '#14100e', n: 10, l: 4.8, w: 3.1, g: 330, wind: 175 }, { at: 'waist', col: '#9fd6d8', edge: '#14100e', n: 7, l: 4.8, w: 1.8, g: 420, wind: 175 }, { at: 'waist', col: '#4f7f80', edge: '#14100e', n: 5, l: 4.6, w: 1.6, g: 640, wind: 120 }] } } }
+  chen: { moon: { n: '霜月剑仙', look: { robe: 1, fxs: 'moon', col: '#8fb2e0', cc: '#4a6ea0', sash: '#9fd6d8', rim: 'rgba(226,238,242,.9)', cloth: [{ at: 'head', col: '#e3e8ea', edge: '#14100e', n: 10, l: 4.9, w: 2.9, g: 90, wind: 220 }, { at: 'head', col: '#f6f5f0', edge: '#14100e', n: 10, l: 4.8, w: 3.1, g: 330, wind: 175 }, { at: 'waist', col: '#9fd6d8', edge: '#14100e', n: 7, l: 4.8, w: 1.8, g: 420, wind: 175 }, { at: 'waist', col: '#4f7f80', edge: '#14100e', n: 5, l: 4.6, w: 1.6, g: 640, wind: 120 }] } } }
 };
 for (const h in SKIN) for (const k in SKIN[h]) SKIN[h][k].look = { ...HERO[h].look, ...SKIN[h][k].look };
 const skinOf = h => { const k = (Save.d && Save.d.skin || {})[h]; return SKIN[h] && Object.hasOwn(SKIN[h], k) ? k : ''; }, lookOf = (h, k = skinOf(h)) => k ? SKIN[h][k].look : HERO[h].look;

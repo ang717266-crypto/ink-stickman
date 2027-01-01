@@ -69,12 +69,12 @@ const ICON = {
 const iconC = {};
 // 圆形图标：宣纸底、墨圈；大招用英雄色做底
 function skillIcon(h, i, size = 128) {
-  const key = h + i + size; if (iconC[key]) return iconC[key];
-  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), H = HERO[h], ult = H.sk[i].ult, col = H.look.col; g.scale(size / 100, size / 100); g.lineJoin = 'round';
+  const key = h + i + size + skinOf(h); if (iconC[key]) return iconC[key];
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), H = HERO[h], ult = H.sk[i].ult, lk = lookOf(h), col = lk.col; g.scale(size / 100, size / 100); g.lineJoin = 'round';
   g.save(); g.beginPath(); g.arc(50, 50, 48, 0, TAU); g.clip(); const r = g.createRadialGradient(44, 38, 6, 50, 50, 56);
   if (ult) { r.addColorStop(0, '#fff3d2'); r.addColorStop(.45, col); r.addColorStop(1, '#1a1012'); } else { r.addColorStop(0, '#fff8e6'); r.addColorStop(.72, '#f0dcb4'); r.addColorStop(1, '#d3b681'); } g.fillStyle = r; g.fillRect(0, 0, 100, 100);
-  g.fillStyle = paper(g); g.fillRect(0, 0, 100, 100); g.translate(50, 50); g.scale(.84, .84); g.translate(-50, -50); ICON[h][i](g, INK, ult ? H.look.cc : col, ult ? '#fff3cf' : { yue: '#f6cf6c', yu: '#8fded6', quan: '#ffc25c', ye: '#cdbdf2', chen: '#dff6f6' }[h]); g.restore();
+  g.fillStyle = paper(g); g.fillRect(0, 0, 100, 100); g.translate(50, 50); g.scale(.84, .84); g.translate(-50, -50); ICON[h][i](g, INK, ult ? lk.cc : col, ult ? '#fff3cf' : { yue: '#f6cf6c', yu: '#8fded6', quan: '#ffc25c', ye: '#cdbdf2', chen: '#dff6f6' }[h]); g.restore();
   brush(g, arcPts(50, 50, 46.5, 46.5, -1.2, TAU - 1.5, 46), 3.6, INK, i + 3, { dry: 2, peak: .5 }); g.strokeStyle = INK; g.lineWidth = 2.2; g.beginPath(); g.arc(50, 50, 47.4, 0, TAU); g.stroke();
   return iconC[key] = c;
 }
-const iconURL = (h, i) => { const k = 'u' + h + i; return iconC[k] || (iconC[k] = skillIcon(h, i, 160).toDataURL()); };
+const iconURL = (h, i) => { const k = 'u' + h + i + skinOf(h); return iconC[k] || (iconC[k] = skillIcon(h, i, 160).toDataURL()); };

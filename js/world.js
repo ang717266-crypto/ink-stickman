@@ -127,7 +127,7 @@ const KIND = { gsword: 'cut', jian: 'cut', dagger: 'cut', halberd: 'cut', fblade
 function hitFx(src, t, o, dir, big, px, mid) {
   const lead = W.heroes[W.lead], mine = src === lead, me = t === lead, near = mine || me || o.stop > .05, kd = o.kind === 'star' ? 'cut' : o.kind === 'ice' || o.kind === 'arrow' ? 'pierce' : KIND[src.look.wp] || 'punch', col = t.team ? src.look.col : '#e0402c', y = mid + rnd(-10, 12), r = (big ? 62 : 38) * (o.light ? .8 : 1) * Math.sqrt(t.s);
   let a = o.cut; if (a === undefined && kd === 'cut' && src.trail && src.trail.length > 3) { const q = src.trail, m = q[q.length - 1], n = q[q.length - 4]; a = Math.atan2(-(m[1] - n[1]), (m[0] - n[0]) * dir); } if (a === undefined) a = rnd(-.5, .5);
-  const at = { x: px, y, dir, col, seed: Math.random() * 99 | 0 };
+  const at = { x: px, y, dir, col, seed: Math.random() * 99 | 0, tm: src.look.fxs };
   const clean = src.look.clean; // 无尘命中只留一道细白青痕，不溅大片墨
   if (o.hk) { } else if (clean) P({ k: 'fx', fn: 'mark', ...at, r: r * (big ? 1.05 : .95), a, b: 4, w: big ? 3.2 : 2.2, life: big ? .32 : .2 }); else if (kd === 'cut') P({ k: 'fx', fn: 'hcut', ...at, r: r * (big ? 1.35 : 1.1), a, life: big ? .3 : .2 }); else if (o.kind === 'ice') P({ k: 'fx', fn: 'flake', ...at, r: 17, life: .4 }); else P({ k: 'fx', fn: kd === 'pierce' ? 'hpierce' : 'hpunch', ...at, r: r * (kd === 'pierce' ? .62 : src.h === 'quan' ? .5 : .7), a: o.vy ? -Math.atan2(s0(o.vy), Math.abs(o.vx)) : 0, life: big ? .3 : .2 });
   if (kd === 'punch' && !o.light) P({ k: 'fx', fn: 'tap', ...at, r: big ? 34 : 23, life: big ? .17 : .12 });
