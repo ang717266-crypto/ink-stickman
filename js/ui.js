@@ -200,7 +200,7 @@ this.cp = this.ch / 3 | 0; this.chapTabs();
   // 存档导出和导入：整份进度变成一段文字，换设备时粘贴回来
   saveBox(msg = '', bad) {
     $('modal').hidden = false; this.pend = null;
-    $('box').innerHTML = `<h2>存档</h2><p>进度只存在这台设备的浏览器里。复制下面的存档码保存好，换手机或电脑时粘贴进来就能接着玩。钻石、碎片、皮肤和抽奖进度不在存档码里，只留在这台设备。</p><textarea id="sv" spellcheck="false" autocomplete="off" aria-label="存档码">${Save.pack()}</textarea><p id="svm" class="${bad ? 'bad' : ''}">${esc(msg)}</p><div class="row"><button class="btn" data-v="close">关闭</button><button class="btn" data-v="clear">粘贴新码</button><button class="btn hot" data-v="copy">复制存档码</button></div>`;
+    $('box').innerHTML = `<h2>存档</h2><p>进度只存在这台设备的浏览器里。复制下面的存档码保存好，换手机或电脑时粘贴进来就能接着玩。钻石、碎片、皮肤、抽奖和兑换记录不在存档码里，只留在这台设备。</p><textarea id="sv" spellcheck="false" autocomplete="off" aria-label="存档码">${Save.pack()}</textarea><p id="svm" class="${bad ? 'bad' : ''}">${esc(msg)}</p><div class="row"><button class="btn" data-v="close">关闭</button><button class="btn" data-v="clear">粘贴新码</button><button class="btn hot" data-v="copy">复制存档码</button></div>`;
   },
   saveAct(v) {
     const t = $('sv'), m = $('svm'), say = (s, bad) => { m.textContent = s; m.className = bad ? 'bad' : ''; }, hot = (a, s) => { const b = $('box').querySelector('.hot'); b.dataset.v = a; b.textContent = s; };
@@ -301,7 +301,7 @@ function bindInput() {
   const KM = { KeyJ: 'atk', KeyK: 'jump', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyL: 'dash', ShiftLeft: 'dash', KeyU: 's0', KeyI: 's1', KeyO: 's2', KeyP: 's3' }, K = Input.keys;
   const ax = () => { Input.mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); };
   addEventListener('keydown', e => {
-    if (UI.ked) { if (e.code === 'Escape') UI.keyAct('cancel'); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA') return;
+    if (UI.ked) { if (e.code === 'Escape') UI.keyAct('cancel'); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
     if (!$('modal').hidden) { const q = s => $('box').querySelector(s); if (q('#gBox')) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); Gacha.act('close'); } return; } if (q('#attrBox')) { if (e.code === 'Escape') UI.attrAct('back'); else if (e.code === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); UI.attrAct('apply'); } return; } if (e.code === 'Escape' && q('[data-a="resume"]')) q('[data-a="resume"]').click(); else if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); q('.hot').click(); } return; }
     if (!$('home').hidden && !$('map').hidden) { if (e.code === 'Escape') UI.mapShow(false); return; }
     if (!$('gacha').hidden) { if (e.code === 'Escape') UI.home(); return; }
@@ -312,7 +312,7 @@ function bindInput() {
   addEventListener('blur', () => { for (const k in K) K[k] = 0; Input.mx = Input.atk = 0; });
   addEventListener('pointerdown', () => Snd.init(), true); addEventListener('touchend', () => Snd.init(), true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pause(); if (Snd.ac) Snd.ac.suspend(); Bgm.hush(); } });
-  for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
+  for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (!/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) e.preventDefault(); });
   cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); $('hud').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   // iOS 上阻止默认触摸后不会再产生 click，所以 HUD 按钮用 pointerup
   $('pause').addEventListener('pointerup', () => UI.pause()); $('auto').addEventListener('pointerup', toggleAuto); $('slow').addEventListener('pointerup', () => UI.trainSlow()); $('dummy').addEventListener('pointerup', () => UI.trainReset());
@@ -326,7 +326,7 @@ function bindInput() {
     if (d.c) { UI.ch = +d.c; UI.home(true); } else if (d.pg) { UI.cp += +d.pg; UI.chapTabs(); const q = $('chaps').querySelector(`[data-pg="${d.pg}"]`); if (!q.disabled) q.focus(); } else if (b.id === 'bMap') UI.mapShow(true); else if (b.id === 'mapX') UI.mapShow(false); else if (b.id === 'bSkin' || b.id === 'gOpen') Gacha.open(); else if (b.id === 'gBack') UI.home(); else if (d.x) Gacha.act(d.x); else if (b.id === 'bSkill') UI.heroes(D.team[0], '.skr'); else if (b.id === 'bGear') UI.heroes(D.team[0], '#hGear'); else if (b.id === 'bgmB') UI.bgmBox(); else if (d.s) UI.pickStage(+d.s); else if (b.id === 'bGo') UI.begin(UI.sel); else if (d.hero) UI.heroes(d.hero);
     else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bTrain') UI.preTrain(); else if (b.id === 'pGo') UI.train(); else if (b.id === 'pBack') UI.home(); else if (d.y) UI.preOn(d.y); else if (d.z !== undefined) { if (W.tr) { UI.trainSkin(d.z); UI.trainMenu(); } else { Snd.play('dash'); UI.preSkin(d.z); } } else if (d.b) UI.attrAct(d.b); else if (d.o) UI.trainSet(d.o, d.w); else if (b.id === 'bSnd') { Snd.toggle(); UI.sndIcon(); }
     else if (b.id === 'bgmO') UI.bgmBox(); else if (b.id === 'bgmX') UI.bgmAct('next'); else if (d.m) UI.bgmAct(d.m);
-    else if (b.id === 'bSave') UI.saveBox(); else if (b.id === 'bKeys') UI.keyEdit('home'); else if (d.e) UI.keyAct(d.e); else if (d.v) UI.saveAct(d.v);
+    else if (b.id === 'bCode') Code.open(); else if (d.code) Code.act(d.code); else if (b.id === 'bSave') UI.saveBox(); else if (b.id === 'bKeys') UI.keyEdit('home'); else if (d.e) UI.keyAct(d.e); else if (d.v) UI.saveAct(d.v);
     else if (b.id === 'hBack') UI.home(); else if (b.id === 'hBone') { showBones = !showBones; b.textContent = showBones ? '看剪影' : '看骨骼'; }
     else if (d.h) UI.heroes(d.h); else if (d.skin !== undefined && skinKeys(UI.hero).includes(d.skin)) { const h = UI.hero; if (!Wal.has(h, d.skin)) { Gacha.sel = h + '.' + d.skin; return Gacha.open(); } (D.skin = D.skin || {})[h] = d.skin; Save.save(); $('pick').innerHTML = ''; const f = W.heroes[0]; if (f && f.h === h) { f.cl = null; smoke(f.x, 26); } Snd.play('dash'); UI.heroInfo(); } else if (d.p) { const f = W.heroes[0]; if (!f.act) { f.x = 200; f.dir = 1; } trySkill(f, +d.p); }
     else if (d.u) { const h = UI.hero, i = +d.u, l = Save.sk(h, i), c = skCost(l); if (D.coins >= c && l < 10) { D.coins -= c; (D.sk[h] = D.sk[h] || [1, 1, 1, 1])[i]++; Save.save(); Snd.play('up'); UI.heroInfo(); trySkill(W.heroes[0], i); } }
