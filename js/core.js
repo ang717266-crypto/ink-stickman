@@ -1,0 +1,89 @@
+// 基础工具：数学、音效、存档
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const $ = id => document.getElementById(id);
+
+// ---------- 音效：全部用 WebAudio 实时合成 ----------
+const Snd = {
+  ac: null, on: true, noise: null, last: {}, beat: 0, next: 0, mood: 0, fight: false,
+  init() {
+    if (this.ac) { if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); return; }
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      const ac = this.ac = new C();
+      this.out = ac.createGain(); this.out.gain.value = this.on ? .5 : 0;
+      const comp = ac.createDynamicsCompressor(); this.out.connect(comp); comp.connect(ac.destination);
+      this.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { this.ac = null; }
+  },
+  toggle() { this.on = !this.on; if (this.ac) this.out.gain.value = this.on ? .5 : 0; return this.on; },
+  n(dur, f0, f1, vol, q = 1, type = 'bandpass', at = 0) {
+    const ac = this.ac, t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = this.noise; f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random() * .5); s.stop(t + dur);
+  },
+  o(dur, f0, f1, vol, type = 'sine', at = 0) {
+    const ac = this.ac, t = ac.currentTime + at, s = ac.createOscillator(), g = ac.createGain();
+    s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(g); g.connect(this.out); s.start(t); s.stop(t + dur);
+  },
+  play(k) {
+    if (!this.ac || !this.on) return;
+    const now = this.ac.currentTime; if (now - (this.last[k] || 0) < .045) return; this.last[k] = now;
+    switch (k) {
+      case 'slash': this.n(.16, 2600, 700, .35, 1.2); break;
+      case 'heavy': this.n(.28, 1500, 260, .5, .9); break;
+      case 'hit': this.n(.09, 1800, 300, .6, .7); this.o(.12, 190, 55, .6); break;
+      case 'bighit': this.n(.2, 900, 120, .8, .6); this.o(.28, 130, 34, .95); break;
+      case 'boom': this.n(.55, 700, 60, 1, .5, 'lowpass'); this.o(.6, 90, 26, 1); break;
+      case 'arrow': this.n(.12, 4200, 1500, .3, 3); this.o(.07, 700, 260, .12, 'triangle'); break;
+      case 'jump': this.n(.12, 500, 1100, .16, 1); break;
+      case 'dash': this.n(.2, 900, 3200, .28, 1); break;
+      case 'coin': this.o(.09, 1320, 1320, .12, 'square'); this.o(.16, 1980, 1980, .1, 'square', .06); break;
+      case 'heal': this.o(.3, 520, 1040, .2); break;
+      case 'block': this.o(.16, 1700, 1150, .22, 'triangle'); this.n(.05, 5000, 3000, .3, 4); break;
+      case 'ult': this.o(.7, 70, 420, .4, 'sawtooth'); this.n(.7, 300, 5000, .35, 1.2); break;
+      case 'ice': this.o(.3, 2400, 900, .14, 'triangle'); this.n(.25, 6000, 2400, .2, 5); break;
+      case 'hurt': this.o(.16, 260, 90, .35, 'sawtooth'); break;
+      case 'warn': this.o(.3, 440, 440, .22, 'sawtooth'); this.o(.3, 466, 466, .22, 'sawtooth'); break;
+      case 'up': [523, 659, 784, 1046].forEach((f, i) => this.o(.25, f, f, .16, 'triangle', i * .07)); break;
+      case 'lose': [392, 330, 262].forEach((f, i) => this.o(.5, f, f * .97, .2, 'triangle', i * .22)); break;
+      case 'tap': this.n(.04, 1500, 900, .2, 2); break;
+    }
+  },
+  // 五声音阶鼓点配乐，战斗时更密
+  music() {
+    if (!this.ac || !this.on || this.ac.state !== 'running') return;
+    const t = this.ac.currentTime; if (this.next < t - .5) this.next = t + .05;
+    while (this.next < t + .15) {
+      const b = this.beat++ % 32, at = this.next - t, root = [110, 98, 82.4][this.mood];
+      const sc = [1, 1.2, 1.335, 1.5, 1.78, 2, 2.4, 2.67];
+      if (this.fight) {
+        if ([0, 3, 6, 8, 11, 14].includes(b % 16)) this.o(.22, 120, 42, .5, 'sine', at);
+        if (b % 8 === 4) this.n(.13, 900, 300, .22, .8, 'bandpass', at);
+        if (b % 2) this.n(.03, 7000, 6000, .05, 2, 'bandpass', at);
+      } else if (b % 16 === 0) this.o(.5, 90, 40, .3, 'sine', at);
+      if (b % 8 === 0) this.o(.7, root / 2, root / 2, .3, 'triangle', at);
+      const mel = [0, , 3, , 4, , 3, 2, , 1, , 2, 0, , , , 5, , 4, , 3, , 4, , 2, , 1, , 0, , , ,][b];
+      if (mel !== undefined && (this.fight || b % 4 === 0)) { const f = root * 2 * sc[mel]; this.o(.34, f, f, .09, 'triangle', at); this.o(.1, f * 2, f * 2, .035, 'square', at); }
+      this.next += this.fight ? .125 : .2;
+    }
+  }
+};
+
+// ---------- 存档（只存在这台设备的浏览器里） ----------
+const KEY = 'ink-stickman-save-v1';
+const Save = {
+  d: null,
+  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false }),
+  load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } },
+  save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } },
+  sk(h, i) { return (this.d.sk[h] || [1, 1, 1, 1])[i]; }
+};

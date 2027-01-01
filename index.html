@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>墨影火柴人</title>
+<meta name="claude:search" content="墨影火柴人：一款手机触屏可玩的横版火柴人动作闯关游戏，剪影画风，类似火柴人联盟。选择英雄组队，连招、闪避、放技能，闯过三章十二关，打三个 Boss，还有无尽试炼、技能和装备升级。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" hidden>
+  <div id="team"></div>
+  <div id="mid"><div id="boss" hidden><b id="bossn"></b><div class="bar"><i id="bossh"></i></div><div class="bar poise"><i id="bossp"></i></div></div><div id="prog"></div></div>
+  <div id="tools"><span id="coin"></span><button id="auto" aria-label="自动战斗">自动</button><button id="pause" aria-label="暂停">暂停</button></div>
+  <div id="combo" hidden><b></b><span>连击</span></div>
+  <div id="go" hidden>前进 ▶</div>
+  <div id="tip" hidden></div>
+  <div id="pad"><i class="l"></i><i class="r"></i></div>
+  <div id="btns">
+    <button id="atk" class="ab big">攻</button><button id="jump" class="ab sm">跳</button><button id="dash" class="ab sm">闪</button>
+    <button class="ab sk" data-i="0"></button><button class="ab sk" data-i="1"></button><button class="ab sk" data-i="2"></button><button class="ab sk ult" data-i="3"></button>
+  </div>
+</div>
+
+<section id="home" class="scr">
+  <header><h1>墨影火柴人</h1><p id="power"></p></header>
+  <div class="panel">
+    <div id="chaps" class="tabs"></div>
+    <div id="stages"></div>
+    <div class="row"><button id="bHero" class="btn">英雄与装备</button><button id="bEnd" class="btn"></button><button id="bSnd" class="btn sq">音效开</button></div>
+  </div>
+</section>
+
+<section id="heroes" class="scr" hidden>
+  <button id="hBack" class="btn back">返回</button><button id="hBone" class="btn bone">看骨骼</button>
+  <div class="panel side">
+    <div id="hTabs" class="tabs"></div>
+    <div id="hInfo"></div>
+  </div>
+</section>
+
+<section id="modal" class="scr" hidden><div id="box"></div></section>
+
+<script src="js/core.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

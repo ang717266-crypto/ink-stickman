@@ -1,0 +1,141 @@
+// 骨骼与建模：14 个关节参数 -> 正向运动学 -> 剪影绘制
+// 角度约定：0 = 垂直向下，正值 = 朝前。e / k 是肘、膝的弯曲量。
+const BONE = { tor: 25, neck: 4, head: 8.6, ua: 14, la: 14, ul: 18.5, ll: 18.5 };
+const P0 = { x: 0, y: 0, rot: 0, to: .08, hd: 0, aF: .35, eF: .5, aB: -.3, eB: .7, lF: .3, kF: .3, lB: -.3, kB: .25, w: 1.2, s: 0 };
+const PK = Object.keys(P0);
+const pose = o => Object.assign({}, P0, o);
+const seq = (...ks) => ks.map(([t, o]) => [t, pose(o)]);
+const ease = t => 1 - (1 - t) * (1 - t) * (1 - t);
+
+function sample(clip, u, out) {
+  let i = 0; while (i < clip.length - 2 && u > clip[i + 1][0]) i++;
+  const a = clip[i], b = clip[Math.min(i + 1, clip.length - 1)];
+  const q = b[0] === a[0] ? 1 : ease(clamp((u - a[0]) / (b[0] - a[0]), 0, 1));
+  for (const k of PK) out[k] = lerp(a[1][k], b[1][k], q);
+  return out;
+}
+
+function solve(p, len, j) {
+  const B = BONE, S = Math.sin, C = Math.cos;
+  const set = (n, x, y) => { const o = j[n] || (j[n] = { x: 0, y: 0 }); o.x = x; o.y = y; return o; };
+  const hip = set('hip', 0, 0), sh = set('sh', B.tor * S(p.to), -B.tor * C(p.to));
+  const ha = p.to * .6 + p.hd, hl = B.neck + B.head * .9;
+  set('head', sh.x + hl * S(ha), sh.y - hl * C(ha));
+  let e = set('eF', sh.x + B.ua * S(p.aF), sh.y + B.ua * C(p.aF));
+  const hF = set('hF', e.x + B.la * S(p.aF + p.eF), e.y + B.la * C(p.aF + p.eF));
+  e = set('eB', sh.x + B.ua * S(p.aB), sh.y + B.ua * C(p.aB));
+  set('hB', e.x + B.la * S(p.aB + p.eB), e.y + B.la * C(p.aB + p.eB));
+  e = set('kF', B.ul * S(p.lF), B.ul * C(p.lF)); set('fF', e.x + B.ll * S(p.lF - p.kF), e.y + B.ll * C(p.lF - p.kF));
+  e = set('kB', B.ul * S(p.lB), B.ul * C(p.lB)); set('fB', e.x + B.ll * S(p.lB - p.kB), e.y + B.ll * C(p.lB - p.kB));
+  set('tip', hF.x + len * S(p.w), hF.y + len * C(p.w));
+  set('mid', hF.x + len * .35 * S(p.w), hF.y + len * .35 * C(p.w));
+  const c = C(p.rot), s = S(p.rot);
+  if (p.rot) for (const n in j) { const q = j[n], x = q.x; q.x = x * c - q.y * s; q.y = x * s + q.y * c; }
+  // 自动落地：最低的关节永远踩在地面上，所以姿势怎么写脚都不会穿地
+  const m = Math.max(j.fF.y, j.fB.y, j.kF.y, j.kB.y, hip.y + 5, j.head.y + B.head, j.sh.y + 5);
+  for (const n in j) { j[n].x += p.x; j[n].y -= m + p.y; }
+  return j;
+}
+// 双手武器：后手用 IK 去抓柄
+function ik(j, t, bend) {
+  const B = BONE, dx = t.x - j.sh.x, dy = t.y - j.sh.y, d = clamp(Math.hypot(dx, dy), 4, B.ua + B.la - .1);
+  const a = Math.acos(clamp((d * d + B.ua * B.ua - B.la * B.la) / (2 * d * B.ua), -1, 1)), b = Math.atan2(dy, dx) + a * bend;
+  j.eB.x = j.sh.x + Math.cos(b) * B.ua; j.eB.y = j.sh.y + Math.sin(b) * B.ua;
+  const g = Math.atan2(t.y - j.eB.y, t.x - j.eB.x); j.hB.x = j.eB.x + Math.cos(g) * B.la; j.hB.y = j.eB.y + Math.sin(g) * B.la;
+}
+
+function cap(c, a, b, r1, r2) { // 粗细渐变的肢体
+  const t = Math.atan2(b.y - a.y, b.x - a.x), h = Math.PI / 2;
+  c.moveTo(a.x + Math.cos(t + h) * r1, a.y + Math.sin(t + h) * r1);
+  c.arc(a.x, a.y, r1, t + h, t + h * 3); c.arc(b.x, b.y, r2, t - h, t + h); c.closePath();
+}
+function blob(c, x, y, r) { c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); }
+function poly(c, ...p) { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill(); }
+
+// 武器：沿 +x 方向画，原点在握把
+const INK = '#0a080d';
+const WEAPON = {
+  gsword: { len: 56, two: 1, d(c, k) { c.fillStyle = INK; c.fillRect(-13, -1.8, 22, 3.6); blob2(c, -14, 0, 3); poly(c, 8, -8, 12, -8, 12, 8, 8, 8); poly(c, 12, -5.5, 46, -7, 60, 1, 50, 6, 12, 5); c.fillStyle = k; poly(c, 13, 3.2, 49, 4, 60, 1, 50, 6.4, 13, 5.4); c.globalAlpha *= .55; c.fillRect(16, -2, 24, 1.4); c.globalAlpha /= .55; } },
+  bow: { len: 6, d() { } },
+  fist: { len: 8, both: 1, d(c, k) { c.fillStyle = INK; blob2(c, 1, 0, 5.6); c.fillStyle = k; poly(c, 2, -5, 6, -4, 7.4, 0, 6, 4, 2, 5, 4, 0); } },
+  dagger: { len: 27, both: 1, d(c, k) { c.fillStyle = INK; c.fillRect(-5, -1.5, 9, 3); poly(c, 3, -4, 5, -4, 5, 4, 3, 4); poly(c, 5, -2.5, 20, -4, 29, -7, 21, 2.4, 5, 2.5); c.fillStyle = k; poly(c, 5, 1, 20, 0, 29, -7, 21, 2.8, 5, 2.7); } },
+  club: { len: 30, d(c) { c.fillStyle = INK; poly(c, -5, -1.5, 12, -2, 30, -6, 34, 0, 30, 6, 12, 2, -5, 1.5); poly(c, 20, -4, 23, -10, 26, -5); poly(c, 20, 4, 23, 10, 26, 5); } },
+  spear: { len: 58, two: 1, d(c, k) { c.fillStyle = INK; c.fillRect(-30, -1.3, 78, 2.6); poly(c, 44, -5, 62, 0, 44, 5, 48, 0); c.fillStyle = k; poly(c, 47, .6, 62, 0, 45, 4.6); } },
+  ebow: { len: 6, d() { } },
+  sshield: { len: 26, d(c) { c.fillStyle = INK; c.fillRect(-4, -1.4, 10, 2.8); poly(c, 6, -2.6, 26, -2, 30, 0, 26, 2, 6, 2.6); } },
+  claw: { len: 14, both: 1, d(c) { c.fillStyle = INK; poly(c, 0, -3, 12, -6, 5, -1); poly(c, 0, -1, 14, 0, 0, 2); poly(c, 0, 1, 12, 6, 0, 4); } },
+  hammer: { len: 54, two: 1, d(c, k) { c.fillStyle = INK; c.fillRect(-20, -2, 66, 4); poly(c, 38, -17, 60, -14, 60, 14, 38, 17); c.fillStyle = k; c.globalAlpha *= .8; c.fillRect(58, -12, 2.5, 24); c.fillRect(42, -5, 12, 1.4); c.fillRect(44, 4, 10, 1.4); c.globalAlpha /= .8; } },
+  halberd: { len: 66, two: 1, d(c, k) { c.fillStyle = INK; c.fillRect(-34, -1.7, 92, 3.4); c.beginPath(); c.moveTo(42, 0); c.quadraticCurveTo(44, 20, 68, 18); c.quadraticCurveTo(58, 10, 58, 0); c.fill(); poly(c, 54, -3, 76, 0, 54, 3); poly(c, 46, 0, 42, -13, 52, 0); c.strokeStyle = k; c.lineWidth = 1.6; c.beginPath(); c.moveTo(43, 4); c.quadraticCurveTo(46, 20, 68, 18); c.stroke(); } },
+  fblade: { len: 46, both: 1, d(c, k) { c.fillStyle = INK; c.fillRect(-7, -2, 12, 4); poly(c, 4, -7, 16, -4, 24, -8, 34, -4, 50, -9, 38, 5, 24, 3, 14, 7, 4, 7); c.fillStyle = k; poly(c, 6, 4, 14, 5, 24, 1, 38, 3, 50, -9, 39, 6, 24, 4.4, 14, 8); } }
+};
+function blob2(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+
+// 每个角色的“模型”：体格、头部造型、围巾、武器
+function drawHead(c, h, look) {
+  c.fillStyle = look.tint || INK; const x = h.x, y = h.y;
+  switch (look.hd) {
+    case 'helm': poly(c, x - 9, y - 1, x - 8, y - 8, x - 1, y - 11, x + 7, y - 8, x + 11, y + 1, x + 5, y + 1); c.fillStyle = look.col; c.beginPath(); c.moveTo(x - 3, y - 10); c.quadraticCurveTo(x - 12, y - 26, x - 24, y - 15); c.quadraticCurveTo(x - 14, y - 16, x - 8, y - 6); c.fill(); break;
+    case 'hair': c.beginPath(); c.moveTo(x + 7, y - 6); c.quadraticCurveTo(x - 3, y - 15, x - 9, y - 5); c.quadraticCurveTo(x - 20, y - 2, x - 25, y + 13); c.quadraticCurveTo(x - 14, y + 5, x - 6, y + 6); c.fill(); c.fillStyle = look.col; poly(c, x - 11, y - 5, x - 7, y - 9, x - 6, y - 2); poly(c, x - 3, y - 8, x - 6, y - 19, x + 1, y - 9); break;
+    case 'spike': poly(c, x - 9, y + 2, x - 16, y - 4, x - 9, y - 5, x - 13, y - 14, x - 4, y - 9, x - 3, y - 18, x + 3, y - 9, x + 9, y - 13, x + 8, y - 3); c.fillStyle = look.col; c.fillRect(x - 9, y - 4, 17.5, 2.6); break;
+    case 'hood': c.beginPath(); c.moveTo(x + 9, y - 3); c.quadraticCurveTo(x + 2, y - 15, x - 8, y - 9); c.lineTo(x - 17, y - 11); c.quadraticCurveTo(x - 11, y + 2, x - 8, y + 10); c.lineTo(x + 3, y + 9); c.fill(); c.fillStyle = look.col; c.fillRect(x - 6, y + 2.6, 14, 1.8); break;
+    case 'ears': poly(c, x - 7, y - 4, x - 12, y - 17, x - 1, y - 8); poly(c, x + 1, y - 7, x + 5, y - 17, x + 8, y - 4); break;
+    case 'hat': poly(c, x - 17, y - 2, x - 1, y - 16, x + 17, y - 2); break;
+    case 'bucket': poly(c, x - 9, y + 3, x - 9, y - 9, x, y - 13, x + 9, y - 9, x + 10, y + 3); break;
+    case 'fuse': c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 8); c.quadraticCurveTo(x + 2, y - 17, x + 9, y - 16); c.stroke(); break;
+    case 'troll': poly(c, x - 8, y - 4, x - 15, y - 9, x - 7, y - 9); poly(c, x + 3, y + 5, x + 13, y + 3, x + 12, y - 3, x + 9, y + 1); poly(c, x - 8, y - 5, x - 2, y - 12, x + 4, y - 8, x + 9, y - 8, x + 8, y - 2); break;
+    case 'general': poly(c, x - 11, y + 4, x - 9, y - 8, x, y - 12, x + 9, y - 7, x + 12, y); c.fillStyle = look.col; poly(c, x - 2, y - 10, x - 11, y - 26, x + 1, y - 15, x + 15, y - 25, x + 6, y - 9); break;
+    case 'demon': poly(c, x - 8, y - 3, x - 21, y - 14, x - 18, y - 27, x - 11, y - 14, x - 2, y - 8); poly(c, x + 2, y - 8, x + 12, y - 13, x + 20, y - 25, x + 19, y - 11, x + 8, y - 2); c.fillStyle = look.col; poly(c, x - 18, y - 27, x - 17, y - 19, x - 15, y - 20); poly(c, x + 20, y - 25, x + 16, y - 18, x + 19, y - 17); break;
+  }
+}
+
+function drawBody(c, j, p, look, o = {}) {
+  const t = look.th || 1, wp = WEAPON[look.wp], ink = o.solid || o.ink || INK, k = look.col;
+  if (wp.two && !o.noIK) ik(j, { x: j.hF.x - 10 * Math.sin(p.w + p.rot * -1), y: j.hF.y - 10 * Math.cos(p.w - p.rot) }, -1);
+  const part = fn => { c.beginPath(); fn(); if (!o.solid) { c.strokeStyle = look.rim; c.lineWidth = 2.2; c.stroke(); } c.fillStyle = ink; c.fill(); };
+  const weap = (h, a) => { c.save(); c.translate(h.x, h.y); c.rotate(a); wp.d(c, o.solid || k); c.restore(); };
+  const wa = Math.PI / 2 - p.w + p.rot;
+  // 后手、后腿
+  if (wp.both) weap(j.hB, Math.PI / 2 - (p.aB + p.eB) + p.rot + (look.wp === 'dagger' ? -.5 : 0));
+  part(() => { cap(c, j.sh, j.eB, 3.8 * t, 3 * t); cap(c, j.eB, j.hB, 3 * t, 2.7 * t); });
+  const foot = (f, kn) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2; cap(c, f, { x: f.x + Math.cos(a * .5) * 6 * t, y: f.y + Math.sin(a * .5) * 6 }, 2.8 * t, 1.8 * t); };
+  part(() => {
+    cap(c, j.hip, j.kB, 4.6 * t, 3.5 * t); cap(c, j.kB, j.fB, 3.5 * t, 2.5 * t); foot(j.fB, j.kB);
+    cap(c, j.sh, j.hip, 6.6 * t, 4.8 * t); cap(c, j.sh, j.head, 3, 3);
+    blob(c, j.head.x, j.head.y, BONE.head * (look.hs || 1));
+    cap(c, j.hip, j.kF, 4.8 * t, 3.6 * t); cap(c, j.kF, j.fF, 3.6 * t, 2.6 * t); foot(j.fF, j.kF);
+  });
+  if (!o.solid) {
+    const hx = j.head, a = p.rot + p.to * .3 + p.hd * .6;
+    c.save(); c.translate(hx.x, hx.y); c.rotate(a); drawHead(c, { x: 0, y: 0 }, look);
+    c.fillStyle = look.eye; c.beginPath(); c.moveTo(2, -1.6); c.lineTo(8, -2.6); c.lineTo(7.4, .6); c.lineTo(3, .8); c.fill(); c.restore();
+    if (look.belt) { c.strokeStyle = k; c.lineWidth = 2.4; c.beginPath(); const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), mx = lerp(j.hip.x, j.sh.x, .16), my = lerp(j.hip.y, j.sh.y, .16); c.moveTo(mx - nx * 5 * t, my - ny * 5 * t); c.lineTo(mx + nx * 5 * t, my + ny * 5 * t); c.stroke(); }
+    if (look.pad) { c.fillStyle = INK; c.save(); c.translate(j.sh.x, j.sh.y); c.rotate(p.rot + p.to); poly(c, -10 * t, 1, -8 * t, -8 * t, 3, -9 * t, 10 * t, -2, 9 * t, 4); c.fillStyle = k; c.globalAlpha *= .9; c.fillRect(-8 * t, -1, 16 * t, 1.5); c.restore(); }
+  }
+  // 前手与武器
+  if (look.wp === 'bow' || look.wp === 'ebow') {
+    c.save(); c.translate(j.hF.x, j.hF.y); const a = wa; c.rotate(a); const R = 25, pull = p.s * 15;
+    c.strokeStyle = ink; c.lineWidth = 3.6; c.beginPath(); c.moveTo(-8 - pull * .2, -R); c.quadraticCurveTo(12, -10, 3, 0); c.quadraticCurveTo(12, 10, -8 - pull * .2, R); c.stroke();
+    if (!o.solid) { c.strokeStyle = k; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-8 - pull * .2, -R); c.quadraticCurveTo(14, -10, 5, 0); c.quadraticCurveTo(14, 10, -8 - pull * .2, R); c.stroke(); c.lineWidth = .8; c.beginPath(); c.moveTo(-8 - pull * .2, -R); c.lineTo(-9 - pull, 0); c.lineTo(-8 - pull * .2, R); c.stroke(); if (p.s > .3) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-9 - pull, 0); c.lineTo(12, 0); c.stroke(); } }
+    c.restore();
+  } else weap(j.hF, wa);
+  part(() => { cap(c, j.sh, j.eF, 4 * t, 3.2 * t); cap(c, j.eF, j.hF, 3.2 * t, 2.9 * t); });
+  if (look.wp === 'sshield' && !o.solid) { c.save(); c.translate(j.hB.x + 6, j.hB.y); c.rotate(p.rot); c.fillStyle = INK; c.strokeStyle = look.rim; c.lineWidth = 2; c.beginPath(); c.moveTo(-3, -24); c.quadraticCurveTo(9, -20, 9, 0); c.quadraticCurveTo(9, 18, -3, 25); c.closePath(); c.stroke(); c.fill(); c.fillStyle = k; c.fillRect(1, -9, 3, 18); c.restore(); }
+  if (o.bones) { c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); for (const [a, b] of [['hip', 'sh'], ['sh', 'head'], ['sh', 'eF'], ['eF', 'hF'], ['sh', 'eB'], ['eB', 'hB'], ['hip', 'kF'], ['kF', 'fF'], ['hip', 'kB'], ['kB', 'fB'], ['hF', 'tip']]) { c.moveTo(j[a].x, j[a].y); c.lineTo(j[b].x, j[b].y); } c.stroke(); c.fillStyle = look.col; for (const n in j) if (n !== 'mid') blob2(c, j[n].x, j[n].y, 2.1); }
+}
+
+// 围巾：Verlet 链条，跑动和翻滚时会自然甩开
+function stepScarf(f, ax, ay, dt) {
+  const n = 8, s = 5.4 * f.s; let q = f.scarf;
+  if (!q || Math.abs(q[0].x - ax) > 220) q = f.scarf = Array.from({ length: n }, (_, i) => ({ x: ax - f.dir * i * s, y: ay, px: ax - f.dir * i * s, py: ay }));
+  const wind = -f.dir * 130 + Math.sin(W.t * 5 + f.id) * 90;
+  for (let i = 1; i < n; i++) { const p = q[i], vx = (p.x - p.px) * .9, vy = (p.y - p.py) * .9; p.px = p.x; p.py = p.y; p.x += vx + wind * dt * dt * 9; p.y += vy + (230 + Math.sin(W.t * 7 + i) * 240) * dt * dt * 3; }
+  q[0].x = ax; q[0].y = ay;
+  for (let r = 0; r < 3; r++) for (let i = 1; i < n; i++) { const a = q[i - 1], b = q[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, e = (d - s) / d; if (i === 1) { b.x -= dx * e; b.y -= dy * e; } else { a.x += dx * e * .5; a.y += dy * e * .5; b.x -= dx * e * .5; b.y -= dy * e * .5; } }
+  for (const p of q) if (p.y > -1) p.y = -1;
+}
+function drawScarf(c, f) {
+  const q = f.scarf; if (!q) return; const n = q.length, w = i => (3.4 + Math.sin(i / n * 3) * 2.4) * (1 - i / n * .35) * f.s;
+  c.fillStyle = f.look.col; c.beginPath();
+  for (let i = 0; i < n; i++) c.lineTo(q[i].x, q[i].y - w(i)); for (let i = n - 1; i >= 0; i--) c.lineTo(q[i].x, q[i].y + w(i) * .6); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); for (let i = 0; i < n; i++) c.lineTo(q[i].x, q[i].y); for (let i = n - 1; i >= 0; i--) c.lineTo(q[i].x, q[i].y + w(i) * .6); c.fill();
+}
