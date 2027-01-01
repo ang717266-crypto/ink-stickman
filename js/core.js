@@ -90,10 +90,11 @@ const Snd = {
 // ---------- 大厅音乐 ----------
 // 歌单：加新歌就把 mp3 放进 audio/ 再加一行；没有 src 的是游戏原来的实时合成配乐
 const SONGS = [{ n: '末日星域', src: 'audio/lobby.mp3' }, { n: '墨影鼓韵' }];
+const BGM_MODE = { all: '列表循环', rand: '随机播放', one: '单曲循环' };
 const Bgm = {
-  i: 0, one: false, el: null, cur: -1, want: false, v: 0, wait: 0, t: 0, ok: false, arm: false, bad: {},
+  i: 0, mode: 'all', bag: [], el: null, cur: -1, want: false, v: 0, wait: 0, t: 0, ok: false, arm: false, bad: {},
   load() {
-    try { const q = JSON.parse(localStorage.getItem('ink-stickman-bgm') || '{}'); if (SONGS[q.i]) this.i = q.i; this.one = !!q.one; } catch (e) { }
+    try { const q = JSON.parse(localStorage.getItem('ink-stickman-bgm') || '{}'); if (SONGS[q.i]) this.i = q.i; this.mode = BGM_MODE[q.mode] ? q.mode : q.one ? 'one' : 'all'; } catch (e) { }
     const a = this.el = new Audio(); a.preload = 'auto';
     a.addEventListener('ended', () => this.next(true));
     a.addEventListener('error', () => { if (this.cur < 0 || !a.getAttribute('src')) return; this.bad[this.cur] = true; const k = this.cur; this.cur = -1; if (k === this.i) this.i = SONGS.findIndex((s, n) => !this.bad[n]); UI.bgmBar(); });
@@ -109,9 +110,14 @@ const Bgm = {
   },
   pick(k) { if (this.bad[k] || !SONGS[k]) return; this.i = k; this.cue(); this.keep(); this.tap(); UI.bgmBar(); },
   // 自己放完时按循环方式走；玩家点“下一首”时，单曲循环也照样换歌
-  next(auto) { const L = this.list(); this.pick(auto && this.one ? this.i : L[(L.indexOf(this.i) + 1) % L.length]); },
-  mode(one) { this.one = one; this.keep(); UI.bgmBar(); },
-  keep() { try { localStorage.setItem('ink-stickman-bgm', JSON.stringify({ i: this.i, one: this.one })); } catch (e) { } },
+  next(auto) { const L = this.list(); this.pick(auto && this.mode === 'one' ? this.i : this.mode === 'rand' ? this.draw(L) : L[(L.indexOf(this.i) + 1) % L.length]); },
+  // 随机：像洗牌一样，一轮里每首只放一次，也不会连着放同一首
+  draw(L) {
+    this.bag = this.bag.filter(k => k !== this.i && L.includes(k)); if (!this.bag.length) { this.bag = L.filter(k => k !== this.i); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } }
+    return this.bag.length ? this.bag.pop() : this.i;
+  },
+  setMode(m) { this.mode = m; this.bag = []; this.keep(); UI.bgmBar(); },
+  keep() { try { localStorage.setItem('ink-stickman-bgm', JSON.stringify({ i: this.i, mode: this.mode })); } catch (e) { } },
   // 浏览器只让点击触发出声：第一次点击时先静音放一下，之后自动换歌才不会被拦
   tap() {
     this.wait = 0; const a = this.el; if (!a || this.cur < 0 || this.arm || !a.paused) return; const go = this.want && !this.synth(); if (this.ok && !go) return;

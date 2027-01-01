@@ -44,18 +44,18 @@ const UI = {
     this.sndIcon(); this.bgmBar(); this.place();
   },
   bgmBar() {
-    $('bgmN').textContent = SONGS[Bgm.i].n; $('bgmM').textContent = Bgm.one ? '单曲循环' : '列表循环';
+    $('bgmN').textContent = SONGS[Bgm.i].n; $('bgmM').textContent = BGM_MODE[Bgm.mode];
     if ($('bgmBox') && !$('modal').hidden) this.bgmBox();
   },
   bgmBox() {
     $('modal').hidden = false; const L = Bgm.list();
     $('box').innerHTML = `<h2 id="bgmBox">大厅音乐</h2><div class="tr"><span>曲目</span><div>${SONGS.map((s, i) => `<button data-m="${i}" class="${i === Bgm.i ? 'on' : ''}" aria-pressed="${i === Bgm.i}" ${Bgm.bad[i] ? 'disabled' : ''}>${s.n}</button>`).join('')}</div></div>
-<div class="tr"><span>循环</span><div><button data-m="all" class="${Bgm.one ? '' : 'on'}" aria-pressed="${!Bgm.one}">列表循环</button><button data-m="one" class="${Bgm.one ? 'on' : ''}" aria-pressed="${Bgm.one}">单曲循环</button></div></div>
+<div class="tr"><span>播放</span><div>${Object.keys(BGM_MODE).map(m => `<button data-m="${m}" class="${m === Bgm.mode ? 'on' : ''}" aria-pressed="${m === Bgm.mode}">${BGM_MODE[m]}</button>`).join('')}</div></div>
 <div class="row"><button class="btn" data-m="x">关闭</button><button class="btn hot" data-m="next" ${L.length < 2 ? 'disabled' : ''}>下一首</button></div>`;
   },
   // 选歌或切歌时如果声音关着，顺便打开
   bgmAct(v) {
-    if (v === 'x') { $('modal').hidden = true; return; } if (v === 'all' || v === 'one') return Bgm.mode(v === 'one');
+    if (v === 'x') { $('modal').hidden = true; return; } if (BGM_MODE[v]) return Bgm.setMode(v);
     if (!Snd.on) { Snd.toggle(); this.sndIcon(); } v === 'next' ? Bgm.next() : Bgm.pick(+v);
   },
   sndIcon() { const b = $('bSnd'); b.classList.toggle('mute', !Snd.on); b.title = Snd.on ? '音效开' : '音效关'; b.setAttribute('aria-pressed', Snd.on); },
