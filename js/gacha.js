@@ -1,12 +1,12 @@
 // 钻石与皮肤抽奖。正式数据单独存一份（WKEY），不进存档码，也不受训练场影响
 // 以后接联机时，钻石、抽奖结果和皮肤拥有状态必须由服务器计算和校验，本地这份只能当显示用
-const WKEY = 'ink-stickman-wallet-v1', PITY = 50, COST = 100, SWAP = 300, DIA = i => i % 4 === 3 ? 25 : 10; // 章节最后一关 25 钻，其余 10 钻
+const WKEY = 'ink-stickman-wallet-v1', PITY = 50, COST = 100, SWAP = 300, DIA = (i, again) => i % 4 === 3 ? again ? 13 : 25 : again ? 5 : 10; // 首通：章节最后一关 25 钻，其余 10 钻。重复通关固定给一半，12.5 进位成 13
 const ODDS = [{ n: '完整皮肤', p: 2, skin: 1 }, { n: '外观碎片 ×20', p: 6, f: 20 }, { n: '外观碎片 ×10', p: 22, f: 10 }, { n: '外观碎片 ×5', p: 70, f: 5 }];
 const Wal = {
   d: null,
-  fresh: () => ({ dia: 0, frag: 0, pity: 0, n: 0, own: [], log: [] }),
+  fresh: () => ({ dia: 0, frag: 0, pity: 0, n: 0, own: [], log: [], first: [] }),
   all: () => Object.keys(SKIN).flatMap(h => Object.keys(SKIN[h]).map(k => h + '.' + k)),
-  clean(q) { const d = this.fresh(), n = (v, b) => Number.isFinite(v) ? clamp(Math.floor(v), 0, b) : 0; if (!q || typeof q !== 'object') return d; d.dia = n(q.dia, 9999999); d.frag = n(q.frag, 9999999); d.pity = n(q.pity, PITY - 1); d.n = n(q.n, 9999999); if (Array.isArray(q.own)) d.own = this.all().filter(k => q.own.includes(k)); if (Array.isArray(q.log)) d.log = q.log.filter(e => e && Number.isFinite(e.t) && Number.isFinite(e.c) && (Number.isFinite(e.f) || this.all().includes(e.s))).slice(0, 200); return d; },
+  clean(q) { const d = this.fresh(), n = (v, b) => Number.isFinite(v) ? clamp(Math.floor(v), 0, b) : 0; if (!q || typeof q !== 'object') return d; d.dia = n(q.dia, 9999999); d.frag = n(q.frag, 9999999); d.pity = n(q.pity, PITY - 1); d.n = n(q.n, 9999999); if (Array.isArray(q.own)) d.own = this.all().filter(k => q.own.includes(k)); if (Array.isArray(q.first)) d.first = [...new Set(q.first)].filter(i => Number.isInteger(i) && i >= 0 && i < STAGE.length); if (Array.isArray(q.log)) d.log = q.log.filter(e => e && Number.isFinite(e.t) && Number.isFinite(e.c) && (Number.isFinite(e.f) || this.all().includes(e.s))).slice(0, 200); return d; },
   // 每次都先读最新的一份，开着两个页面也不会重复花同一笔钻石
   read() { try { const s = localStorage.getItem(WKEY); if (s) return this.clean(JSON.parse(s)); } catch (e) { } return this.clean(JSON.parse(JSON.stringify(this.d || this.fresh()))); },
   load() { this.d = this.read(); },
@@ -15,7 +15,10 @@ const Wal = {
   has(h, k) { return !k || this.d.own.includes(h + '.' + k); },
   left(w = this.d) { return this.all().filter(k => !w.own.includes(k)); },
   // 通关奖励：存不进去时先记在内存里，这次打开期间还在
-  earn(v) { if (!this.tx(w => (w.dia += v, 1))) this.d.dia += v; }
+  // first 记下每一关的首通奖励领过没有，和关卡进度分开存，清掉进度或导入存档码也不能再领一次首通
+  again(i) { return Save.d.stars[i] > 0 || this.d.first.includes(i); },
+  mark(w) { for (const i in Save.d.stars) if (Save.d.stars[i] > 0 && !w.first.includes(+i)) w.first.push(+i); return 1; },
+  win(i, done) { const f = w => { const again = !!done || w.first.includes(i); this.mark(w); if (!w.first.includes(i)) w.first.push(i); return { again, v: (w.dia += DIA(i, again), DIA(i, again)) }; }; return this.tx(f) || f(this.d); }
 };
 const rand = () => { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; } catch (e) { return Math.random(); } };
 const Gacha = {

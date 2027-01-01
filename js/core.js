@@ -72,7 +72,7 @@ const Snd = {
     if (!this.ac || !this.on || this.ac.state !== 'running') return;
     const t = this.ac.currentTime; if (this.next < t - .5) this.next = t + .05;
     while (this.next < t + .15) {
-      const b = this.beat++ % 32, at = this.next - t, root = [110, 98, 82.4][this.mood];
+      const b = this.beat++ % 32, at = this.next - t, root = [110, 98, 82.4][this.mood % 3];
       const sc = [1, 1.2, 1.335, 1.5, 1.78, 2, 2.4, 2.67];
       if (this.fight) {
         if ([0, 3, 6, 8, 11, 14].includes(b % 16)) this.o(.22, 120, 42, .5, 'sine', at);
@@ -150,11 +150,11 @@ const Save = {
   unpack(t) {
     const m = String(t).replace(/\s+/g, '').match(/INK1\.([\w-]+)\.(\w+)/); if (!m || this.sum(m[1]) !== m[2]) return null; let q; try { q = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return null; } if (!q || typeof q !== 'object') return null;
     const d = this.fresh(), n = (v, a, b) => Number.isFinite(v) ? clamp(Math.round(v), a, b) : a, H = HORDER;
-    for (let i = 0; i < 12; i++) { const v = n((q.stars || {})[i], 0, 3); if (v) d.stars[i] = v; } d.coins = n(q.coins, 0, 9999999); d.lv = n(q.lv, 1, 40); d.xp = n(q.xp, 0, 9999999); d.endless = n(q.endless, 0, 9999); d.tut = q.tut === 2 ? 2 : !!q.tut; d.auto = !!q.auto;
+    for (let i = 0; i < STAGE.length; i++) { const v = n((q.stars || {})[i], 0, 3); if (v) d.stars[i] = v; } d.coins = n(q.coins, 0, 9999999); d.lv = n(q.lv, 1, LVMAX); d.xp = n(q.xp, 0, 9999999); d.endless = n(q.endless, 0, 9999); d.tut = q.tut === 2 ? 2 : !!q.tut; d.auto = !!q.auto;
     for (const h of H) if (Array.isArray((q.sk || {})[h])) d.sk[h] = [0, 1, 2, 3].map(i => n(q.sk[h][i], 1, 10));
     if (Array.isArray(q.team)) { const t = [...new Set(q.team.filter(h => H.includes(h)))].slice(0, 3); if (t.length) d.team = t; }
     for (const o of ['p', 'l']) for (const k of PADS) { const v = ((q.keys || {})[o] || {})[k]; if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) (d.keys[o] = d.keys[o] || {})[k] = [clamp(v[0], 0, 1), clamp(v[1], 0, 1), clamp(v[2], ...KSIZE)]; }
-    for (const s of ['wp', 'ar', 'ch']) { const g = (q.gear || {})[s]; if (g) d.gear[s] = { s, r: n(g.r, 0, 4), e: n(g.e, 0, 10), b: n(g.b, 1, 999) }; }
+    for (const s of ['wp', 'ar', 'ch']) { const g = (q.gear || {})[s]; if (g) d.gear[s] = { s, r: n(g.r, 0, 4), e: n(g.e, 0, EMAX), b: n(g.b, 1, 999) }; }
     return d;
   },
   sk(h, i) { return (this.d.sk[h] || [1, 1, 1, 1])[i]; }

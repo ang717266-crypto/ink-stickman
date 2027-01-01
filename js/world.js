@@ -9,8 +9,8 @@ function nearest(f, max = 1e9) { let b = null, d = max; for (const t of foes(f))
 let uid = 1;
 function gearPct(s) { const g = Save.d.gear[s]; return g ? (g.b * (1 + g.e * .12)) / 100 : 0; }
 function heroStat(id) {
-  const H = HERO[id], k = Math.pow(1.09, Save.d.lv - 1);
-  return { hp: Math.round(H.hp * k * (1 + gearPct('ar'))), atk: H.atk * k * (1 + gearPct('wp')), crit: .1 + gearPct('ch') * .5 };
+  const H = HERO[id], k = lvK(Save.d.lv), cr = .1 + gearPct('ch') * .5; // 暴击率满 100% 以后，多出来的一半加到暴击伤害上
+  return { hp: Math.round(H.hp * k * (1 + gearPct('ar'))), atk: H.atk * k * (1 + gearPct('wp')), crit: Math.min(1, cr), cdm: 1.8 + Math.max(0, cr - 1) * .5 };
 }
 function base(x, team, D) {
   const f = { id: uid++, x, y: 0, vx: 0, vy: 0, dir: team ? -1 : 1, team, D, look: D.look, s: D.s, act: null, hurtT: 0, stunT: 0, downT: 0, inv: 0, slowT: 0, flash: 0, air: 0, ph: 0, at: rnd(2), cur: pose({}), tgt: pose({}), j: {}, clip: '', combo: 0, comboT: 0, trail: [], dead: 0, jumps: 0, ctl: { mx: 0 }, lane: rnd(-3, 5), poise: 0, spawn: 0 };
@@ -18,7 +18,7 @@ function base(x, team, D) {
 }
 function makeHero(id, x) {
   const D = HERO[id], s = heroStat(id), f = base(x, 0, D);
-  Object.assign(f, { h: id, hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, msp: D.sp, cdm: 1.8, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
+  Object.assign(f, { h: id, hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, msp: D.sp, cdm: s.cdm, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
   // 外观每次都按当前选的皮肤现取，不存在角色身上，动作、重置和刷新都碰不到它。fix 只给皮肤预览图用
   let fix = null; return Object.defineProperty(f, 'look', { enumerable: true, get: () => fix || lookOf(id), set: v => { fix = v; } });
 }
@@ -38,10 +38,10 @@ function newWorld(mode, theme) {
   return W;
 }
 function startStage(i, team) {
-  const endless = i < 0; newWorld(endless ? 'endless' : 'stage', endless ? 1 : Math.floor(i / 4));
+  const endless = i < 0; newWorld(endless ? 'endless' : 'stage', endless ? 1 : CHAP[i >> 2].t);
   W.stage = i; W.heroes = team.map((h, k) => makeHero(h, 150 - k * 46));
   if (endless) { W.wave = 0; W.segs = [{ q: [], a: 0 }]; W.pow = { hp: .9, atk: .9 }; }
-  else { W.segs = STAGE[i].w.map((q, k) => ({ q: q.slice(), a: 260 + k * 900 })); W.pow = { hp: (i ? 1.75 : 1.3) * Math.pow(1.2, i), atk: 1.25 * Math.pow(1.145, i) }; W.total = STAGE[i].w.length; }
+  else { W.segs = STAGE[i].w.map((q, k) => ({ q: q.slice(), a: 260 + k * 900 })); W.pow = stagePow(i); W.total = STAGE[i].w.length; }
   if (i === 0 && Save.d.tut !== 2) { W.tut = { s: 0, t: 0 }; W.total = W.segs.length; }
   W.cam.x = 200; W.x0 = 0; W.x1 = endless ? 940 : 760; W.auto = !!Save.d.auto;
   banner(endless ? '无尽试炼' : STAGE[i].n, '#fff');
@@ -145,9 +145,9 @@ function hitFx(src, t, o, dir, big, px, mid) {
 const s0 = v => v || 0;
 // 伤害数字：小字号，飘在头顶外侧；短时间内的连续命中合并成一个数字，不挡住角色
 function hitText(t, d, crit, heavy) {
-  const q = t.dn; if (q && q.t < .32 && W.parts.includes(q)) { q.sum += d; if (crit && t.team && !q.crit) { q.crit = 1; q.col = '#ffd34a'; q.r = 12; q.life = .7; } q.s = '' + q.sum; q.t = Math.min(q.t, .09); return; }
+  const q = t.dn; if (q && q.t < .32 && W.parts.includes(q)) { q.sum += d; if (crit && t.team && !q.crit) { q.crit = 1; q.col = '#ffd34a'; q.r = 12; q.life = .7; } q.s = short(q.sum); q.t = Math.min(q.t, .09); return; }
   const side = -t.dir;
-  text(t.x + side * rnd(8, 20) * t.s, t.y + 104 * t.s + rnd(0, 8), d, t.team ? (crit ? '#ffd34a' : '#fff') : '#ff6b5e', crit ? 12 : heavy ? 10.5 : 8.5, crit); const p = W.parts[W.parts.length - 1]; if (p && p.k === 'text') { p.sum = d; p.vy = 46; p.life = crit ? .7 : .5; t.dn = p; }
+  text(t.x + side * rnd(8, 20) * t.s, t.y + 104 * t.s + rnd(0, 8), short(d), t.team ? (crit ? '#ffd34a' : '#fff') : '#ff6b5e', crit ? 12 : heavy ? 10.5 : 8.5, crit); const p = W.parts[W.parts.length - 1]; if (p && p.k === 'text') { p.sum = d; p.vy = 46; p.life = crit ? .7 : .5; t.dn = p; }
 }
 const text = (x, y, s, col, r, crit) => P({ k: 'text', x, y, vy: 80, s: '' + s, col, r, life: crit ? .85 : .65, crit });
 function kill(t, dir, o) {
@@ -401,14 +401,14 @@ function startTrain() { newWorld('train', 0); if (!TRY) tryOn(); W.tr = { sum: 0
 // 以后接联机时，正式战斗只能用服务器算出的属性，不能收这里的数值
 const ATTR = { hp: { n: '生命上限', lo: 1, hi: 999999, st: 100 }, atk: { n: '攻击力', lo: 1, hi: 99999, st: 5 }, def: { n: '减伤', lo: 0, hi: 90, st: 5, pc: 1 }, sp: { n: '移动速度', lo: 50, hi: 800, st: 10 }, crit: { n: '暴击率', lo: 0, hi: 100, st: 5, pc: 1 }, cdm: { n: '暴击伤害', lo: 100, hi: 1000, st: 10, pc: 1 } };
 const r1 = v => Math.round(v * 10) / 10;
-function attrBase(h) { const s = heroStat(h), D = HERO[h]; return { hp: s.hp, atk: r1(s.atk), def: r1(D.def * 100), sp: D.sp, crit: r1(s.crit * 100), cdm: 180 }; }
+function attrBase(h) { const s = heroStat(h), D = HERO[h]; return { hp: s.hp, atk: r1(s.atk), def: r1(D.def * 100), sp: D.sp, crit: r1(s.crit * 100), cdm: r1(s.cdm * 100) }; }
 // 返回 { v } 或 { err }。只认普通的十进制写法，别的一律退回
 function attrParse(k, txt) {
   const A = ATTR[k], s = String(txt).normalize('NFKC').trim().replace(/%$/, '').trim(), u = A.pc ? '%' : ''; if (!s) return { err: '请填数字' }; if (/^-/.test(s)) return { err: '不能是负数' }; if (!/^\d{1,9}(\.\d{1,4})?$/.test(s)) return { err: '请填普通数字' };
   const v = k === 'hp' ? Math.round(+s) : r1(+s); return v < A.lo || v > A.hi ? { err: `范围 ${A.lo}${u} 到 ${A.hi}${u}` } : { v };
 }
 function attrPut(f) { // 先回到正式属性，再盖上临时数值
-  const s = heroStat(f.h), m = W.tr.mod, D = f.D; f.mhp = m.hp ?? s.hp; f.atk = m.atk ?? s.atk; f.def = m.def === undefined ? D.def : m.def / 100; f.msp = m.sp ?? D.sp; f.crit = m.crit === undefined ? s.crit : m.crit / 100; f.cdm = m.cdm === undefined ? 1.8 : m.cdm / 100; f.hp = f.mhp;
+  const s = heroStat(f.h), m = W.tr.mod, D = f.D; f.mhp = m.hp ?? s.hp; f.atk = m.atk ?? s.atk; f.def = m.def === undefined ? D.def : m.def / 100; f.msp = m.sp ?? D.sp; f.crit = m.crit === undefined ? s.crit : m.crit / 100; f.cdm = m.cdm === undefined ? s.cdm : m.cdm / 100; f.hp = f.mhp;
 }
 // 换人或重置：统计归零，飞行物、残影、延时伤害和慢动作全部清掉，木桩回到原位
 function trainReset() { Object.assign(W.tr, { sum: 0, t0: W.t, t1: -9, max: 0, hits: 0 }); W.parts = []; W.sched = []; W.zones = []; W.shots = []; W.dark = W.slowT = W.stop = W.flash = W.shake = W.punch = W.hurt = 0; trainFoes(); for (const e of W.foes) e.spawn = 0; }
@@ -469,8 +469,8 @@ function stepWorld(dt) {
   if (W.mode === 'stage' || W.mode === 'endless' || W.mode === 'train') { const c = W.cam, l = W.heroes[W.lead]; let gx = l.x + l.dir * 34; if (W.boss) gx = lerp(gx, W.boss.x, .28); const a = W.x0 + c.vw / 2, b = W.x1 - c.vw / 2 + (VW > VH && !Input.kb ? 85 : 0); c.z += ((W.boss ? (VW > VH ? .86 : .94) : 1) - c.z) * dt * 3; gx = a > b ? (W.x0 + W.x1) / 2 : clamp(gx, a, b); c.x += (gx - c.x) * (1 - Math.exp(-dt * 5)); }
 }
 function zoneHit(z) {
-  const c = { fire: '#ff7a1f', meteor: '#ff5a1f', rock: '#ffb347', clone: '#b07bff' }[z.kind]; Snd.play('boom'); shake(z.kind === 'meteor' ? 10 : 6); if (z.kind === 'clone') { P({ k: 'fx', fn: 'cloud', x: z.x, y: 0, dir: 1, r: 80, col: '#9683c4', seed: 3, life: .55 }); P({ k: 'fx', fn: 'xcut', x: z.x, y: 44, dir: 1, r: 85, n: 3, col: '#9683c4', seed: 5, life: .4 }); petals(z.x, 30, '#9683c4', 10); } quake(z.x, c, z.w);
-  if (z.kind === 'fire' || z.kind === 'meteor') P({ k: 'col', x: z.x, y: 0, r: z.w, col: c, life: .5 });
+  const c = { fire: '#ff7a1f', meteor: '#ff5a1f', rock: '#ffb347', clone: '#b07bff' }[z.kind], zc = z.col || c; Snd.play('boom'); shake(z.kind === 'meteor' ? 10 : 6); if (z.kind === 'clone') { P({ k: 'fx', fn: 'cloud', x: z.x, y: 0, dir: 1, r: 80, col: '#9683c4', seed: 3, life: .55 }); P({ k: 'fx', fn: 'xcut', x: z.x, y: 44, dir: 1, r: 85, n: 3, col: '#9683c4', seed: 5, life: .4 }); petals(z.x, 30, '#9683c4', 10); } quake(z.x, zc, z.w);
+  if (z.kind === 'fire' || z.kind === 'meteor') P({ k: 'col', x: z.x, y: 0, r: z.w, col: zc, life: .5 });
   if (z.kind === 'rock' || z.kind === 'meteor') ink(z.x, 20, 12, 260); if (z.kind === 'clone') smoke(z.x, 60);
   for (const t of foes(z)) if (Math.abs(t.x - z.x) < z.w + 8 * t.s && t.y < 150) damage({ ...z.src, act: null }, t, z.o, Math.sign(t.x - z.x) || 1);
 }
