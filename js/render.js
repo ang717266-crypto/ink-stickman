@@ -149,6 +149,7 @@ function drawTrail(c, f, t) {
     c.globalAlpha = a; c.fillStyle = col; c.beginPath(); for (const q of L) c.lineTo(q[0], -q[1]); for (const q of R.reverse()) c.lineTo(q[0], -q[1]); c.fill(); };
   // 无尘的剑光：一道干净的白青细弧，不铺宽墨
   if (f.look.clean) { const p = { tm: f.look.fxs }; line(.16, .92, sk ? 9 : 6.5, sk ? .6 : .32, sk ? tc(p, '#1d5551') : tc(p, '#3d5c66')); line(.1, .86, sk ? 6.5 : 4.6, .85, sk ? tc(p, '#4fb9ad') : tc(p, '#a4dcdc')); line(.05, .8, sk ? 3 : 2.1, 1, '#ffffff'); c.restore(); return; }
+  if (f.look.mail) { line(.24, .96, sk ? 18 : 12, sk ? .5 : .34, INK); line(.14, .92, sk ? 12 : 8, .85, GEN.br); line(.1, .88, sk ? 7.5 : 5, .95, GEN.gd); line(.04, .8, sk ? 2.4 : 1.7, 1, '#fff2c8'); c.restore(); return; } // 镇岳将军：暗金剑光
   if (!f.team) { line(.2, .95, sk ? 15 : 8, sk ? .5 : .26, INK); line(.13, .9, sk ? 10 : 5, sk ? .75 : .5, f.look.col); } // 先铺一层宽墨，再压一层英雄色
   line(.1, .9, 3.4, .16, INK); for (const [o, fr, w, a] of STRAND) line(o, fr, w, a, f.look.col); line(.02, .7, .8, .9, '#fff6df'); c.restore();
 }
@@ -189,7 +190,7 @@ function drawPart(c, p) {
     case 'pop': c.globalAlpha = q; c.fillStyle = p.col; star4(c, p.x, y, p.r * (.6 + u * .7), p.x); break;
     case 'shock': c.globalAlpha = q; c.strokeStyle = p.col; c.lineWidth = 6 * q + 1; c.beginPath(); c.ellipse(p.x, y + 2, p.r * ease(u), p.r * ease(u) * .2, 0, 0, TAU); c.stroke(); break;
     case 'crack': c.globalAlpha = q; c.strokeStyle = p.col; c.lineWidth = 2.4 * q; c.beginPath(); p.seed.forEach((s, i) => { const d = (i - 4) / 4 * p.r; c.moveTo(p.x, 4); c.lineTo(p.x + d * .5 + s * 20, 6 + Math.abs(s) * 14); c.lineTo(p.x + d, 5 + s * 9 + 4); }); c.stroke(); break;
-    case 'ghost': c.save(); c.globalAlpha = p.full ? Math.min(1, q * 2.2) : q * (p.a || (p.look === HERO.ye.look ? .34 : .5)); c.translate(p.x, y); c.scale(p.dir * p.s, p.s); drawBody(c, solve(p.p, WEAPON[p.look.wp].len, {}, boneOf(p.look)), p.p, p.look, { solid: p.full ? '#7b66b8' : p.ink ? INK : p.look.col }); c.restore(); break;
+    case 'ghost': c.save(); c.globalAlpha = p.full ? Math.min(1, q * 2.2) : q * (p.a || (p.look === HERO.ye.look || p.look.mail ? .34 : .5)); c.translate(p.x, y); c.scale(p.dir * p.s, p.s); drawBody(c, solve(p.p, WEAPON[p.look.wp].len, {}, boneOf(p.look)), p.p, p.look, { solid: p.full ? '#7b66b8' : p.ink || p.look.mail ? INK : p.look.col }); c.restore(); break;
     case 'limb': c.globalAlpha = Math.min(1, q * 3); c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = p.r * 2; { const a = Math.cos(p.a) * p.l / 2, b = Math.sin(p.a) * p.l / 2; c.beginPath(); c.moveTo(p.x - a, y - b); c.lineTo(p.x + a, y + b + .01); c.stroke(); } break;
     case 'coin': c.fillStyle = '#ffc83a'; c.beginPath(); c.ellipse(p.x, y, Math.abs(Math.cos(p.t * 9 + p.x)) * 4 + 1, 4.6, 0, 0, TAU); c.fill(); break;
     case 'heart': c.drawImage(glow('#4fe07c'), p.x - 16, y - 16, 32, 32); c.fillStyle = '#eafff0'; c.fillRect(p.x - 2, y - 6, 4, 12); c.fillRect(p.x - 6, y - 2, 12, 4); break;

@@ -1,7 +1,7 @@
 // 技能特效：每个招式一套专属的水墨笔触。坐标原点在粒子位置，x 朝出招方向，y 向下
-const PALE = { '#dc9a26': '#ffe29a', '#2f9f98': '#c9fff6', '#d4583a': '#ffc46a', '#9683c4': '#e6dbff', '#8fb8c0': '#effcff', '#8fb2e0': '#eef5ff' };
+const PALE = { '#dc9a26': '#ffe29a', '#2f9f98': '#c9fff6', '#d4583a': '#ffc46a', '#9683c4': '#e6dbff', '#8fb8c0': '#effcff', '#8fb2e0': '#eef5ff', '#c8952f': '#ffe3a0' };
 // 霜月剑仙的配色：墨青换成月下的冰蓝与银白
-const MOONC = { '#1d5551': '#2c4a72', '#3d5c66': '#35527a', '#37a99c': '#7fa9e0', '#4fb9ad': '#8db8e8', '#6fd0c2': '#a9cbf2', '#a4dcdc': '#b4d2f5', '#dff6f6': '#e4effd', '#f2fffb': '#ffffff', '#dffaf4': '#e9f2ff', '#e2fff8': '#ffffff' }, tc = (p, col) => p.tm ? MOONC[col] || col : col;
+const MOONC = { '#1d5551': '#2c4a72', '#3d5c66': '#35527a', '#37a99c': '#7fa9e0', '#4fb9ad': '#8db8e8', '#6fd0c2': '#a9cbf2', '#a4dcdc': '#b4d2f5', '#dff6f6': '#e4effd', '#f2fffb': '#ffffff', '#dffaf4': '#e9f2ff', '#e2fff8': '#ffffff' }, tc = (p, col) => p.tm === 'moon' ? MOONC[col] || col : col;
 const pale = col => PALE[col] || '#fff1d0';
 const cut = (pts, a, b) => pts.slice(Math.max(0, Math.floor(a * pts.length)), Math.max(0, Math.ceil(clamp(b, 0, 1) * pts.length)));
 const out3 = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
@@ -20,6 +20,12 @@ function meteor(c, R, L, col, k) {
   c.quadraticCurveTo(-L * .44, R * .72, -L * .58 * (2 - q), R * 1.18 + d); c.bezierCurveTo(-L * .36, R * 1.02, -L * .22, R, -R * .35, R); c.bezierCurveTo(R * .3, R, R * .9, R * .62, R * .9, 0); c.fill();
 }
 const feather = (c, L, w, col) => { if (L < 3) return; shape(c, col, () => { c.moveTo(0, 0); c.quadraticCurveTo(-w * 1.15, -L * .45, -w * .5, -L * .8); c.lineTo(0, -L); c.quadraticCurveTo(w * 1.1, -L * .74, w * .95, -L * .5); c.lineTo(w * .45, -L * .5); c.lineTo(w * .88, -L * .4); c.quadraticCurveTo(w * .7, -L * .14, 0, 0); }); c.strokeStyle = '#e2fffa'; c.lineWidth = Math.max(.8, w * .13); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -L * .9); c.stroke(); };
+// 天剑此刻的位置和状态，各款皮肤共用
+function heavenAt(p) {
+  const J = p.J; if (!J.land && J.A.t > 1.1) { p.t = p.life; return; } const dt = p.t - (J.pt ?? p.t); J.pt = p.t; if (J.end) { J.end += dt; if (J.end > 1.5) { p.t = p.life; return; } }
+  const q = J.land ? 1 : clamp((J.A.t - .66) / .24, 0, 1), y = J.land ? 0 : -640 * (1 - q * q); if (!q) return; J.beat = (J.beat || 0) * Math.exp(-dt * 6.5); if (J.land) J.land = Math.min(2, J.land + dt * 4);
+  return { J, q, y, gone: J.end ? clamp((J.end - 1) * 2, 0, 1) : 0, jolt: J.land && J.land < 2 ? Math.sin(J.land * 60) * (2 - J.land) * 2.4 : 0 };
+}
 const FX = {
   // 接触点：拳头碰到目标的一瞬，一小团白光加四道短刺
   tap(c, p, u) { const r = p.r * (.55 + .6 * out3(u * 3)); c.globalAlpha = 1 - u * u; for (const [k, col] of [[1.18, INK], [1, '#fff6dc']]) { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + p.seed, q = i % 2 ? r * .3 : r * (i % 4 ? .7 : 1) * k; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); } },
@@ -41,9 +47,7 @@ const FX = {
   rune(c, p, u) { const e = out3(u * 3), a = Math.min(1, (1 - u) * 4), r = p.r * e; c.save(); c.scale(1, .22); c.globalAlpha = a; c.rotate(p.t * 1.6); c.strokeStyle = p.col; for (const [q, w] of [[1, 7], [.84, 3], [.5, 4]]) { c.lineWidth = w; c.beginPath(); c.arc(0, 0, r * q, 0, TAU); c.stroke(); } for (let i = 0; i < 8; i++) { const t = i / 8 * TAU; brush(c, linePts(Math.cos(t) * r * .5, Math.sin(t) * r * .5, Math.cos(t) * r * .84, Math.sin(t) * r * .84), 9, i % 2 ? INK : p.col, i, { dry: 0 }); } c.restore(); },
   // 天剑：斜不得，直直坠下；落地后剑尖没入土里，随每次剑气亮一下，最后自下而上化开
   heaven(c, p) {
-    const J = p.J; if (!J.land && J.A.t > 1.1) { p.t = p.life; return; } const dt = p.t - (J.pt ?? p.t); J.pt = p.t; if (J.end) { J.end += dt; if (J.end > 1.5) { p.t = p.life; return; } }
-    const q = J.land ? 1 : clamp((J.A.t - .66) / .24, 0, 1), y = J.land ? 0 : -640 * (1 - q * q); if (!q) return; J.beat = (J.beat || 0) * Math.exp(-dt * 6.5); if (J.land) J.land = Math.min(2, J.land + dt * 4);
-    const gone = J.end ? clamp((J.end - 1) * 2, 0, 1) : 0, jolt = J.land && J.land < 2 ? Math.sin(J.land * 60) * (2 - J.land) * 2.4 : 0;
+    const s = heavenAt(p); if (!s) return; const { J, q, y, gone, jolt } = s;
     if (!J.land) { c.globalAlpha = q; for (let i = 0; i < 9; i++) { const x = (i - 4) * 13, h = 150 + 200 * hash(i, 3); brush(c, linePts(x, y - 120 - h, x, y - 60 + 40 * hash(i, 5), 0, 10), i % 2 ? 2.2 : 3.6, i % 3 ? p.col : '#ffe9b0', i, { dry: 0, peak: 1.5 }); } }
     c.translate(jolt, y); c.globalAlpha = (1 - gone) * (.42 + J.beat * .4); const gl = glow('#dc9a26'); for (const h of [50, 130, 210]) c.drawImage(gl, -66, -h - 66, 132, 132);
     c.save(); c.beginPath(); c.rect(-90, -420, 180, 424); c.clip(); c.globalAlpha = 1 - gone * gone; const S = (k, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 26 + k); c.lineTo(-17 - k, -18); c.lineTo(-15 - k, -166); c.lineTo(-38 - k, -170 + k); c.lineTo(-38 - k, -183 - k); c.lineTo(-13 - k, -188 - k); c.lineTo(-6 - k, -194); c.lineTo(-6 - k, -240); c.lineTo(0, -248 - k); c.lineTo(6 + k, -240); c.lineTo(6 + k, -194); c.lineTo(13 + k, -188 - k); c.lineTo(38 + k, -183 - k); c.lineTo(38 + k, -170 + k); c.lineTo(15 + k, -166); c.lineTo(17 + k, -18); c.closePath(); c.fill(); };
@@ -177,5 +181,7 @@ const FXM = {
 };
 // 冰棱：左暗右亮两个面
 function ice(c, x, y, h, w, l) { shape(c, '#35527a', () => { c.moveTo(x - w, y); c.lineTo(x + l * .7 - w * .8, y - h * .72); c.lineTo(x + l, y - h); c.lineTo(x + l * .7 + w * .7, y - h * .66); c.lineTo(x + w, y); }); shape(c, '#b4d2f5', () => { c.moveTo(x - w * .6, y); c.lineTo(x + l * .7 - w * .5, y - h * .7); c.lineTo(x + l, y - h * .94); c.lineTo(x + l * .7, y - h * .6); c.lineTo(x, y); }); shape(c, '#f4f9ff', () => { c.moveTo(x, y); c.lineTo(x + l * .7, y - h * .6); c.lineTo(x + l, y - h * .94); c.lineTo(x + l * .7 + w * .4, y - h * .64); c.lineTo(x + w * .6, y); }); }
-function drawFx(c, p) { const u = clamp(p.t / p.life, 0, 1); if (p.t < 0) return; const f = p.f; c.save(); c.translate((f ? f.x : p.x) + (p.ox || 0) * (f ? f.dir : p.dir), -(f ? f.y : p.y) - (p.oy || 0)); c.scale(f ? f.dir : p.dir, 1); (p.tm && FXM[p.fn] || FX[p.fn])(c, p, u); c.restore(); }
+// 每款皮肤一套特效，没写的招式沿用原版
+const FXT = { moon: FXM };
+function drawFx(c, p) { const u = clamp(p.t / p.life, 0, 1); if (p.t < 0) return; const f = p.f; c.save(); c.translate((f ? f.x : p.x) + (p.ox || 0) * (f ? f.dir : p.dir), -(f ? f.y : p.y) - (p.oy || 0)); c.scale(f ? f.dir : p.dir, 1); (p.tm && FXT[p.tm][p.fn] || FX[p.fn])(c, p, u); c.restore(); }
 function petals(x, y, col, n) { for (let i = 0; i < n; i++) P({ k: 'fx', fn: 'petal', x: x + rnd(-20, 20), y: y + rnd(-10, 50), vx: rnd(-130, 130), vy: rnd(30, 190), g: 170, dir: 1, col, life: rnd(.7, 1.3), seed: Math.random() * 99 | 0 }); }

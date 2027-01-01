@@ -111,7 +111,7 @@ function poly(c, ...p) { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i 
 const INK = '#0a080d';
 const WEAPON = {
   // 样版图的武器都是纯黑，外面只留一圈很淡的纸色，叠在身体前面才分得清
-  gsword: { len: 40, two: 1, d(c, k) { edge(c, k, () => { c.moveTo(-8, -1.3); c.lineTo(3.6, -1.3); c.lineTo(3.2, -6.4); c.lineTo(5.8, -6.6); c.lineTo(6.4, -3.3); c.lineTo(36, -3.5); c.lineTo(44, 1.4); c.lineTo(36, 3.7); c.lineTo(6.4, 3.4); c.lineTo(6, 6.6); c.lineTo(3.4, 6.5); c.lineTo(3.6, 1.3); c.lineTo(-8, 1.3); c.lineTo(-9.4, 0); }); } },
+  gsword: { len: 40, two: 1, d(c, k, look) { if (look && look.mail) return generalBlade(c, k); edge(c, k, () => { c.moveTo(-8, -1.3); c.lineTo(3.6, -1.3); c.lineTo(3.2, -6.4); c.lineTo(5.8, -6.6); c.lineTo(6.4, -3.3); c.lineTo(36, -3.5); c.lineTo(44, 1.4); c.lineTo(36, 3.7); c.lineTo(6.4, 3.4); c.lineTo(6, 6.6); c.lineTo(3.4, 6.5); c.lineTo(3.6, 1.3); c.lineTo(-8, 1.3); c.lineTo(-9.4, 0); }); } },
   // 霜鸣：银白直剑，墨黑剑柄，剑脊一线淡青
   jian: { len: 46, d(c, k, look) {
     if (look && look.robe) return moonBlade(c, k);
@@ -178,7 +178,7 @@ function drawBody(c, j, p, look, o = {}) {
   const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), tl = (p.bn || 0) * 4 * boneOf(look).tor, at = (u, f) => { f += tl * Math.max(0, u * (1 - u)); return [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f]; };
   const foot = (f, kn, ft) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = lerp(a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), (ft || 0) + p.rot, p.pw || 0), C = Math.cos(q), S = Math.sin(q), fc = p.tc || 1, Z = z * (look.hero ? 1.2 : 1.08), m = (x, y) => [f.x + (x * fc * C - (y - 2.2) * S) * Z, f.y + .7 * z + (x * fc * S + (y - 2.2) * C) * Z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
   const robe = look.robe && robeShape(j, p, at);
-  if (robe) robeBack(c, robe, o.solid);
+  if (robe) robeBack(c, robe, o.solid); if (look.mail) mailBack(c, j, p, at, o.solid);
   c.beginPath();
   limb(c, j.sB, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, (B.fi || B.wr * 1.28) * z);
   limb(c, j.hip, j.kB, j.fB, B.th * z, B.kn * z, B.an * z); foot(j.fB, j.kB, p.pB);
@@ -190,11 +190,13 @@ function drawBody(c, j, p, look, o = {}) {
   limb(c, j.sF, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, (B.fi || B.wr * 1.28) * z);
   if (!o.solid) { const g = c.globalAlpha; c.lineJoin = 'round'; c.strokeStyle = look.rim; c.lineWidth = 1.5; if (look.body) c.globalAlpha = g * .55; c.stroke(); c.globalAlpha = g; }
   c.fillStyle = ink; c.fill();
-  if (robe) robeFront(c, robe, j, p, at, o.solid, ink, () => { c.beginPath(); limb(c, j.sF, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, (B.fi || B.wr * 1.28) * z); });
+  const arm = () => { c.beginPath(); limb(c, j.sF, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, (B.fi || B.wr * 1.28) * z); };
+  if (robe) robeFront(c, robe, j, p, at, o.solid, ink, arm); if (look.mail) mailFront(c, j, p, at, B, o.solid, arm, ink);
   if (!o.solid) {
     const band = (u0, u1, w, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(...at(u0, -w - .3)); c.quadraticCurveTo(...at(u0 - .03, 0), ...at(u0, w - .3)); c.lineTo(...at(u1, w - .5)); c.quadraticCurveTo(...at(u1 - .03, 0), ...at(u1, -w - .5)); c.closePath(); c.fill(); };
     if (look.sash && !robe) { band(.07, .27, B.wa + 1.5, look.sash); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = .6; c.beginPath(); c.moveTo(...at(.17, -B.wa - 1)); c.lineTo(...at(.16, B.wa + .6)); c.stroke(); }
     if (look.wraps) for (const [e, h] of [[j.eB, j.hB], [j.eF, j.hF]]) { c.beginPath(); cap(c, { x: lerp(e.x, h.x, .36), y: lerp(e.y, h.y, .36) }, { x: lerp(e.x, h.x, .86), y: lerp(e.y, h.y, .86) }, B.el * 1.06, B.wr * 1.16); c.fillStyle = look.cc; c.fill(); c.strokeStyle = 'rgba(20,6,4,.55)'; c.lineWidth = .7; const qx = -(h.y - e.y), qy = h.x - e.x, d = Math.hypot(qx, qy) || 1; c.beginPath(); for (const u of [.44, .6, .76]) { const x = lerp(e.x, h.x, u), y = lerp(e.y, h.y, u), v = lerp(e.x, h.x, u + .07), w = lerp(e.y, h.y, u + .07), r = B.el * .95; c.moveTo(x + qx / d * r, y + qy / d * r); c.lineTo(v - qx / d * r, w - qy / d * r); } c.stroke(); c.fillStyle = ink; c.beginPath(); blob(c, h.x, h.y, B.fi); c.fill(); }
+    if (look.mail) pauldron(c, j.sF, j.eF, p.rot + p.to); // 肩甲压在胸甲上，战巾再压在肩甲上
     if (look.collar) { const [cx, cy] = at(1.04, .9), a = p.rot + p.to + .32; c.save(); c.translate(cx, cy); c.rotate(a); c.fillStyle = look.cc; c.beginPath(); c.moveTo(-6.4, -1.6); c.quadraticCurveTo(0, -3.6, 6.2, -2.4); c.quadraticCurveTo(7.6, 1, 5, 3.4); c.quadraticCurveTo(-1, 5, -6, 2.6); c.quadraticCurveTo(-7.6, .6, -6.4, -1.6); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = .7; c.beginPath(); c.moveTo(-5.6, .8); c.quadraticCurveTo(0, 2.4, 5.8, .2); c.stroke(); c.restore(); c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); }
     const hx = j.head, a = p.rot + p.to * .3 + p.hd * .6, q = hr / 8.6;
     c.save(); c.translate(hx.x, hx.y); c.rotate(a); c.scale(q, q); drawHead(c, { x: 0, y: 0, sw: o.sway }, look);

@@ -32,6 +32,7 @@ python3 -m http.server 8000
 | `js/gear.js` | 装备掉落、附加属性、背包、强化和分解 |
 | `js/icons.js` | 毛笔笔触、造型和技能图标，全部用代码画 |
 | `js/fx.js` | 技能特效和命中特效 |
+| `js/general.js` | 皮肤「镇岳将军」的玄甲、重剑和专属特效 |
 | `js/world.js` | 战斗模拟、判定、AI、波次 |
 | `js/render.js` | 场景与特效绘制 |
 | `js/lobby.js` | 大厅的月夜浮岛场景、发光建筑和布局 |

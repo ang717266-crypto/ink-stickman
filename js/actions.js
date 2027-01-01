@@ -112,7 +112,8 @@ const HERO = {
 };
 // 皮肤换外形和技能特效（fxs），动作、判定和数值都不变。look 里没写的沿用原本的样子
 const SKIN = {
-  chen: { moon: { n: '霜月剑仙', look: { robe: 1, fxs: 'moon', col: '#8fb2e0', cc: '#4a6ea0', sash: '#9fd6d8', rim: 'rgba(226,238,242,.9)', cloth: [{ at: 'head', col: '#e3e8ea', edge: '#14100e', n: 10, l: 4.9, w: 2.9, g: 90, wind: 220 }, { at: 'head', col: '#f6f5f0', edge: '#14100e', n: 10, l: 4.8, w: 3.1, g: 330, wind: 175 }, { at: 'waist', col: '#9fd6d8', edge: '#14100e', n: 7, l: 4.8, w: 1.8, g: 420, wind: 175 }, { at: 'waist', col: '#4f7f80', edge: '#14100e', n: 5, l: 4.6, w: 1.6, g: 640, wind: 120 }] } } }
+  chen: { moon: { n: '霜月剑仙', look: { robe: 1, fxs: 'moon', col: '#8fb2e0', cc: '#4a6ea0', sash: '#9fd6d8', rim: 'rgba(226,238,242,.9)', cloth: [{ at: 'head', col: '#e3e8ea', edge: '#14100e', n: 10, l: 4.9, w: 2.9, g: 90, wind: 220 }, { at: 'head', col: '#f6f5f0', edge: '#14100e', n: 10, l: 4.8, w: 3.1, g: 330, wind: 175 }, { at: 'waist', col: '#9fd6d8', edge: '#14100e', n: 7, l: 4.8, w: 1.8, g: 420, wind: 175 }, { at: 'waist', col: '#4f7f80', edge: '#14100e', n: 5, l: 4.6, w: 1.6, g: 640, wind: 120 }] } } },
+  yue: { general: { n: '镇岳将军', look: { mail: 1, fxs: 'general', col: '#c8952f', cc: '#b8321f', eye: '#f6c44e', sash: '', rim: 'rgba(255,236,200,.6)', cloth: [{ at: 'neck', col: '#b8321f', edge: '#3a0f09', n: 10, l: 4.9, w: 2.3, g: -70, wind: 215 }, { at: 'neck', col: '#a32a1a', edge: '#3a0f09', n: 10, l: 4.5, w: 2.5, g: 180, wind: 215 }, { at: 'waist', col: '#b8321f', edge: '#3a0f09', n: 4, l: 4.2, w: 1.5, g: 800, wind: 70 }] } } }
 };
 for (const h in SKIN) for (const k in SKIN[h]) SKIN[h][k].look = { ...HERO[h].look, ...SKIN[h][k].look };
 // TRY：训练场里每个英雄选的皮肤。进场时从存档抄一份，之后只有玩家自己选才会变；只在内存里，离开训练场就清空

@@ -62,7 +62,7 @@ function quake(x, col, r) { P({ k: 'shock', x, y: 0, r, col, life: .4 }); P({ k:
 function fireCol(f) { for (let i = 0; i < 16; i++) P({ k: 'glow', x: f.x + f.dir * 26 + rnd(-14, 14), y: f.y + rnd(20, 60), vx: rnd(-30, 30), vy: rnd(200, 520), col: pick(['#ff4326', '#ffae3b']), life: rnd(.25, .5), r: rnd(8, 20) }); }
 // 出刀：一两个很淡很短的残影，加上沿刀尖方向甩出的墨粒
 function inkSwing(f) {
-  P({ k: 'ghost', x: f.x - f.dir * 7, y: f.y, dir: f.dir, s: f.s, p: Object.assign({}, f.cur), look: f.look, life: .13, a: .2, ink: 1 });
+  P({ k: 'ghost', x: f.x - f.dir * 7, y: f.y, dir: f.dir, s: f.s, p: Object.assign({}, f.cur), look: f.look, life: f.look.mail ? .2 : .13, a: f.look.mail ? .3 : .2, ink: 1 });
   const t = f.trail, a = t[t.length - 1], b = t[Math.max(0, t.length - 4)]; if (!a || !b || a === b) return; const dx = a[0] - b[0], dy = a[1] - b[1], d = Math.hypot(dx, dy) || 1;
   for (let i = 0; i < 9; i++) { const q = t[t.length - 1 - (Math.random() * Math.min(8, t.length) | 0)], v = rnd(90, 330); P({ k: 'ink', x: q[0], y: q[1], vx: dx / d * v + rnd(-40, 40), vy: dy / d * v + rnd(20, 110), g: 800, life: rnd(.2, .42), r: rnd(.7, 2.3) }); }
 }
