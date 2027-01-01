@@ -26,13 +26,24 @@
 </div>
 
 <section id="home" class="scr">
-  <header><h1>墨影火柴人</h1><p id="power"></p></header>
-  <div class="panel">
-    <div id="chaps" class="tabs"></div>
+  <header>
+    <div id="logo"><h1>墨影火柴人</h1><i aria-hidden="true">墨影</i></div>
+    <div id="res">
+      <div id="lvl" title="队伍等级"><b></b><span><small></small><u><i></i></u></span></div>
+      <div id="money" title="金币"></div>
+      <button id="bSave" class="ico" aria-label="存档" title="存档"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></button>
+      <button id="bSnd" class="ico" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button>
+    </div>
+  </header>
+  <div id="plates"></div>
+  <div id="map">
+    <div id="chaps" role="tablist"></div>
     <div id="stages"></div>
-    <div class="row"><button id="bHero" class="btn">英雄与装备</button><button id="bTrain" class="btn">训练场</button><button id="bEnd" class="btn"></button></div>
-    <div class="row"><button id="bSave" class="btn">存档</button><button id="bSnd" class="btn">音效开</button></div>
+    <div id="brief"></div>
   </div>
+  <nav id="nav">
+    <button id="bHero"></button><button id="bTrain"></button><button id="bEnd"></button>
+  </nav>
 </section>
 
 <section id="heroes" class="scr" hidden>

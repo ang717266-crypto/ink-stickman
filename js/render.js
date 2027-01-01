@@ -52,7 +52,7 @@ function resize() {
 
 function render() {
   const c = cx, T = THEME[W.theme], cam = W.cam; let z = SC * (cam.z || 1); cam.vw = VW / z; z *= 1 + (W.punch || 0);
-  let gy = GY, ox = VW / 2; if (W.mode === 'show' && VW > VH) ox = VW * .3; if (W.mode === 'show') gy = VW > VH ? VH * .78 : VH * .36; if (W.mode === 'home') gy = VW > VH ? VH * .8 : VH * .59;
+  let gy = GY, ox = VW / 2; if (W.mode === 'show' && VW > VH) ox = VW * .3; if (W.mode === 'show') gy = VW > VH ? VH * .78 : VH * .36; if (W.mode === 'home') gy = VW > VH ? VH * .8 : VH * .46;
   const sh = W.shake > .3 ? [rnd(-W.shake, W.shake) * .5, rnd(-W.shake, W.shake) * .5] : [0, 0]; sh[0] -= (W.kx || 0) * SC; sh[1] += (W.ky || 0) * SC;
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   const sky = c.createLinearGradient(0, 0, 0, gy); T.sky.forEach((s, i) => sky.addColorStop([0, .35, .75, 1][i], s)); c.fillStyle = sky; c.fillRect(0, 0, VW, gy + 20); c.fillStyle = paper(c); c.fillRect(0, 0, VW, gy + 20);

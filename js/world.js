@@ -383,7 +383,7 @@ function stepWorld(dt) {
   for (let i = W.sched.length - 1; i >= 0; i--) if ((W.sched[i].t -= dt) <= 0) W.sched.splice(i, 1)[0].fn();
   const L = W.heroes[W.lead];
   W.heroes.forEach((f, i) => {
-    if (f.dead) return; if (W.state !== 'play') { f.ctl = { mx: 0 }; } else if (W.mode === 'home') f.ctl = { mx: 0 }; else if (i === W.lead && !W.auto) { f.ctl = { mx: W.mode === 'show' ? 0 : Input.mx }; if (W.mode !== 'show') Input.apply(f); } else if (W.mode !== 'show') aiHero(f, i, dt);
+    if (f.dead) return; if (W.state !== 'play') { f.ctl = { mx: 0 }; } else if (W.mode === 'home') { f.ctl = { mx: 0 }; if (!f.act) { f.x += (f.home - f.x) * Math.min(1, dt * 5); f.dir = 1; if (W.t > (W.pose || 3)) { W.pose = W.t + rnd(3, 5.5); const q = pick(W.heroes); if (!q.act) start(q, pick(q.D.combo.slice(0, 3))); } } } else if (i === W.lead && !W.auto) { f.ctl = { mx: W.mode === 'show' ? 0 : Input.mx }; if (W.mode !== 'show') Input.apply(f); } else if (W.mode !== 'show') aiHero(f, i, dt);
     stepFighter(f, dt);
   });
   for (const f of W.foes) { if (f.dead) continue; if (W.mode === 'show') { f.hp = f.mhp; f.ctl = { mx: 0 }; if (!f.air && !f.downT && f.hurtT <= 0) { f.x += (f.home - f.x) * dt * 3; f.dir = Math.sign(W.heroes[0].x - f.x) || 1; } } else if (W.mode === 'train') trainFoe(f, dt); else if (W.state === 'play') aiFoe(f, dt); else f.ctl = { mx: 0 }; stepFighter(f, dt); }

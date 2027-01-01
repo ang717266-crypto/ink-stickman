@@ -16,6 +16,7 @@ const Input = {
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 const SLOT = { wp: ['武器', '攻击'], ar: ['护甲', '生命'], ch: ['护符', '暴击'] };
+const RARD = ['#5f5850', '#1c6e36', '#1a5b98', '#7234a8', '#96560a']; // 宣纸底上用的深色品质色
 const stars = n => '<span class="stars">' + [1, 2, 3].map(i => i <= n ? '★' : '<s>★</s>').join('') + '</span>';
 const unlocked = h => HERO[h].unlock === 0 || Save.d.stars[HERO[h].unlock - 1 + 0] > 0;
 const nextStage = () => { let i = 0; while (i < 12 && Save.d.stars[i]) i++; return i; };
@@ -27,13 +28,41 @@ const UI = {
   show(id) { for (const s of ['home', 'heroes', 'modal', 'hud']) $(s).hidden = s !== id; },
   home() {
     this.show('home'); Snd.fight = false; const n = nextStage(); this.ch = this.ch ?? 0;
-    newWorld('home', this.ch); Snd.mood = this.ch; const t = HORDER.filter(unlocked); W.cam.z = VW > VH ? 1.05 : 1.45; W.cam.x = VW > VH ? 330 : 200;
-    W.x0 = -200; const od = ['yue', 'quan', 'ye', 'yu'].filter(h => t.includes(h)), gap = od.length > 3 ? 62 : 80; W.heroes = od.map((h, i) => { const f = makeHero(h, 196 + (i - (od.length - 1) / 2) * gap); f.dir = 1; return f; }); W.lead = -1; W.heroes[-1] = undefined;
-    $('power').textContent = `队伍 ${Save.d.lv} 级　金币 ${Save.d.coins}`;
-    $('chaps').innerHTML = CHAP.map((c, i) => `<button data-c="${i}" class="${i === this.ch ? 'on' : ''}" ${i * 4 > n ? 'disabled' : ''}>${c.n}</button>`).join('');
-    $('stages').innerHTML = STAGE.slice(this.ch * 4, this.ch * 4 + 4).map((s, k) => { const i = this.ch * 4 + k; return `<button data-s="${i}" class="${i === n ? 'next' : ''} ${k === 3 ? 'bs' : ''}" ${i > n ? 'disabled' : ''}><b>${this.ch + 1}-${k + 1}</b><span>${s.n}</span>${stars(Save.d.stars[i] || 0)}</button>`; }).join('');
-    const e = $('bEnd'); e.disabled = n < 4; e.innerHTML = n < 4 ? '无尽试炼<br>过 1-4 解锁' : `无尽试炼<br>最高 ${Save.d.endless} 波`;
-    $('bSnd').textContent = Snd.on ? '音效开' : '音效关';
+    newWorld('home', this.ch); Snd.mood = this.ch; const t = HORDER.filter(unlocked);     W.x0 = -200; const od = ['yue', 'quan', 'ye', 'yu'].filter(h => t.includes(h)), gap = od.length > 3 ? 62 : 80; W.heroes = od.map((h, i) => { const f = makeHero(h, 196 + (i - (od.length - 1) / 2) * gap); f.dir = 1; return f; }); W.lead = -1; W.heroes[-1] = undefined;
+    const D = Save.d, need = xpNeed(D.lv); W.heroes.forEach(f => { f.home = f.x; }); this.inked();
+    $('lvl').querySelector('b').textContent = D.lv; $('lvl').querySelector('small').textContent = D.lv >= 40 ? '满级' : `经验 ${D.xp} / ${need}`; $('lvl').querySelector('i').style.width = Math.min(100, D.xp / need * 100) + '%'; $('money').textContent = D.coins;
+    $('plates').innerHTML = W.heroes.map(f => { const k = D.team.indexOf(f.h); return `<button class="plate${k < 0 ? ' off' : ''}" data-hero="${f.h}" style="--c:${f.look.cc}" aria-label="查看${f.D.n}"><b>${f.D.n}</b><small>${k === 0 ? '队长' : k > 0 ? '上阵' : '待命'}</small></button>`; }).join(''); this.pk = '';
+    $('chaps').innerHTML = CHAP.map((c, i) => `<button role="tab" aria-selected="${i === this.ch}" data-c="${i}" class="${i === this.ch ? 'on' : ''}" ${i * 4 > n ? 'disabled' : ''}>${c.n}</button>`).join('');
+    if (this.sel === undefined || this.sel >> 2 !== this.ch || this.sel > n) this.sel = clamp(n, this.ch * 4, this.ch * 4 + 3);
+    $('stages').innerHTML = STAGE.slice(this.ch * 4, this.ch * 4 + 4).map((s, k) => { const i = this.ch * 4 + k, lock = i > n; return `<button data-s="${i}" class="${i === n ? 'next' : ''}${k === 3 ? ' bs' : ''}" ${lock ? 'disabled' : ''} aria-label="${this.ch + 1}-${k + 1} ${s.n}${lock ? '，未解锁' : ''}"><canvas width="128" height="128" data-k="${s.w[s.w.length - 1].slice(-1)[0].split('').sort((a, b) => FOE[b].hp - FOE[a].hp)[0]}"></canvas><b>${this.ch + 1}-${k + 1}</b><span>${s.n}</span>${lock ? '<em>未解锁</em>' : stars(Save.d.stars[i] || 0)}</button>`; }).join('');
+    $('stages').querySelectorAll('canvas').forEach(c => bust(c, c.dataset.k));
+    this.pickStage(this.sel);
+    const nav = (b, t, d, url, off) => { b.disabled = !!off; b.innerHTML = `<img src="${url}" alt="" draggable="false"><span><b>${t}</b><small>${d}</small></span>`; };
+    nav($('bHero'), '英雄', '技能与装备', navIcon('hero')); nav($('bTrain'), '训练场', '练招不限时', navIcon('train')); nav($('bEnd'), '无尽试炼', n < 4 ? '过 1-4 解锁' : `最高 ${D.endless} 波`, navIcon('end'), n < 4);
+    this.sndIcon(); this.place();
+  },
+  sndIcon() { const b = $('bSnd'); b.classList.toggle('mute', !Snd.on); b.title = Snd.on ? '音效开' : '音效关'; b.setAttribute('aria-pressed', Snd.on); },
+  pickStage(i) {
+    this.sel = i; const S = STAGE[i], D = Save.d, st = D.stars[i] || 0, ks = [...new Set(S.w.flat().join(''))].sort((a, b) => FOE[b].hp - FOE[a].hp), lim = 120 + (i % 4 === 3 ? 30 : 0), nh = HORDER.find(h => HERO[h].unlock === i + 1);
+    $('stages').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.s === i));
+    $('brief').innerHTML = `<div class="bt"><h2>${S.n}</h2><span class="${D.lv < i + 1 ? 'low' : ''}">推荐 ${i + 1} 级</span></div>
+<div class="foes" aria-label="本关敌人">${ks.slice(0, 4).map(k => `<figure><canvas width="96" height="96" data-k="${k}"></canvas><figcaption>${FOE[k].n}</figcaption></figure>`).join('')}</div>
+<p class="goal">${st ? `三星：无人倒下，${lim} 秒内通关` : `首通得 <b>${100 + i * 40}</b> 金币${nh && !unlocked(nh) ? `，<b>${HERO[nh].n}</b>加入队伍` : ''}`}</p>
+<button id="bGo" class="go">出战</button>`;
+    $('brief').querySelectorAll('canvas').forEach(c => bust(c, c.dataset.k));
+  },
+  // 毛笔底纹只画一次，当作按钮和标签的背景
+  inked() {
+    if (this.ink1) return; this.ink1 = 1; const mk = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return `url(${c.toDataURL()})`; }, st = document.documentElement.style;
+    const bar = (col, sd) => g => { brush(g, linePts(4, 62, 596, 56, 5, 40), 50, col, sd, { dry: 7, peak: .5 }); brush(g, linePts(20, 50, 560, 66, 4, 40), 46, col, sd + 3, { dry: 4, peak: .42 }); };
+    st.setProperty('--sHot', mk(600, 120, bar('#b32d1a', 3))); st.setProperty('--sInk', mk(600, 120, bar('#17110e', 8)));
+    st.setProperty('--sPath', mk(600, 40, g => brush(g, linePts(6, 22, 594, 18, 7, 40), 4.5, '#5b4330', 5, { dry: 5, peak: .5 })));
+  },
+  // 大厅里英雄的站位和名牌跟着屏幕大小走，给右侧卷轴让出位置
+  place() {
+    const key = VW + 'x' + VH + W.heroes.length; if (this.pk === key) return; this.pk = key; const land = VW > VH, m = $('map').getBoundingClientRect(), area = land ? m.left : VW, hs = W.heroes, gap = hs.length > 1 ? hs[1].x - hs[0].x : 0, cx = hs.reduce((a, f) => a + f.home, 0) / hs.length;
+    const top = $('home').querySelector('header').getBoundingClientRect().bottom, gy = VH * (land ? .8 : .46); W.cam.z = Math.min(land ? 1.3 : 1.5, area / ((hs.length - 1) * gap + 128) / SC, (gy - top - (VW <= 940 ? 44 : 26)) / 98 / SC); const z = SC * W.cam.z; W.cam.x = cx - (area / 2 - VW / 2) / z;
+    [...$('plates').children].forEach((b, i) => { const w = Math.max(44, Math.min(gap || 99, 99) * z - 4), h = 96 * z + 24; b.style.cssText += `;left:${VW / 2 + (hs[i].home - W.cam.x) * z - w / 2}px;top:${gy - h}px;width:${w}px;height:${h}px`; });
   },
   begin(i) {
     const team = Save.d.team.filter(unlocked); startStage(i, team.length ? team : ['yue']); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.trainBar(); this.buildTeam(); this.syncLead(true); $('tip').hidden = true;
@@ -119,16 +148,28 @@ const UI = {
   },
   heroInfo() {
     const h = this.hero, H = HERO[h], ok = unlocked(h), D = Save.d, S = heroStat(h), inT = D.team.includes(h), sc = $('heroes').querySelector('.panel'), top = sc.scrollTop;
-    $('hTabs').innerHTML = HORDER.map(k => `<button data-h="${k}" class="${k === h ? 'on' : ''}">${HERO[k].n}</button>`).join('');
+    $('hTabs').innerHTML = HORDER.map(k => `<button data-h="${k}" class="${k === h ? 'on' : ''}${unlocked(k) ? '' : ' off'}" style="--c:${HERO[k].look.col}"><canvas width="100" height="100"></canvas>${HERO[k].n}</button>`).join(''); $('hTabs').querySelectorAll('canvas').forEach((c, i) => face(c, HORDER[i]));
     const U = H.unlock - 1;
     $('hInfo').style.setProperty('--c', H.look.col);
     $('hInfo').innerHTML = `<h2>${H.n}</h2><span>${H.role}</span><p>${H.desc}</p><div class="stat"><span>攻击 <b>${Math.round(S.atk)}</b></span><span>生命 <b>${S.hp}</b></span><span>暴击 <b>${Math.round(S.crit * 100)}%</b></span><span>金币 <b>${D.coins}</b></span></div>
 <div class="row" style="margin:6px 0 10px">${ok ? `<button class="btn ${inT ? '' : 'hot'}" data-t="1" ${inT && D.team.length === 1 ? 'disabled' : ''}>${inT ? '已上阵，点此下阵' : D.team.length >= 3 ? '上阵（替换末位）' : '上阵'}</button>${inT && D.team[0] !== h ? '<button class="btn" data-t="2">设为队长</button>' : ''}` : `<button class="btn" disabled>通关 ${(U / 4 | 0) + 1}-${U % 4 + 1} 后加入</button>`}</div>
 ${H.sk.map((s, i) => { const l = Save.sk(h, i), c = skCost(l); return `<div class="skr"><button class="ic" data-p="${i}" aria-label="演示${s.n}"><img src="${iconURL(h, i)}" alt="" draggable="false"></button><div><b>${s.n}<small>${l} 级　冷却 ${s.cd} 秒</small></b><p>${s.d}</p></div><button class="up" data-u="${i}" ${!ok || l >= 10 || D.coins < c ? 'disabled' : ''}>${l >= 10 ? '满级' : '升级<br>' + c}</button></div>`; }).join('')}
-<h3>全队装备</h3>${Object.keys(SLOT).map(k => { const g = D.gear[k]; if (!g) return `<div class="skr"><button class="ic" disabled>${SLOT[k][0][0]}</button><div><b>${SLOT[k][0]}</b><p>还没有，击败巨影和 Boss 容易掉落</p></div><span></span></div>`; const c = gCost(g.e); return `<div class="skr" style="--c:${RAR[g.r][1]}"><button class="ic" disabled>${SLOT[k][0][0]}</button><div><b style="color:${RAR[g.r][1]}">${RAR[g.r][0]}${SLOT[k][0]}${g.e ? ' +' + g.e : ''}</b><p>${SLOT[k][1]} +${Math.round(g.b * (1 + g.e * .12) * (k === 'ch' ? .5 : 1))}%</p></div><button class="up" data-g="${k}" ${g.e >= 10 || D.coins < c ? 'disabled' : ''}>${g.e >= 10 ? '满级' : '强化<br>' + c}</button></div>`; }).join('')}`;
+<h3>全队装备</h3>${Object.keys(SLOT).map(k => { const g = D.gear[k]; if (!g) return `<div class="skr"><button class="ic gr" disabled>${{ wp: '剑', ar: '甲', ch: '符' }[k]}</button><div><b>${SLOT[k][0]}</b><p>还没有，击败巨影和 Boss 容易掉落</p></div><span></span></div>`; const c = gCost(g.e); return `<div class="skr" style="--c:${RARD[g.r]}"><button class="ic gr" disabled>${{ wp: '剑', ar: '甲', ch: '符' }[k]}</button><div><b style="color:${RARD[g.r]}">${RAR[g.r][0]}${SLOT[k][0]}${g.e ? ' +' + g.e : ''}</b><p>${SLOT[k][1]} +${Math.round(g.b * (1 + g.e * .12) * (k === 'ch' ? .5 : 1))}%</p></div><button class="up" data-g="${k}" ${g.e >= 10 || D.coins < c ? 'disabled' : ''}>${g.e >= 10 ? '满级' : '强化<br>' + c}</button></div>`; }).join('')}`;
     sc.scrollTop = top;
   }
 };
+// 敌人头像：同一套骨骼模型，裁到肩膀
+function bust(c, k) {
+  const g = c.getContext('2d'), D = FOE[k], w = c.width; g.fillStyle = D.boss ? '#b5452c' : D.elite ? '#c98a2f' : '#cdb083'; g.fillRect(0, 0, w, w); g.fillStyle = paper(g); g.fillRect(0, 0, w, w); g.save(); g.scale(w / 100, w / 100);
+  if (D.fly) { g.translate(46, 112); g.scale(1.75, 1.75); drawCrow(g, { at: .05, look: D.look, flash: 0 }); } else { const p = sample(C.idle_mob, 0, {}); p.to = .15; p.w = 2.9; const L = { ...D.look, wp: ['hammer', 'halberd', 'fblade'].includes(D.look.wp) ? 'claw' : D.look.wp }, j = solve(p, WEAPON[L.wp].len, {}, boneOf(L)), q = D.boss ? 1.75 : 2.3; g.translate(50 - j.head.x * q, (D.boss ? 50 : 46) - j.head.y * q); g.scale(q, q); drawBody(g, j, p, L); }
+  g.restore();
+}
+function navIcon(id) {
+  const key = 'nav' + id; if (iconC[key]) return iconC[key]; const c = document.createElement('canvas'); c.width = c.height = 144; const g = c.getContext('2d'); g.scale(1.44, 1.44); const r = { hero: '#dc9a26', train: '#2f9f98', end: '#d4583a' }[id];
+  g.fillStyle = r; blob2(g, 50, 50, 46); g.save(); g.beginPath(); g.arc(50, 50, 46, 0, TAU); g.clip(); g.fillStyle = paper(g); g.fillRect(0, 0, 100, 100);
+  if (id === 'hero') at2(g, 52, 54, 0, 1.18, () => SHAPE.ninja(g, INK, '#fff6df', '#8f3a22')); if (id === 'train') { at2(g, 50, 50, .78, .96, () => SHAPE.sword(g, INK)); at2(g, 50, 50, -.78, .96, () => SHAPE.sword(g, INK)); } if (id === 'end') at2(g, 50, 48, 0, .98, () => SHAPE.tiger(g, INK, '#d4583a', '#ffd98a'));
+  g.restore(); brush(g, arcPts(50, 50, 46, 46, -1, TAU - 1.3, 40), 3.4, INK, 4, { dry: 2, peak: .5 }); return iconC[key] = c.toDataURL();
+}
 function face(c, h) { const g = c.getContext('2d'), H = HERO[h], p = sample(C[{ yue: 'idle_gsword', yu: 'idle_bow', quan: 'idle_fist', ye: 'idle_dagger' }[h]], 0, {}); p.w = .2; p.aF = .2; p.eF = .3; const j = solve(p, 20, {}, boneOf(H.look)); g.translate(50 - j.head.x * 2.7, 52 - j.head.y * 2.7); g.scale(2.7, 2.7); drawBody(g, j, p, H.look); }
 
 // ---------- 事件 ----------
@@ -163,8 +204,8 @@ function bindInput() {
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) Input.mode(true); });
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, D = Save.d; if (!b.closest('#hud')) Snd.play('tap');
-    if (d.c) { UI.ch = +d.c; UI.home(); } else if (d.s) UI.begin(+d.s);
-    else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bTrain') UI.train(); else if (d.o) UI.trainSet(d.o, d.w); else if (b.id === 'bSnd') { Snd.toggle(); b.textContent = Snd.on ? '音效开' : '音效关'; }
+    if (d.c) { UI.ch = +d.c; UI.home(); } else if (d.s) UI.pickStage(+d.s); else if (b.id === 'bGo') UI.begin(UI.sel); else if (d.hero) UI.heroes(d.hero);
+    else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bTrain') UI.train(); else if (d.o) UI.trainSet(d.o, d.w); else if (b.id === 'bSnd') { Snd.toggle(); UI.sndIcon(); }
     else if (b.id === 'bSave') UI.saveBox(); else if (d.v) UI.saveAct(d.v);
     else if (b.id === 'hBack') UI.home(); else if (b.id === 'hBone') { showBones = !showBones; b.textContent = showBones ? '看剪影' : '看骨骼'; }
     else if (d.h) UI.heroes(d.h); else if (d.p) { const f = W.heroes[0]; if (!f.act) { f.x = 200; f.dir = 1; } trySkill(f, +d.p); }
@@ -182,6 +223,6 @@ function frame(t) {
   // 连续偏慢就降一档清晰度，优先保证流畅
   if (!$('hud').hidden && !W.paused && dt < .09) { slowN = dt > .024 ? slowN + 1 : Math.max(0, slowN - 2); if (slowN > 80 && quality > .6) { quality *= .8; slowN = 0; resize(); } }
   if (!W.paused) { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; stepWorld(1 / 60); } if (n > 4) acc = 0; }
-  render(); UI.hud(dt); if (!W.paused) Snd.music();
+  if (W.mode === 'home') UI.place(); render(); UI.hud(dt); if (!W.paused) Snd.music();
 }
 cv = $('cv'); cx = cv.getContext('2d', { alpha: false }); Save.load(); Input.mode(matchMedia('(hover:hover) and (pointer:fine)').matches); resize(); new ResizeObserver(() => { sized = true; }).observe(cv); UI.ch = Math.min(2, nextStage() >> 2); bindInput(); UI.home(); requestAnimationFrame(frame);

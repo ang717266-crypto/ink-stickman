@@ -141,7 +141,7 @@ const FOE = {
     }, ai: (f, d, p2) => d > 260 ? ['leap', 'leap', p2 ? 'rocks' : 'leap'] : ['slam', 'sweep', 'slam', p2 ? 'rocks' : 'sweep', 'leap']
   },
   2: {
-    n: '断月将军', hp: 4300, atk: 32, sp: 150, s: 1.55, rng: 115, boss: 1, armor: 1, scarf: 1, look: { ...RED, col: '#4f9fb4', eye: '#b8f6ff', rim: 'rgba(255,244,225,.6)', th: 1.2, hd: 'general', wp: 'halberd', pad: 1 }, acts: {
+    n: '断月将军', hp: 3900, atk: 30, sp: 150, s: 1.55, rng: 115, boss: 1, armor: 1, scarf: 1, look: { ...RED, col: '#4f9fb4', eye: '#b8f6ff', rim: 'rgba(255,244,225,.6)', th: 1.2, hd: 'general', wp: 'halberd', pad: 1 }, acts: {
       combo: { clip: 'esweep', dur: 1.5, trail: 1, tele: .45, multi: [['esweep', 0, .7], ['sw2', .7, 1.05], ['sw4', 1.05, 1.5]], mv: [.3, 1.35, 130], ev: [[.45, f => { strike(f, B4(140, 80), { m: .8, kb: 110 }); Snd.play('heavy'); }], [.87, f => { strike(f, B4(135, 120), { m: .8, kb: 90 }); Snd.play('heavy'); }], [1.32, f => { strike(f, B4(150, 90), { m: 1.3, kb: 260, up: 280 }); Snd.play('boom'); shake(9); quake(f.x + f.dir * 80, '#7ce8ff', 90); }]] },
       rush: { clip: 'd4', dur: 1.15, tele: .5, trail: 1, trailBody: 1, warn: 480, mv: [.55, .85, 1150], ev: [[.56, () => Snd.play('dash')], ...[.58, .65, .72, .8].map(t => [t, f => strike(f, B4(90, 90, -90), { m: 1.1, kb: 200, up: 240, once: 1 })])] },
       moon: { clip: 'esweep', dur: 1.5, tele: .45, trail: 1, multi: [['esweep', 0, .7], ['sw2', .7, 1.05], ['esweep', .9, 1.5]], ev: [[.45, f => crescent(f, 8)], [.85, f => crescent(f, 62)], [1.28, f => crescent(f, 8)]] },
@@ -149,7 +149,7 @@ const FOE = {
     }, ai: (f, d, p2) => d > 230 ? ['rush', 'moon', 'moon', p2 ? 'rush' : 'moon'] : ['combo', 'combo', 'rush', 'moon', p2 ? 'call' : 'combo']
   },
   3: {
-    n: '熔狱鬼王', hp: 5600, atk: 35, sp: 100, s: 1.9, rng: 140, boss: 1, armor: 1, look: { ...RED, col: '#ff6a1f', eye: '#ffd34a', rim: 'rgba(255,236,208,.6)', th: 1.35, hd: 'demon', wp: 'fblade', pad: 1 }, acts: {
+    n: '熔狱鬼王', hp: 4300, atk: 28, sp: 100, s: 1.9, rng: 140, boss: 1, armor: 1, look: { ...RED, col: '#ff6a1f', eye: '#ffd34a', rim: 'rgba(255,236,208,.6)', th: 1.35, hd: 'demon', wp: 'fblade', pad: 1 }, acts: {
       cut: { clip: 'd1', dur: 1.35, tele: .5, trail: 1, multi: [['ehit', 0, .75], ['d3', .7, 1.35]], mv: [.4, .9, 170], ev: [[.45, f => { strike(f, B4(175, 100), { m: 1, kb: 160 }); Snd.play('heavy'); }], [.9, f => { strike(f, B4(175, 150, -40), { m: 1.1, kb: 200, up: 300 }); Snd.play('heavy'); }]] },
       pillar: { clip: 'ecast', dur: 1.4, tele: .5, ev: [[.35, f => { const h = alive(W.heroes), x = h.length ? pick(h).x : f.x, d = Math.sign(x - f.x) || 1; for (let i = 0; i < 6; i++) W.zones.push({ x: x + d * (i - 1) * 85, w: 36, t: .75 + i * .14, team: 1, src: f, kind: 'fire', o: { m: .95, kb: 60, up: 330 } }); }]] },
       fan: { clip: 'toss', dur: 1.1, tele: .45, ev: [[.5, f => { for (const a of [-.34, -.17, 0, .17, .34]) shoot(f, { kind: 'fire', vx: 370, a, m: .8, kb: 110, h: 18, life: 2 }); Snd.play('boom'); }]] },
