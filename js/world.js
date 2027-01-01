@@ -409,7 +409,7 @@ const TSTAT = () => ({ sum: 0, hits: 0, max: 0, sec: 0, t0: 0, t1: 0, on: false 
 const trainSec = (R, live) => R.sec + (R.on ? (live ? W.t : R.t1) - R.t0 : 0);
 function trainClear() { Object.assign(W.tr, TSTAT()); }
 function trainHeal() { for (const f of W.foes) if (!f.D.post) { f.hp = f.hl = f.mhp; f.p2 = 0; f.poise = 0; } }
-function startTrain() { newWorld('train', 0); if (!TRY) tryOn(); W.tr = { ...TSTAT(), mod: {} }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); banner('训练场', '#fff'); }
+function startTrain() { newWorld('train', 0); if (!TRY) tryOn(); W.tr = { ...TSTAT(), mod: {} }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); if (VW > 500) banner('训练场', '#fff'); /* 竖屏上这块横幅会盖住伤害统计 */ }
 // 临时属性只放在 W.tr.mod 里，W 一换就没了；正式属性永远从存档重新算，所以恢复默认不会有误差
 // 以后接联机时，正式战斗只能用服务器算出的属性，不能收这里的数值
 const ATTR = { hp: { n: '生命上限', lo: 1, hi: 999999, st: 100 }, atk: { n: '攻击力', lo: 1, hi: 99999, st: 5 }, def: { n: '减伤', lo: 0, hi: 90, st: 5, pc: 1 }, sp: { n: '移动速度', lo: 50, hi: 800, st: 10 }, crit: { n: '暴击率', lo: 0, hi: 100, st: 5, pc: 1 }, cdm: { n: '暴击伤害', lo: 100, hi: 1000, st: 10, pc: 1 } };

@@ -2,13 +2,15 @@
 const Lobby = {
   // x 是屏宽比例，y 是建筑底座在可用高度里的比例，h 是建筑大小
   LAND: { hero: [.112, .625, .46], end: [.268, .87, .38], stage: [.435, .665, .5], train: [.727, .65, .4], skin: [.895, .87, .4] },
+  // 手机横屏矮：两侧的矮建筑往上提，牌子不压到底栏
+  SLIM: { hero: [.1, .6, .44], end: [.262, .8, .37], stage: [.435, .645, .5], train: [.735, .63, .39], skin: [.905, .8, .38] },
   PORT: { stage: [.5, .375, .5], hero: [.205, .575, .4], train: [.795, .575, .4], end: [.205, .945, .39], skin: [.795, .945, .39] },
   COL: { hero: '#8dff5a', end: '#cf63ff', stage: '#4bb4ff', train: '#3df2e2', skin: '#ffa04a' },
   L: null, key: '', art: {}, bg: null,
   lay() {
-    const k = VW + 'x' + VH; if (this.L && this.L.k === k) return this.L;
-    const land = VW > VH, bar = land ? clamp(VH * .145, 50, 86) : clamp(VH * .085, 52, 84), A = VH - bar, s = land ? Math.min(A, VW * .42) : Math.min(VW * .95, A * .5, 720), P = land ? this.LAND : this.PORT, b = {};
-    for (const q in P) b[q] = { x: P[q][0] * VW, y: P[q][1] * A, h: P[q][2] * s };
+    const k = [VW, VH, SAFE.l, SAFE.r, SAFE.b].join('x'); if (this.L && this.L.k === k) return this.L;
+    const land = VW > VH, slim = land && VH <= 480, bar = land ? clamp(VH * .145, 50, 86) + (slim ? SAFE.b * .6 : 0) : clamp(VH * .085, 52, 84), A = VH - bar, s = land ? Math.min(A, VW * .42) : Math.min(VW * .95, A * .5, 720), P = slim ? this.SLIM : land ? this.LAND : this.PORT, b = {};
+    for (const q in P) b[q] = { x: slim ? SAFE.l * .7 + P[q][0] * (VW - (SAFE.l + SAFE.r) * .7) : P[q][0] * VW, y: P[q][1] * A, h: P[q][2] * s };
     if (!land) { const m = A - (VW >= 700 ? 74 : VH <= 700 ? 42 : 48); b.end.y = b.skin.y = Math.min(b.end.y, m); if (VW >= 700) b.stage.y += A * .025; }
     return this.L = { k, land, bar, A, s, b, hx: VW * (land ? .575 : .5), gy: A * (land ? .9 : .765), hw: land ? Math.min(VW * .2, s * .46) : Math.min(VW * .6, s * .62), px: VW * (land ? .55 : .5), py: A * (land ? .815 : .745), rx: VW * (land ? .27 : .44), ry: A * (land ? .1 : .085) };
   },

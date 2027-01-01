@@ -6,7 +6,7 @@ const THEME = [
   { sky: ['#d9a183', '#e6b997', '#f1d3ae', '#ecba8c'], sun: '#b53a29', sunR: 66, sunY: 150, sx: .5, lay: ['#d8a283', '#bb785e', '#8c4f42'], gnd: ['#1a0e0c', '#0c0605'], dust: '#a5644c', mote: '#bd3f27', haze: '#f0cba4' }
 ];
 const TW = 1400;
-let quality = 1, cv, cx, VW = 0, VH = 0, DPR = 1, SC = 1, GY = 0, bgc = {}, motes = [], showBones = false;
+let SAFE = { l: 0, r: 0, t: 0, b: 0 }, SHORT = false, quality = 1, cv, cx, VW = 0, VH = 0, DPR = 1, SC = 1, GY = 0, bgc = {}, motes = [], showBones = false;
 function rng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 const glowC = {};
 function glow(col) { if (glowC[col]) return glowC[col]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.25, col); r.addColorStop(1, (col[7] ? col.slice(0, 7) : col) + (col[0] === '#' ? '00' : '')); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return glowC[col] = c; }
@@ -45,9 +45,12 @@ function tower(g, x, h, w, i) { g.fillRect(x - w / 2, -h, w, h); for (let k = 0;
 function gate(g, x, h) { g.fillRect(x - 62, -h, 15, h); g.fillRect(x + 47, -h * .94, 15, h); g.fillRect(x - 74, -h * .8, 148, 11); g.beginPath(); g.moveTo(x - 98, -h - 2); g.quadraticCurveTo(x, -h + 14, x + 92, -h - 10); g.lineTo(x + 84, -h + 9); g.quadraticCurveTo(x, -h + 30, x - 86, -h + 15); g.fill(); g.fillRect(x - 1, -h * .8, 2, 34); g.fillRect(x - 8, -h * .8 + 30, 16, 20); }
 function deadTree(g, x, h, seed) { const R = rng(seed); const br = (x, y, a, l, w) => { const nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); if (w > 1.3) { br(nx, ny, a - .2 - R() * .5, l * .74, w * .66); br(nx, ny, a + .15 + R() * .6, l * .7, w * .62); } }; br(x, 0, -1.5, h * .33, 13); }
 
+// 刘海、圆角和底部横条占掉的边距，由浏览器告诉我们
+function readSafe() { let e = document.getElementById('safe'); if (!e) { e = document.createElement('div'); e.id = 'safe'; document.body.appendChild(e); } const s = getComputedStyle(e), n = k => parseFloat(s[k]) || 0; SAFE = { l: n('paddingLeft'), r: n('paddingRight'), t: n('paddingTop'), b: n('paddingBottom') }; }
 function resize() {
+  readSafe();
   const r = cv.getBoundingClientRect(); VW = r.width || innerWidth; VH = r.height || innerHeight; DPR = Math.max(.75, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (VW * VH))) * quality); // 大屏限制总像素，卡顿时再降
-  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); const old = SC; SC = Math.min(VW / 400, VH / 330); GY = VH * (VH > VW ? .61 : .76); if (Math.abs(old - SC) > .25) bgc = {};
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); const old = SC; SC = Math.min(VW / 400, VH / 330); SHORT = VW > VH && VH <= 480; /* 手机横屏 */ GY = VH * (VH > VW ? .61 : SHORT ? .81 : .76); if (Math.abs(old - SC) > .25) bgc = {};
   document.documentElement.style.setProperty('--u', clamp(Math.min(VW / 390, VH / 340), .72, 1.25));
   motes = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), z: rnd(.4, 1.4), p: rnd(TAU) }));
   applyKeys();
@@ -57,10 +60,10 @@ function resize() {
 function barRow(f) { const R = []; for (const e of W.foes) { if (e.D.boss || e.D.post) continue; let r = 0; while (R.some(q => q.r === r && Math.abs(q.x - e.x) < 64)) r++; if (e === f) return r; R.push({ x: e.x, r }); } return 0; }
 // 战斗镜头比场景近 13%，人物更大；主角跳得很高时自动拉远一点，头和刀尖不会被屏幕上沿裁掉
 const ZOOM = 1.13; let zf = ZOOM;
-function fitZoom() { const f = W.heroes[W.lead]; let top = 0; if (f && !f.dead && f.j.head) top = f.y + Math.max(-f.j.head.y + 26, -f.j.tip.y + 8) * f.s; const A = f && f.act, far = A && A.d.far && A.t > A.d.far[0] && A.t < A.d.far[1], to = far ? .74 : clamp(GY / SC / (top + 14), .86, ZOOM); zf += (to - zf) * (to < zf ? (far ? .1 : .22) : .07); return zf; }
+function fitZoom() { const f = W.heroes[W.lead]; let top = 0; if (f && !f.dead && f.j.head) top = f.y + Math.max(-f.j.head.y + 26, -f.j.tip.y + 8) * f.s; const A = f && f.act, far = A && A.d.far && A.t > A.d.far[0] && A.t < A.d.far[1], to = far ? .74 : clamp(GY / SC / (top + 14), .86, SHORT ? 1.2 : ZOOM); zf += (to - zf) * (to < zf ? (far ? .1 : .22) : .07); return zf; }
 function render() {
   const c = cx, T = THEME[W.theme], cam = W.cam; let z = SC * (W.mode === 'home' || W.mode === 'show' ? cam.z || 1 : fitZoom()); cam.vw = VW / z; z *= 1 + (W.punch || 0);
-  let gy = GY, ox = VW / 2; if (W.mode === 'show' && VW > VH) ox = VW * .3; if (W.mode === 'show') gy = VW > VH ? VH * .78 : VH * .36; if (W.mode === 'home') gy = Lobby.lay().gy;
+  let gy = GY, ox = VW / 2; if (W.mode === 'show' && VW > VH) ox = SHORT ? (SAFE.l + VW - document.querySelector('.scr:not([hidden]) .side')?.offsetWidth || VW * .52) / 2 : VW * .3; if (W.mode === 'show') gy = VW > VH ? VH * .78 : VH * .36; if (W.mode === 'home') gy = Lobby.lay().gy;
   const sh = W.shake > .3 ? [rnd(-W.shake, W.shake) * .5, rnd(-W.shake, W.shake) * .5] : [0, 0]; sh[0] -= (W.kx || 0) * SC; sh[1] += (W.ky || 0) * SC;
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   const lob = W.mode === 'home'; if (lob) Lobby.draw(c); else {
@@ -95,7 +98,7 @@ function render() {
   if (W.banner) drawBanner(c, W.banner, gy);
 }
 function drawBanner(c, b, gy) {
-  const a = clamp(Math.min(b.t * 7, (1.7 - b.t) * 3), 0, 1), y = b.up ? Math.max(104, gy * .3) : Math.max(120, gy * .46), s = Math.min(58, VW * .13) * (b.up ? .74 : 1); c.save(); c.globalAlpha = a; c.translate(VW / 2 + (1 - a) * 60, y);
+  const a = clamp(Math.min(b.t * 7, (1.7 - b.t) * 3), 0, 1), y = b.up ? Math.max(104, gy * .3) : Math.max(120, gy * .46) + (VH > VW && VW < 500 ? Math.max(0, 242 - gy * .46) : 0), s = Math.min(58, VW * .13) * (b.up ? .74 : 1); c.save(); c.globalAlpha = a; c.translate(VW / 2 + (1 - a) * 60, y);
   c.fillStyle = 'rgba(8,4,8,.82)'; c.beginPath(); const w = Math.min(VW * .48, 60 + b.txt.length * s * .62); c.moveTo(-w, -s * .5); c.quadraticCurveTo(0, -s * .8, w * .94, -s * .64); c.lineTo(w, -s * .2); c.lineTo(w * .9, s * .5); c.quadraticCurveTo(0, s * .68, -w * .93, s * .58); c.fill();
   c.font = `${s}px "Ma Shan Zheng","STXingkai","Kaiti SC",serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = b.col; c.fillText(b.txt, 0, 2); c.restore();
 }

@@ -292,8 +292,8 @@ function face(c, h, k) { const g = c.getContext('2d'), H = HERO[h], p = sample(C
 // 手机按键的位置和大小。按键编辑时用还没保存的那一份
 const keyEl = k => k[0] === 's' ? document.querySelector(`.sk[data-i="${k[1]}"]`) : $(k), keyOri = () => VW > VH ? 'l' : 'p';
 const keyClamp = (k, x, y) => { // 上边留给头像、暂停键和设置面板，免得按键盖住它们或者再也拖不出来
-  const e = keyEl(k), w = e.offsetWidth / 2 + 4, h = e.offsetHeight / 2 + 4; x = clamp(x, w, Math.max(w, VW - w)); let t = 56; const u = Math.max(1, parseFloat(document.documentElement.style.getPropertyValue('--u')) || 1); if (x - w < 120 * u) t = 138 * u;
-  if (UI.ked) { const r = $('ked').getBoundingClientRect(); if (x + w > r.left && x - w < r.right) t = Math.max(t, r.bottom); } return [x, clamp(y, Math.min(h + t, VH - h), Math.max(h, VH - h))];
+  const e = keyEl(k), w = e.offsetWidth / 2 + 4, h = e.offsetHeight / 2 + 4; x = clamp(x, w + SAFE.l, Math.max(w + SAFE.l, VW - w - SAFE.r)); let t = 56; const u = Math.max(1, parseFloat(document.documentElement.style.getPropertyValue('--u')) || 1); if (x - w < 120 * u) t = 138 * u;
+  if (UI.ked) { const r = $('ked').getBoundingClientRect(); if (x + w > r.left && x - w < r.right) t = Math.max(t, r.bottom); } return [x, clamp(y, Math.min(h + t, VH - h), Math.max(h, VH - h - SAFE.b * .5))];
 };
 function applyKeys() {
   const S = (UI.ked ? UI.ked.k : Save.d && Save.d.keys || {})[keyOri()] || {}, u = parseFloat(document.documentElement.style.getPropertyValue('--u')) || 1, vis = !$('hud').hidden;
@@ -307,11 +307,17 @@ function bindInput() {
   $('lob').querySelectorAll('button').forEach(b => { const on = v => () => { UI.hov = v && !b.disabled ? b.dataset.l : null; }; for (const t of ['pointerenter', 'focus', 'pointerdown']) b.addEventListener(t, on(1)); for (const t of ['pointerleave', 'blur', 'pointercancel']) b.addEventListener(t, on(0)); });
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) $('hud').addEventListener(t, e => UI.keyDrag(e), true);
   const pad = $('pad'); let pid = null; const mv = e => { const r = pad.getBoundingClientRect(), d = e.clientX - (r.left + r.width / 2); Input.mx = Math.abs(d) < r.width * .07 ? 0 : Math.sign(d); pad.children[0].className = 'l' + (Input.mx < 0 ? ' on' : ''); pad.children[1].className = 'r' + (Input.mx > 0 ? ' on' : ''); };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (_) { } mv(e); });
+  const grab = e => { e.preventDefault(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (_) { } mv(e); }; pad.addEventListener('pointerdown', grab);
   pad.addEventListener('pointermove', e => { if (e.pointerId === pid) mv(e); });
   const end = e => { if (e.pointerId === pid) { pid = null; Input.mx = 0; pad.children[0].className = 'l'; pad.children[1].className = 'r'; } }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, end);
-  const hold = (el, k) => { el.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); el.classList.add('press'); try { el.setPointerCapture(e.pointerId); } catch (_) { } Input.press(k); }); const up = () => { el.classList.remove('press'); if (k === 'atk') Input.atk = 0; }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, up); };
+  const near = [], hold = (el, k) => { const go = e => { e.preventDefault(); Snd.init(); el.classList.add('press'); try { el.setPointerCapture(e.pointerId); } catch (_) { } Input.press(k); }; near.push([el, go]); el.addEventListener('pointerdown', go); const up = () => { el.classList.remove('press'); if (k === 'atk') Input.atk = 0; }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, up); };
   hold($('atk'), 'atk'); hold($('jump'), 'jump'); hold($('dash'), 'dash'); document.querySelectorAll('.sk').forEach((b, i) => hold(b, 's' + i));
+  // 手指没按准也算：落在按键旁边 12 像素内就当按了最近的那个；左下角一整片都能控制左右移动
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || $('hud').hidden || W.paused || UI.ked || !$('modal').hidden) return; let b = null, m = 12;
+    for (const [el, go] of near) { const q = el.getBoundingClientRect(); if (!q.width) continue; const d = Math.hypot(e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2) - q.width / 2; if (d < m) { m = d; b = go; } }
+    if (b) return b(e); const q = pad.getBoundingClientRect(); if (pid === null && q.width && e.clientX > q.left - 70 && e.clientX < q.right + 46 && e.clientY > q.top - 60 && e.clientY < q.bottom + 60) grab(e);
+  });
   $('team').addEventListener('pointerdown', e => { const b = e.target.closest('.mem'); if (!b) return; if (W.tr) UI.trainPick(HORDER[(HORDER.indexOf(TR.hero) + 1) % HORDER.length]); else switchTo(+b.dataset.m); });
   const toggleAuto = () => { W.auto = !W.auto; Save.d.auto = W.auto; Save.save(); UI.hudT = 0; };
   const KM = { KeyJ: 'atk', KeyK: 'jump', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyL: 'dash', ShiftLeft: 'dash', KeyU: 's0', KeyI: 's1', KeyO: 's2', KeyP: 's3' }, K = Input.keys;
