@@ -115,7 +115,9 @@ const SKIN = {
   chen: { moon: { n: '霜月剑仙', look: { robe: 1, fxs: 'moon', col: '#8fb2e0', cc: '#4a6ea0', sash: '#9fd6d8', rim: 'rgba(226,238,242,.9)', cloth: [{ at: 'head', col: '#e3e8ea', edge: '#14100e', n: 10, l: 4.9, w: 2.9, g: 90, wind: 220 }, { at: 'head', col: '#f6f5f0', edge: '#14100e', n: 10, l: 4.8, w: 3.1, g: 330, wind: 175 }, { at: 'waist', col: '#9fd6d8', edge: '#14100e', n: 7, l: 4.8, w: 1.8, g: 420, wind: 175 }, { at: 'waist', col: '#4f7f80', edge: '#14100e', n: 5, l: 4.6, w: 1.6, g: 640, wind: 120 }] } } }
 };
 for (const h in SKIN) for (const k in SKIN[h]) SKIN[h][k].look = { ...HERO[h].look, ...SKIN[h][k].look };
-const skinOf = h => { const k = (Save.d && Save.d.skin || {})[h]; return SKIN[h] && Object.hasOwn(SKIN[h], k) ? k : ''; }, lookOf = (h, k = skinOf(h)) => k ? SKIN[h][k].look : HERO[h].look;
+// TRY：训练场里的试穿，只在内存里，离开训练场就清空，不碰存档
+let TRY = null;
+const skinOf = h => { const k = TRY && Object.hasOwn(TRY, h) ? TRY[h] : (Save.d && Save.d.skin || {})[h]; return SKIN[h] && Object.hasOwn(SKIN[h], k) ? k : ''; }, lookOf = (h, k = skinOf(h)) => k ? SKIN[h][k].look : HERO[h].look;
 const HORDER = ['yue', 'yu', 'quan', 'ye', 'chen'];
 
 // ---------- 敌人 ----------

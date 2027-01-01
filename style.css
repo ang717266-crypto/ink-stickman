@@ -60,15 +60,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .back,.bone{position:absolute;top:12px;background:rgba(16,10,14,.75);min-width:76px}.back{left:12px}.bone{right:12px}
 .side{max-height:60%;overflow-y:auto;touch-action:pan-y;background:#150d12;max-width:none}
 .side *{touch-action:pan-y}
-#hInfo h2{font:400 34px/1 var(--brush);color:var(--c);display:inline-block;margin-right:8px}
-#hInfo>p{font-size:15px;color:#dccfd0}
+#hInfo h2,#pInfo h2{font:400 34px/1 var(--brush);color:var(--c);display:inline-block;margin-right:8px}
+#hInfo>p,#pInfo>p{font-size:15px;color:#dccfd0}
 .stat{display:flex;gap:16px;margin:6px 0;font-size:15px;flex-wrap:wrap}.stat b{font-size:19px;color:#fff}
 .skr{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.12)}
 .skr .ic{position:relative;width:54px;height:54px;border-radius:50%;border:0;background:none;padding:0}
 .skr p{font-size:14px;color:#cfc1c2;line-height:1.35}.skr b small{font-weight:400;color:#cfc1c2;font-size:13px;margin-left:4px}
 .up{min-width:76px;min-height:46px;border-radius:10px;background:var(--hot);font-size:14px;line-height:1.2}
 .up:disabled{background:rgba(255,255,255,.1);color:#a99}
-#hInfo h3{font-size:16px;margin:14px 0 4px}
+#hInfo h3,#pInfo h3{font-size:16px;margin:14px 0 4px}
 #modal{background:rgba(8,4,7,.78);align-items:center;justify-content:center}
 #box{width:min(440px,92vw);max-height:94vh;overflow:auto;background:#1a1016;border-radius:16px;padding:20px;text-align:center}
 #box h2{font:400 54px/1 var(--brush);margin-bottom:6px}
@@ -120,7 +120,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* 宣纸底色上的文字改用墨色 */
 .mem small,#pick small,#prog,#boss b,#go,#combo span{color:#1a1310;text-shadow:0 0 3px #fff6e2,0 0 3px #fff6e2,0 0 6px #fff6e2}
 #combo,#go{text-shadow:0 0 4px #fff6e2}#combo b{color:#b5391f;text-shadow:0 0 4px #fff6e2}#coin{color:#8a4b08;text-shadow:0 0 3px #fff6e2,0 0 3px #fff6e2}
-@media(orientation:landscape) and (max-height:480px){.opts{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}.opts .tr:nth-child(-n+2){grid-column:1/-1}.tr{padding:3px 0}#box .tr button{padding:0 9px}}
+@media(orientation:landscape) and (max-height:480px){.opts{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}.opts .tr:nth-child(1),.opts .tr:nth-child(4){grid-column:1/-1}.tr{padding:3px 0}#box .tr button{padding:0 9px}}
 
 /* ---------- 大厅：月夜浮岛 ---------- */
 :root{--num:Georgia,"Songti SC","Noto Serif SC",serif;--pp:#f3e3c2;--pp2:#e7d0a3;--tx:#1c1410;--tx2:#5a4534;--red:#b32d1a}
@@ -190,7 +190,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .side{background:radial-gradient(ellipse at 20% 0,#fbf0d6,transparent 55%),linear-gradient(var(--pp),var(--pp2));color:var(--tx);box-shadow:-10px 0 26px rgba(40,20,8,.35)}
 .side .tabs{gap:4px}.side .tabs button{height:auto;min-height:74px;background:none;border-radius:0;color:var(--tx2);font:400 20px/1.1 var(--brush);display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end}
 .side .tabs canvas{width:46px;height:46px;border-radius:50%;background:var(--c);border:2px solid #2a1c14;opacity:.75}.side .tabs .on{background:none;color:var(--tx);font-weight:400}.side .tabs .on canvas{width:54px;height:54px;opacity:1;box-shadow:0 0 0 2px #fdf0d2,0 0 0 5px var(--c)}.side .tabs .off canvas{filter:grayscale(1)}
-#hInfo h2{color:var(--tx);font-size:42px}#hInfo>p,.skr p,.skr b small{color:var(--tx2)}#hInfo h3{font:400 26px/1 var(--brush);margin:18px 0 6px}
+#hInfo h2,#pInfo h2{color:var(--tx);font-size:42px}#hInfo>p,#pInfo>p,.skr p,.skr b small{color:var(--tx2)}#hInfo h3,#pInfo h3{font:400 26px/1 var(--brush);margin:18px 0 6px}
 .stat b{color:var(--red)}.skr{grid-template-columns:54px 1fr auto;border-top-color:rgba(60,35,15,.22)}.skr .gr{border:2px solid var(--c,#8a7453);color:var(--c,#8a7453);font:400 28px/1 var(--brush)}
 .side .btn{background:var(--tx);color:#fbeed2;border-radius:6px}.side .btn.hot,.up{background:var(--red);color:#fff6e2}.up{border-radius:6px}.up:disabled{background:#d5bf95;color:#6f5a3e}.side .btn:disabled{opacity:1;background:#d5bf95;color:#6f5a3e}
 .back,.bone{border-radius:6px;color:#fbeed2}
@@ -213,3 +213,21 @@ body:not([data-in=kb]) #pad.cus{position:fixed;left:var(--cx);top:var(--cy);bott
 @media(max-width:430px){#ked{grid-template-columns:1fr}#kedS,#kedB{justify-content:center}#kedB button{flex:1}}
 #box .row{flex-wrap:wrap}#box .row .btn{white-space:nowrap;flex:1 1 auto}
 
+
+/* 训练场：选英雄、属性调试 */
+.ptt{font:400 30px/1 var(--brush);margin:2px 0 8px;color:var(--tx)}.ptt small{font:14px/1 sans-serif;color:var(--tx2);margin-left:10px}
+.side #pTabs button{min-width:0;font-size:19px;padding:0 1px}#pTabs small{font:12px/1.2 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;white-space:nowrap}
+#pInfo .try{color:var(--red);margin:4px 0}#pInfo .stat{gap:4px 14px;font-size:14px}#pInfo .stat b{font-size:16px}
+.pfx{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.pfx button{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--tx);min-height:64px}.pfx img{width:52px;height:52px}.pfx small{font-size:13px;line-height:1.2}
+.pgo{position:sticky;bottom:-18px;margin:8px -16px -18px;padding:10px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--pp2) 22%);display:flex}.pgo .btn{min-height:54px;font:400 27px/1 var(--brush)}
+#pBack{min-width:96px}
+#modf{margin-top:5px;min-height:44px;padding:3px 14px;border-radius:8px;background:#b32d1a;color:#fff;font-size:13px;line-height:1.25;border:1.5px solid #ffd34a;box-shadow:0 1px 5px rgba(0,0,0,.45)}#modf b{display:block;font-size:13px;color:#ffe08a}
+#box .atip{font-size:14px;color:#cfc1c2;margin:2px 0 6px}.attrs{display:grid;gap:4px 22px}.at{display:grid;grid-template-columns:1fr 44px 104px 44px;gap:0 6px;align-items:center;text-align:left}.at label{font-size:15px;line-height:1.2}.at small{display:block;color:#b9a9aa;font-size:13px}
+.at button{width:44px;height:44px;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font-size:20px}.at .ai{position:relative;display:block}.at input{width:100%;height:44px;border-radius:8px;border:1.5px solid #6b5560;background:#0d070b;color:#fff;font:700 17px/1 var(--num);text-align:center;padding:0 6px;user-select:text;-webkit-user-select:text;touch-action:auto!important}.at i+*,.ai:has(i) input{padding-right:24px}.at .ai i{position:absolute;right:9px;top:0;line-height:44px;font-style:normal;font-size:14px;color:#cfc1c2;pointer-events:none}
+.at.chg input{border-color:#ffd34a;color:#ffd34a}.at.bad input{border-color:#ff5a44;color:#ff8a7a}.at em{grid-column:1/-1;font-style:normal;font-size:13px;line-height:1.2;color:#ff8a7a;text-align:right;min-height:0}
+#atMsg{min-height:22px;font-size:14px;color:#8ff0b0}#atMsg.bad{color:#ff8a7a}
+@media(orientation:landscape){.attrs:where(*){grid-template-columns:1fr}#box:has(.attrs){width:min(700px,94vw)}.attrs{grid-template-columns:1fr 1fr}}
+@media(orientation:landscape) and (max-width:700px){.at{grid-template-columns:1fr 44px 72px 44px;gap:0 4px}.at label{font-size:14px;white-space:nowrap}.at small{font-size:12px}.attrs{gap:4px 12px}}
+@media(orientation:landscape) and (max-height:480px){.ptt{float:none;font-size:25px;margin-bottom:4px}#box .atip{display:inline}#modf{min-height:36px;padding:1px 12px}#modf b{display:inline;margin-left:6px}}
+@media(max-width:360px){.at{grid-template-columns:1fr 44px 88px 44px}.skins b{font-size:18px}}
+@media(orientation:landscape) and (max-width:700px){#modf{position:fixed;left:240px;top:50px;margin:0;padding:2px 10px;white-space:nowrap}#modf b{display:block;margin:0}}

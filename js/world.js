@@ -18,7 +18,7 @@ function base(x, team, D) {
 }
 function makeHero(id, x) {
   const D = HERO[id], s = heroStat(id), f = base(x, 0, D);
-  return Object.assign(f, { h: id, look: lookOf(id), hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
+  return Object.assign(f, { h: id, look: lookOf(id), hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, msp: D.sp, cdm: 1.8, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
 }
 function spawn(k, x) {
   const D = FOE[k], p = W.pow, f = base(clamp(x, W.x0 + 30, W.x1 - 30), 1, D);
@@ -31,6 +31,7 @@ function spawn(k, x) {
 }
 
 function newWorld(mode, theme) {
+  if (mode !== 'train' && mode !== 'show') TRY = null; // 试穿不带出训练场
   W = { mode, theme, t: 0, heroes: [], foes: [], shots: [], zones: [], parts: [], sched: [], lead: 0, x0: 0, x1: ARENA, stop: 0, slow: 1, slowT: 0, dark: 0, shake: 0, flash: 0, fcol: '#fff', cam: { x: 200, vw: 600, z: 1 }, combo: 0, comboT: 0, maxCombo: 0, coins: 0, kills: 0, downs: 0, pow: { hp: 1, atk: 1 }, seg: -1, segs: [], boss: null, state: 'play', banner: null, bt: 0, loot: [], auto: false, time: 0 };
   return W;
 }
@@ -100,7 +101,7 @@ function damage(src, t, o, dir) {
   const mid = t.y + 46 * t.s, px = t.x - dir * 8 * t.s;
   // 盾兵：正面格挡，震地、虎啸等破盾技或背后攻击有效
   if (t.D.shield && !t.stunT && !t.air && !o.brk && dir === -t.dir && !(t.act && t.act.t > .5)) { t.guard = (t.guard || 0) + 1; Snd.play('block'); sparks(px, mid, '#ffe2a0', 6, 220); if (t.guard % 2) text(t.x, mid + 30, '格挡', '#cfc6bd', 14); if (t.guard > 5) { t.guard = 0; t.stunT = 1.6; t.act = null; text(t.x, mid + 40, '破盾！', '#ffd34a', 20); } return true; }
-  let d = src.atk * o.m * rnd(.92, 1.08) * (1 - t.def); const crit = !src.team && Math.random() < src.crit; if (crit) d *= 1.8;
+  let d = src.atk * o.m * rnd(.92, 1.08) * (1 - t.def); const crit = !src.team && Math.random() < src.crit; if (crit) d *= src.cdm || 1.8;
   if (o.sk) d *= o.sk; else if (src.act && src.act.sk) d *= src.act.sk;
   if (!t.team && W.heroes[W.lead] !== t) d *= .45; if (!src.team && W.heroes[W.lead] !== src) d *= .6;
   if (t.stunT > 0 && t.D.boss) d *= 1.35;
@@ -231,7 +232,7 @@ function stepFighter(f, dt) {
       else if (!A.sk && !f.team && A.i >= d.ev.length && ctl.mx && A.t > d.dur * .7) f.act = null;
     }
   } else {
-    const sp = f.D.sp * (ctl.sp || 1) * (f.mslow > W.t ? .5 : 1); /* mslow：天罚剑阵减速，只影响移动 */ f.vx = lerp(f.vx, ctl.mx * sp, 1 - Math.exp(-dt * (f.y > 2 ? 7 : 18))); if (ctl.mx && !ctl.back) f.dir = Math.sign(ctl.mx); run = Math.abs(f.vx) > 22;
+    const sp = (f.msp ?? f.D.sp) * (ctl.sp || 1) * (f.mslow > W.t ? .5 : 1); /* mslow：天罚剑阵减速，只影响移动 */ f.vx = lerp(f.vx, ctl.mx * sp, 1 - Math.exp(-dt * (f.y > 2 ? 7 : 18))); if (ctl.mx && !ctl.back) f.dir = Math.sign(ctl.mx); run = Math.abs(f.vx) > 22;
   }
   // 重力
   const leaping = f.act && f.act.d.leap;
@@ -393,10 +394,24 @@ function aiFoe(f, dt) {
 
 // ---------- 训练场 ----------
 const TR = { hero: 'yue', foe: 'w', n: 1, fight: 0, cd: 0, speed: 1, bones: 0 }; // 选项在本次打开期间保留
-function startTrain() { newWorld('train', 0); W.tr = { sum: 0, t0: 0, t1: -9, max: 0, hits: 0 }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); banner('训练场', '#fff'); }
+function startTrain() { newWorld('train', 0); W.tr = { sum: 0, t0: 0, t1: -9, max: 0, hits: 0, mod: {} }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); banner('训练场', '#fff'); }
+// 临时属性只放在 W.tr.mod 里，W 一换就没了；正式属性永远从存档重新算，所以恢复默认不会有误差
+// 以后接联机时，正式战斗只能用服务器算出的属性，不能收这里的数值
+const ATTR = { hp: { n: '生命上限', lo: 1, hi: 999999, st: 100 }, atk: { n: '攻击力', lo: 1, hi: 99999, st: 5 }, def: { n: '减伤', lo: 0, hi: 90, st: 5, pc: 1 }, sp: { n: '移动速度', lo: 50, hi: 800, st: 10 }, crit: { n: '暴击率', lo: 0, hi: 100, st: 5, pc: 1 }, cdm: { n: '暴击伤害', lo: 100, hi: 1000, st: 10, pc: 1 } };
+const r1 = v => Math.round(v * 10) / 10;
+function attrBase(h) { const s = heroStat(h), D = HERO[h]; return { hp: s.hp, atk: r1(s.atk), def: r1(D.def * 100), sp: D.sp, crit: r1(s.crit * 100), cdm: 180 }; }
+// 返回 { v } 或 { err }。只认普通的十进制写法，别的一律退回
+function attrParse(k, txt) {
+  const A = ATTR[k], s = String(txt).normalize('NFKC').trim().replace(/%$/, '').trim(), u = A.pc ? '%' : ''; if (!s) return { err: '请填数字' }; if (/^-/.test(s)) return { err: '不能是负数' }; if (!/^\d{1,9}(\.\d{1,4})?$/.test(s)) return { err: '请填普通数字' };
+  const v = k === 'hp' ? Math.round(+s) : r1(+s); return v < A.lo || v > A.hi ? { err: `范围 ${A.lo}${u} 到 ${A.hi}${u}` } : { v };
+}
+function attrPut(f) { // 先回到正式属性，再盖上临时数值
+  const s = heroStat(f.h), m = W.tr.mod, D = f.D; f.mhp = m.hp ?? s.hp; f.atk = m.atk ?? s.atk; f.def = m.def === undefined ? D.def : m.def / 100; f.msp = m.sp ?? D.sp; f.crit = m.crit === undefined ? s.crit : m.crit / 100; f.cdm = m.cdm === undefined ? 1.8 : m.cdm / 100; f.hp = f.mhp;
+}
 // 换人或重置：统计归零，飞行物、残影、延时伤害和慢动作全部清掉，木桩回到原位
 function trainReset() { Object.assign(W.tr, { sum: 0, t0: W.t, t1: -9, max: 0, hits: 0 }); W.parts = []; W.sched = []; W.zones = []; W.shots = []; W.dark = W.slowT = W.stop = W.flash = W.shake = W.punch = W.hurt = 0; trainFoes(); for (const e of W.foes) e.spawn = 0; }
-function trainHero(h) { TR.hero = h; const o = W.heroes[0], f = makeHero(h, o.x); f.dir = o.dir; f.cds = [0, 0, 0, 0]; f.inv = .3; W.heroes = [f]; W.lead = 0; trainReset(); smoke(f.x, 26); }
+// keep：只换皮肤时保留临时属性；换英雄一律清空
+function trainHero(h, keep) { if (!keep || h !== TR.hero) W.tr.mod = {}; TR.hero = h; W.combo = W.comboT = 0; const o = W.heroes[0], f = makeHero(h, o.x); f.dir = o.dir; f.cds = [0, 0, 0, 0]; f.inv = .3; attrPut(f); W.heroes = [f]; W.lead = 0; trainReset(); smoke(f.x, 26); }
 function trainFoes() {
   W.foes = []; W.zones = []; W.shots = []; W.sched = W.sched.filter(() => 0); W.boss = null; const D = FOE[TR.foe], n = D.boss ? 1 : TR.n;
   for (let i = 0; i < n; i++) { const e = spawn(TR.foe, 520 + i * 70), h = e.mhp; e.home = e.x; e.hp = e.mhp = 1e7; e.spawn = D.post ? 0 : .3; if (D.boss) e.pmax = h * .2; }

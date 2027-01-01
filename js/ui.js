@@ -26,7 +26,7 @@ const skCost = l => Math.round(80 * Math.pow(1.42, l - 1)), gCost = e => Math.ro
 
 const UI = {
   ch: 0, hero: 'yue', hudT: 0, hint: null,
-  show(id) { for (const s of ['home', 'heroes', 'modal', 'hud']) $(s).hidden = s !== id; if (id === 'hud') applyKeys(); },
+  show(id) { for (const s of ['home', 'heroes', 'pre', 'modal', 'hud']) $(s).hidden = s !== id; if (id === 'hud') applyKeys(); },
   home(keep) {
     { const D = Save.d, t = D.team.filter(unlocked); if (t.length !== D.team.length) D.team = t.length ? t : ['yue']; } // 旧存档里可能有现在还没解锁的英雄
     this.show('home'); Snd.fight = false; const n = nextStage(); this.ch = this.ch ?? 0;
@@ -90,22 +90,57 @@ const UI = {
     const team = Save.d.team.filter(unlocked); startStage(i, team.length ? team : ['yue']); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.trainBar(); this.buildTeam(); this.syncLead(true); $('tip').hidden = true;
     this.tip(''); this.hint = undefined; this.mark(null);
   },
+  // 进训练场前先选英雄和皮肤。能试没解锁的，只记在 TRY 里
+  preTrain(h = TR.hero) { TRY = {}; this.preOn(h); this.show('pre'); $('pre').querySelector('.panel').scrollTop = 0; },
+  preOn(h) {
+    TR.hero = h; const land = VW > VH; newWorld('show', HORDER.indexOf(h) % 3); W.cam.z = land ? 1.15 : 1.25; W.cam.x = land ? 265 : 262; W.x1 = 620; W.heroes = [makeHero(h, 200)]; W.heroes[0].cds = [0, 0, 0, 0]; const e = spawn('g', 325); e.spawn = 0; e.home = 325; e.mhp = e.hp = 1e9; this.preInfo();
+  },
+  preInfo() {
+    const h = TR.hero, H = HERO[h], k = skinOf(h), B = attrBase(h);
+    $('pTabs').innerHTML = HORDER.map(q => `<button data-y="${q}" class="${q === h ? 'on' : ''}" aria-pressed="${q === h}" style="--c:${lookOf(q).col}"><canvas width="100" height="100"></canvas>${nick(q)}<small>${skinName(q)}</small></button>`).join(''); $('pTabs').querySelectorAll('canvas').forEach((c, i) => face(c, HORDER[i]));
+    $('pInfo').style.setProperty('--c', lookOf(h).cc || lookOf(h).col);
+    $('pInfo').innerHTML = `<h2>${H.n}</h2><span>${H.role}</span>${unlocked(h) ? '' : '<p class="try">还没解锁，这里可以试用，不会解锁到存档里。</p>'}
+<h3>皮肤</h3><div class="skins">${skinKeys(h).map(q => `<button data-z="${q}" class="${q === k ? 'on' : ''}" aria-pressed="${q === k}"><canvas width="200" height="260"></canvas><b>${q ? SKIN[h][q].n : '默认外观'}</b><small>${q === k ? '已选' : '点击试穿'}</small></button>`).join('')}</div>
+<h3>技能特效预览</h3><div class="pfx">${H.sk.map((s, i) => `<button data-p="${i}" aria-label="预览${s.n}"><img src="${iconURL(h, i)}" alt="" draggable="false"><small>${s.n}</small></button>`).join('')}</div>
+<h3>正式属性</h3><div class="stat"><span>武器 <b>${WPN[H.look.wp]}</b></span>${Object.keys(ATTR).map(a => `<span>${ATTR[a].n} <b>${B[a]}${ATTR[a].pc ? '%' : ''}</b></span>`).join('')}</div>`;
+    $('pInfo').querySelectorAll('.skins button').forEach(b => full(b.firstChild, h, b.dataset.z));
+  },
+  preSkin(k) { const h = TR.hero, f = W.heroes[0]; TRY[h] = k; f.look = lookOf(h); f.cl = null; f.act = null; W.parts = []; W.sched = []; W.shots = []; W.zones = []; smoke(f.x, 26); this.preInfo(); },
+  trainSkin(k) { const h = TR.hero; if (!skinKeys(h).includes(k)) return; (TRY = TRY || {})[h] = k; trainHero(h, 1); this.trainLook(); },
+  trainLook() { $('pick').innerHTML = ''; this.buildTeam(); this.syncLead(true); this.hudT = 0; this.pickBar(); this.modBar(); },
+  modBar() { const n = W.tr ? Object.keys(W.tr.mod).length : 0; $('modf').hidden = !n; if (n) $('modf').innerHTML = `训练专用属性<b>已调整 ${n} 项</b>`; },
+  // 属性调试。输入框里的内容先放着，点“应用”才生效
+  attrBox(msg = '', bad) {
+    W.paused = 1; $('modal').hidden = false; const h = TR.hero, B = attrBase(h), m = W.tr.mod;
+    $('box').innerHTML = `<h2 id="attrBox">属性调试</h2><p class="atip">${nick(h)}　只在这次训练里有效，退出或换英雄就清掉</p><div class="attrs">${Object.keys(ATTR).map(a => { const A = ATTR[a], u = A.pc ? '%' : ''; return `<div class="at" data-at="${a}"><label for="at-${a}">${A.n}<small>正式 ${B[a]}${u}</small></label><button data-b="-${a}" aria-label="${A.n}减少">－</button><span class="ai"><input id="at-${a}" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="${m[a] ?? B[a]}">${u ? `<i>${u}</i>` : ''}</span><button data-b="+${a}" aria-label="${A.n}增加">＋</button><em></em></div>`; }).join('')}</div>
+<p id="atMsg" role="status" class="${bad ? 'bad' : ''}">${msg}</p><div class="row"><button class="btn" data-b="back">返回</button><button class="btn" data-b="reset">恢复默认属性</button><button class="btn hot" data-b="apply">应用</button></div>`; this.attrChk();
+  },
+  attrChk() {
+    const B = attrBase(TR.hero), out = {}; let bad = 0; $('box').querySelectorAll('.at').forEach(d => { const k = d.dataset.at, r = attrParse(k, d.querySelector('input').value), on = !r.err && r.v !== B[k]; if (r.err) bad++; else if (on) out[k] = r.v; d.classList.toggle('bad', !!r.err); d.classList.toggle('chg', on); d.querySelector('em').textContent = r.err || ''; d.querySelector('input').setAttribute('aria-invalid', !!r.err); }); return bad ? null : out;
+  },
+  attrAct(v) {
+    if (v === 'back') return this.trainMenu(); if (v === 'open') return this.attrBox();
+    if (v === 'reset') { W.tr.mod = {}; this.attrDone(); return this.attrBox('已恢复正式属性，生命回满。'); }
+    if (v === 'apply') { const o = this.attrChk(); if (!o) { $('atMsg').textContent = '有数值不对，还没有应用。'; $('atMsg').className = 'bad'; return; } W.tr.mod = o; this.attrDone(); const n = Object.keys(o).length; return this.attrBox(n ? `已应用，调整了 ${n} 项，生命回满。` : '已应用，现在都是正式属性。'); }
+    const k = v.slice(1), A = ATTR[k], e = $('at-' + k); if (!A) return; const r = attrParse(k, e.value), c = r.err ? (W.tr.mod[k] ?? attrBase(TR.hero)[k]) : r.v; e.value = clamp(r1(c + (v[0] === '-' ? -A.st : A.st)), A.lo, A.hi); $('atMsg').textContent = ''; this.attrChk();
+  },
+  attrDone() { attrPut(W.heroes[0]); Object.assign(W.tr, { sum: 0, t0: W.t, t1: -9, max: 0, hits: 0 }); this.hudT = 0; this.tip(''); this.modBar(); },
   // 训练场：单人对木桩或敌人，选项随时可改
-  train() { startTrain(); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.buildTeam(); this.syncLead(true); this.hint = undefined; this.mark(null); this.trainBar(); this.tip(Input.kb ? '按 1 到 5 换英雄，R 重置木桩，T 慢放，Esc 打开训练设置' : '点左上角的头像选英雄，右上角可以重置木桩、慢放、换对手'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 5000); },
-  trainBar() { const t = !!W.tr; $('auto').hidden = $('coin').hidden = t; $('slow').hidden = $('dummy').hidden = $('pick').hidden = !t; if (t) this.pickBar(); $('pause').textContent = t ? '设置' : '暂停'; $('pause').setAttribute('aria-label', t ? '训练设置' : '暂停'); const s = TR.speed; $('slow').textContent = s === 1 ? '慢放' : s === .5 ? '½ 速' : '¼ 速'; $('slow').classList.toggle('on', s < 1); },
+  train() { startTrain(); $('pick').innerHTML = ''; this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.buildTeam(); this.syncLead(true); this.hint = undefined; this.mark(null); this.trainBar(); this.tip(Input.kb ? '按 1 到 5 换英雄，R 重置木桩，T 慢放，Esc 打开训练设置' : '点左上角的头像换英雄，点“设置”可以换皮肤、调属性、换对手'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 5000); },
+  trainBar() { const t = !!W.tr; $('auto').hidden = $('coin').hidden = t; $('slow').hidden = $('dummy').hidden = $('pick').hidden = !t; if (t) this.pickBar(); $('pause').textContent = t ? '设置' : '暂停'; $('pause').setAttribute('aria-label', t ? '训练设置' : '暂停'); const s = TR.speed; $('slow').textContent = s === 1 ? '慢放' : s === .5 ? '½ 速' : '¼ 速'; $('slow').classList.toggle('on', s < 1); this.modBar(); },
   // 全部英雄排成一行，点谁换谁，没解锁的也能试
   pickBar() {
-    const el = $('pick'); if (!el.children.length) { el.innerHTML = HORDER.map(h => `<button data-pick="${h}" style="--c:${HERO[h].look.col}" aria-label="换成${nick(h)}"><canvas width="100" height="100"></canvas><small>${nick(h)}</small></button>`).join(''); [...el.children].forEach((b, i) => { face(b.querySelector('canvas'), HORDER[i]); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.init(); if (TR.hero !== HORDER[i]) this.trainPick(HORDER[i]); }); b.addEventListener('click', e => { if (!e.detail && TR.hero !== HORDER[i]) this.trainPick(HORDER[i]); }); }); }
+    const el = $('pick'); if (!el.children.length) { el.innerHTML = HORDER.map(h => `<button data-pick="${h}" style="--c:${lookOf(h).col}" aria-label="换成${nick(h)}"><canvas width="100" height="100"></canvas><small>${nick(h)}</small></button>`).join(''); [...el.children].forEach((b, i) => { face(b.querySelector('canvas'), HORDER[i]); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.init(); if (TR.hero !== HORDER[i]) this.trainPick(HORDER[i]); }); b.addEventListener('click', e => { if (!e.detail && TR.hero !== HORDER[i]) this.trainPick(HORDER[i]); }); }); }
     for (const b of el.children) { const on = b.dataset.pick === TR.hero; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   },
   trainSlow() { TR.speed = TR.speed === 1 ? .5 : TR.speed === .5 ? .25 : 1; this.trainBar(); },
   trainReset() { trainReset(); this.hudT = 0; this.tip('木桩和伤害统计已重置'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 1400); },
-  trainPick(h) { trainHero(h); this.buildTeam(); this.syncLead(true); this.hudT = 0; this.pickBar(); },
+  trainPick(h) { trainHero(h); this.modBar(); this.buildTeam(); this.syncLead(true); this.hudT = 0; this.pickBar(); },
   trainMenu() {
     W.paused = 1; $('modal').hidden = false; const top = $('box').scrollTop, row = (n, k, o, no = () => 0) => `<div class="tr"><span>${n}</span><div>${o.map(([v, t]) => `<button data-o="${k}" data-w="${v}" class="${String(TR[k]) === String(v) ? 'on' : ''}"${no(v) ? ' disabled' : ''}>${t}</button>`).join('')}</div></div>`;
-    $('box').innerHTML = `<h2>训练场</h2><div class="opts">${row('英雄', 'hero', HORDER.map(h => [h, nick(h)]))}${row('对手', 'foe', ['w', 'g', 's', 'a', 'h', 'B', 'T', '2', '3'].map(k => [k, FOE[k].n]))}${row('数量', 'n', [[1, '1 个'], [3, '3 个']])}${row('对手动作', 'fight', [[0, '站着挨打'], [2, '左右移动'], [1, '会还手']], v => v && FOE[TR.foe].post)}${row('技能冷却', 'cd', [[0, '取消'], [1, '正常']])}${row('速度', 'speed', [[1, '正常'], [.5, '½'], [.25, '¼']])}${row('显示', 'bones', [[0, '剪影'], [1, '骨骼']])}</div><div class="row"><button class="btn" data-a="home">退出</button>${Input.kb ? '' : '<button class="btn" data-a="keys">按键设置</button>'}<button class="btn hot" data-a="resume">继续</button></div>`; $('box').scrollTop = top;
+    $('box').innerHTML = `<h2>训练场</h2><div class="opts">${row('更换英雄', 'hero', HORDER.map(h => [h, nick(h)]))}<div class="tr"><span>更换皮肤</span><div>${skinKeys(TR.hero).map(k => `<button data-z="${k}" class="${k === skinOf(TR.hero) ? 'on' : ''}" aria-pressed="${k === skinOf(TR.hero)}">${k ? SKIN[TR.hero][k].n : '默认外观'}</button>`).join('')}</div></div><div class="tr"><span>属性调试</span><div><button data-b="open" class="${Object.keys(W.tr.mod).length ? 'on' : ''}">${Object.keys(W.tr.mod).length ? `已调整 ${Object.keys(W.tr.mod).length} 项` : '打开面板'}</button></div></div>${row('对手', 'foe', ['w', 'g', 's', 'a', 'h', 'B', 'T', '2', '3'].map(k => [k, FOE[k].n]))}${row('数量', 'n', [[1, '1 个'], [3, '3 个']])}${row('对手动作', 'fight', [[0, '站着挨打'], [2, '左右移动'], [1, '会还手']], v => v && FOE[TR.foe].post)}${row('技能冷却', 'cd', [[0, '取消'], [1, '正常']])}${row('游戏速度', 'speed', [[1, '正常'], [.5, '½'], [.25, '¼']])}${row('骨骼显示', 'bones', [[0, '剪影'], [1, '骨骼']])}</div><div class="row"><button class="btn" data-a="home">退出</button>${Input.kb ? '' : '<button class="btn" data-a="keys">按键设置</button>'}<button class="btn hot" data-a="resume">继续</button></div>`; $('box').scrollTop = top;
   },
-  trainSet(k, v) { if (k === 'fight' && +v && FOE[TR.foe].post) return; TR[k] = k === 'hero' || k === 'foe' ? v : +v; if (FOE[TR.foe].post) TR.fight = 0; /* 木桩只能站着挨打 */ if (k === 'hero') this.trainPick(v); if (k === 'foe' || k === 'n') trainFoes(); if (k === 'fight') for (const f of W.foes) f.act = null; this.trainBar(); this.trainMenu(); },
+  trainSet(k, v) { if (k === 'hero' && v === TR.hero) return; if (k === 'fight' && +v && FOE[TR.foe].post) return; TR[k] = k === 'hero' || k === 'foe' ? v : +v; if (FOE[TR.foe].post) TR.fight = 0; /* 木桩只能站着挨打 */ if (k === 'hero') this.trainPick(v); if (k === 'foe' || k === 'n') trainFoes(); if (k === 'fight') for (const f of W.foes) f.act = null; this.trainBar(); this.trainMenu(); },
   // 手机按键设置：直接拖真正的按键，松手就是它在战斗里的位置
   keyEdit(from) {
     const h = W.heroes[W.lead] ? W.heroes[W.lead].h : Save.d.team[0]; this.ked = { from, k: JSON.parse(JSON.stringify(Save.d.keys || {})), sel: 'atk', drag: null }; W.paused = from === 'home' ? 0 : 1; this.show('hud'); $('hud').classList.add('edit'); $('ked').hidden = false; this.mark(null);
@@ -186,7 +221,7 @@ const UI = {
     this.tutStep();
   },
   result(win) {
-    if (W.ended) return; W.ended = 1; const D = Save.d, i = W.stage, end = W.mode === 'endless', list = []; let st = 0;
+    if (W.ended || W.tr) return; W.ended = 1; const D = Save.d, i = W.stage, end = W.mode === 'endless', list = []; let st = 0;
     let coins = W.coins, xp = end ? W.wave * 26 : win ? 70 + i * 34 : 20 + i * 8;
     if (win && i === 0) D.tut = 2;
     if (win) { st = 1 + (W.downs === 0 ? 1 : 0) + (W.time < 120 + (i % 4 === 3 ? 30 : 0) ? 1 : 0); if (!D.stars[i]) coins += 100 + i * 40; const before = HORDER.filter(unlocked); D.stars[i] = Math.max(D.stars[i] || 0, st); for (const h of HORDER) if (unlocked(h) && !before.includes(h)) { list.push(`<li style="color:${HERO[h].look.col}">新英雄加入：${HERO[h].n}（${HERO[h].role}）</li>`); if (D.team.length < 3) D.team.push(h); } }
@@ -199,6 +234,7 @@ const UI = {
   },
   pause() { if (W.state !== 'play' || $('hud').hidden || this.ked) return; if (W.tr) return this.trainMenu(); W.paused = 1; $('modal').hidden = false; $('box').innerHTML = `<h2>暂停</h2><p>${Input.kb ? 'A D 移动　J / 左键 攻击　K / 空格 跳<br>L / 右键 闪避　U I O 技能　P 大招<br>1 2 3 换人　T 自动　Esc 继续' : '箭头移动，按住“攻”连招，点头像换人。空中可以再跳一次。'}</p><div class="row"><button class="btn" data-a="home">退出</button>${W.tut ? '<button class="btn" data-a="skip">跳过教学</button>' : ''}${Input.kb ? '' : '<button class="btn" data-a="keys">按键</button>'}<button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button><button class="btn hot" data-a="resume">继续</button></div>`; },
   heroes(h = this.hero, to) {
+    TRY = null;
     this.hero = h; this.show('heroes'); const H = HERO[h], ok = unlocked(h), D = Save.d, land = VW > VH;
     newWorld('show', HORDER.indexOf(h) % 3); W.cam.z = land ? 1.15 : 1.25; W.cam.x = land ? 265 : 262; W.x1 = 620; W.heroes = [makeHero(h, 200)]; W.heroes[0].cds = [0, 0, 0, 0]; const e = spawn('g', 325); e.spawn = 0; e.home = 325; e.mhp = e.hp = 1e9;
     this.heroInfo(); const p = $('heroes').querySelector('.panel'), q = to && $('hInfo').querySelector(to); p.scrollTop = 0; if (q) p.scrollTop = q.getBoundingClientRect().top - p.getBoundingClientRect().top - ($('hTabs').offsetHeight || 0) - 8;
@@ -215,6 +251,7 @@ ${H.sk.map((s, i) => { const l = Save.sk(h, i), c = skCost(l); return `<div clas
     $('hInfo').querySelectorAll('.skins button').forEach(b => full(b.firstChild, h, b.dataset.k)); sc.scrollTop = top;
   }
 };
+const WPN = { gsword: '重剑', bow: '长弓', fist: '拳套', dagger: '双刃', jian: '长剑' }, skinKeys = h => ['', ...Object.keys(SKIN[h] || {})], skinName = h => { const k = skinOf(h); return k ? SKIN[h][k].n : '默认外观'; };
 // 敌人头像：同一套骨骼模型，裁到肩膀
 function bust(c, k) {
   const g = c.getContext('2d'), D = FOE[k], w = c.width; g.fillStyle = D.boss ? '#b5452c' : D.elite ? '#c98a2f' : '#cdb083'; g.fillRect(0, 0, w, w); g.fillStyle = paper(g); g.fillRect(0, 0, w, w); g.save(); g.scale(w / 100, w / 100);
@@ -238,6 +275,8 @@ function applyKeys() {
   if (UI.ked && vis) UI.keyPanel();
 }
 function bindInput() {
+  $('box').addEventListener('input', e => { if (e.target.closest('.at')) { $('atMsg').textContent = ''; UI.attrChk(); } });
+  $('modf').addEventListener('pointerup', () => { if (W.tr) UI.attrBox(); });
   $('mapBg').addEventListener('click', () => UI.mapShow(false));
   $('lob').querySelectorAll('button').forEach(b => { const on = v => () => { UI.hov = v && !b.disabled ? b.dataset.l : null; }; for (const t of ['pointerenter', 'focus', 'pointerdown']) b.addEventListener(t, on(1)); for (const t of ['pointerleave', 'blur', 'pointercancel']) b.addEventListener(t, on(0)); });
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) $('hud').addEventListener(t, e => UI.keyDrag(e), true);
@@ -253,8 +292,9 @@ function bindInput() {
   const ax = () => { Input.mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); };
   addEventListener('keydown', e => {
     if (UI.ked) { if (e.code === 'Escape') UI.keyAct('cancel'); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA') return;
-    if (!$('modal').hidden) { const q = s => $('box').querySelector(s); if (e.code === 'Escape' && q('[data-a="resume"]')) q('[data-a="resume"]').click(); else if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); q('.hot').click(); } return; }
+    if (!$('modal').hidden) { const q = s => $('box').querySelector(s); if (q('#attrBox')) { if (e.code === 'Escape') UI.attrAct('back'); else if (e.code === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); UI.attrAct('apply'); } return; } if (e.code === 'Escape' && q('[data-a="resume"]')) q('[data-a="resume"]').click(); else if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); q('.hot').click(); } return; }
     if (!$('home').hidden && !$('map').hidden) { if (e.code === 'Escape') UI.mapShow(false); return; }
+    if (!$('pre').hidden) { if (e.code === 'Escape') UI.home(); else if (e.code === 'Enter' && e.target.tagName !== 'BUTTON') UI.train(); return; }
     if (!$('heroes').hidden && e.code === 'Escape') { $('hBack').click(); return; }
     if ($('hud').hidden) return; if (e.code === 'KeyR' && W.tr) UI.trainReset(); if (e.code === 'KeyT') W.tr ? UI.trainSlow() : toggleAuto(); Snd.init(); K[e.code] = 1; ax(); if (KM[e.code]) { e.preventDefault(); Input.press(KM[e.code]); } if (W.tr && /^Digit[12345]$/.test(e.code)) UI.trainPick(HORDER[+e.code[5] - 1]); else if (/^Digit[123]$/.test(e.code)) switchTo(+e.code[5] - 1); if (e.code === 'Escape') UI.pause(); });
   addEventListener('keyup', e => { K[e.code] = 0; ax(); if (e.code === 'KeyJ') Input.atk = 0; });
@@ -273,7 +313,7 @@ function bindInput() {
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, D = Save.d; if (!b.closest('#hud')) Snd.play('tap');
     if (d.c) { UI.ch = +d.c; UI.home(true); } else if (b.id === 'bMap') UI.mapShow(true); else if (b.id === 'mapX') UI.mapShow(false); else if (b.id === 'bSkin') UI.heroes('chen', '#hSkin'); else if (b.id === 'bSkill') UI.heroes(D.team[0], '.skr'); else if (b.id === 'bGear') UI.heroes(D.team[0], '#hGear'); else if (b.id === 'bgmB') UI.bgmBox(); else if (d.s) UI.pickStage(+d.s); else if (b.id === 'bGo') UI.begin(UI.sel); else if (d.hero) UI.heroes(d.hero);
-    else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bTrain') UI.train(); else if (d.o) UI.trainSet(d.o, d.w); else if (b.id === 'bSnd') { Snd.toggle(); UI.sndIcon(); }
+    else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bTrain') UI.preTrain(); else if (b.id === 'pGo') UI.train(); else if (b.id === 'pBack') UI.home(); else if (d.y) UI.preOn(d.y); else if (d.z !== undefined) { if (W.tr) { UI.trainSkin(d.z); UI.trainMenu(); } else { Snd.play('dash'); UI.preSkin(d.z); } } else if (d.b) UI.attrAct(d.b); else if (d.o) UI.trainSet(d.o, d.w); else if (b.id === 'bSnd') { Snd.toggle(); UI.sndIcon(); }
     else if (b.id === 'bgmO') UI.bgmBox(); else if (b.id === 'bgmX') UI.bgmAct('next'); else if (d.m) UI.bgmAct(d.m);
     else if (b.id === 'bSave') UI.saveBox(); else if (b.id === 'bKeys') UI.keyEdit('home'); else if (d.e) UI.keyAct(d.e); else if (d.v) UI.saveAct(d.v);
     else if (b.id === 'hBack') UI.home(); else if (b.id === 'hBone') { showBones = !showBones; b.textContent = showBones ? '看剪影' : '看骨骼'; }
