@@ -24,7 +24,7 @@ const Code = {
   },
   open() {
     $('modal').hidden = false; $('box').innerHTML = `<h2>兑换码</h2><div id="cdR"></div><input id="cd" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="输入兑换码" aria-label="兑换码"><p id="cdm" role="status">大小写和空格不影响，每个码只能领一次。</p><div class="row"><button class="btn" data-code="x">关闭</button><button class="btn hot" data-code="go">兑换</button></div>`;
-    $('cd').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.act('go'); } }); if (Input.kb) $('cd').focus();
+    $('cd').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.act('go'); } if (e.key === 'Escape') this.act('x'); }); if (Input.kb) $('cd').focus();
   },
   async act(v) {
     if (v === 'x') return UI.home(); if (this.busy) return; this.busy = true; const t = $('cd'), r = await this.redeem(t.value); this.busy = false; if (!t.isConnected) return;

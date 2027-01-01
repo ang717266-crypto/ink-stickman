@@ -395,7 +395,7 @@ function aiFoe(f, dt) {
 }
 
 // ---------- 训练场 ----------
-const TR = { hero: 'yue', foe: 'w', n: 1, fight: 0, cd: 0, speed: 1, bones: 0 }; // 选项在本次打开期间保留
+const TR = { hero: 'yue', foe: 'w', n: 1, fight: 0, cd: 0, speed: 1, bones: 0 }; // 选项在本次打开期间保留。fight：1 会还手，2 左右移动，3 两样都开
 function startTrain() { newWorld('train', 0); if (!TRY) tryOn(); W.tr = { sum: 0, t0: 0, t1: -9, max: 0, hits: 0, mod: {} }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); banner('训练场', '#fff'); }
 // 临时属性只放在 W.tr.mod 里，W 一换就没了；正式属性永远从存档重新算，所以恢复默认不会有误差
 // 以后接联机时，正式战斗只能用服务器算出的属性，不能收这里的数值
@@ -426,9 +426,13 @@ function trainHit(src, t, d, dir) {
 function patrol(f) { const lo = Math.max(W.x0 + 40, f.home - 110), hi = Math.min(W.x1 - 40, f.home + 110); if (!f.pm) f.pm = -1; if (f.x <= lo) f.pm = 1; if (f.x >= hi) f.pm = -1; }
 function trainFoe(f, dt) {
   f.ctl = { mx: 0 }; if (f.D.post) { f.pv = (f.pv || 0) + (-170 * (f.pa || 0) - 6 * (f.pv || 0)) * dt; f.pa = clamp((f.pa || 0) + f.pv * dt, -.5, .5); f.x = f.home; return; }
-  if (TR.fight === 1) return aiFoe(f, dt); if (f.act && !f.act.d.leap) f.act = null;
+  if (TR.fight & 1) {
+    aiFoe(f, dt); if (!(TR.fight & 2) || f.act || f.cdT <= 0 || f.hurtT > 0 || f.air || f.downT > 0 || f.stunT > 0) return;
+    patrol(f); f.ctl.back = 0; f.ctl.mx = f.pm; return; // 两样都开：出招间隙左右走动，准备好了就上前出招
+  }
+  if (f.act && !f.act.d.leap) f.act = null;
   const h = W.heroes[0], dx = f.home - f.x; if (f.hurtT > 0 || f.air || f.downT > 0 || f.stunT > 0) return;
-  if (TR.fight === 2) { patrol(f); f.bk = 0; f.ctl.mx = f.pm; return; }
+  if (TR.fight & 2) { patrol(f); f.bk = 0; f.ctl.mx = f.pm; return; }
   if (W.t - (f.lastHit ?? -9) > 1.2 && Math.abs(dx) > (f.bk ? 6 : 40)) { f.bk = 1; f.ctl.mx = Math.sign(dx) * .9; } else { f.bk = 0; f.dir = Math.sign(h.x - f.x) || f.dir; }
 }
 // 打不死，也不会倒下；冷却可以关掉
