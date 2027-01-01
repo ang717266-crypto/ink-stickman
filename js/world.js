@@ -96,7 +96,7 @@ function damage(src, t, o, dir) {
   if (t.pd && t.inv > 0 && src.team && !t.dead && o.m) perfect(t);
   if (t.act && t.act.d.parry && src.team && o.m && !t.dead && t.act.t > t.act.d.parry[0] && t.act.t < t.act.d.parry[1]) { parry(t, src); return false; } // 镜心
   if (t.act && t.act.d.inv) return false; // 标了 inv 的招式出手期间不受伤
-  if (t.dead || t.inv > 0 || t.spawn > 0 || W.state !== 'play' || !o.m) return false;
+  if (t.dead || (t.inv > 0 && !(o.thru && t.team)) /* thru：天罚的持续剑气不受敌人起身保护影响 */ || t.spawn > 0 || W.state !== 'play' || !o.m) return false;
   const mid = t.y + 46 * t.s, px = t.x - dir * 8 * t.s;
   // 盾兵：正面格挡，震地、虎啸等破盾技或背后攻击有效
   if (t.D.shield && !t.stunT && !t.air && !o.brk && dir === -t.dir && !(t.act && t.act.t > .5)) { t.guard = (t.guard || 0) + 1; Snd.play('block'); sparks(px, mid, '#ffe2a0', 6, 220); if (t.guard % 2) text(t.x, mid + 30, '格挡', '#cfc6bd', 14); if (t.guard > 5) { t.guard = 0; t.stunT = 1.6; t.act = null; text(t.x, mid + 40, '破盾！', '#ffd34a', 20); } return true; }
@@ -237,7 +237,7 @@ function stepFighter(f, dt) {
   const leaping = f.act && f.act.d.leap;
   if (f.D.fly && !f.air && !f.stunT) { } else if ((f.y > 0 || f.vy > 0) && !leaping) {
     f.vy -= GRAV * (f.air ? .82 : 1) * dt; f.y += f.vy * dt;
-    if (f.y <= 0) { f.y = 0; if (f.air) { f.air = 0; if (f.vy < -330 && !f.bounced) { f.vy = 150; f.y = 1; f.air = 1; f.bounced = 1; f.vx *= .5; dust(f.x, 7); f.sqv = -3; if (f.team) { Snd.play('slam', 1.3); fx('splash', f, { y: 0, r: 46, col: INK, life: .3 }); shake(2.5); } } else { f.vy = 0; f.bounced = 0; if (!f.D.fly) f.downT = f.team ? .55 : .3; dust(f.x, 4); } } else { if (f.vy < -250) { const q = clamp(-f.vy / 480, .6, 1.4); dust(f.x, 2 + Math.round(q * 3)); f.land = f.land0 = .16 + .12 * q; f.sqv = -2.4 * q; } f.vy = 0; } f.jumps = 0; }
+    if (f.y <= 0) { f.y = 0; if (f.air) { f.air = 0; if (f.vy < -330 && !f.bounced) { f.vy = 150; f.y = 1; f.air = 1; f.bounced = 1; f.vx *= .5; dust(f.x, 7); f.sqv = -3; if (f.team) { Snd.play('slam', 1.3); fx('splash', f, { y: 0, r: 46, col: INK, life: .3 }); shake(2.5); } } else { f.vy = 0; f.bounced = 0; if (!f.D.fly) f.downT = f.team ? .55 : .3; dust(f.x, 4); } } else { if (f.vy < -250) { const q = clamp(-f.vy / 480, .6, 1.4); dust(f.x, 2 + Math.round(q * 3)); f.land = f.land0 = .16 + .12 * q; f.ldep = clamp(q * .95 - .2, .45, 1); f.sqv = -2.4 * q; } f.vy = 0; } f.jumps = 0; }
   } else if (!leaping) f.jumps = 0;
   f.x += f.vx * dt;
   const lo = W.x0 + 16 * f.s, hi = W.x1 - 16 * f.s; if ((f.x < lo || f.x > hi) && f.air && f.team && Math.abs(f.vx) > 150 && !f.D.boss) { const m = f.x < lo ? 1 : -1; f.x = m > 0 ? lo : hi; f.vx *= -.45; f.vy = Math.max(f.vy, 190); f.jit = .16; W.stop = Math.max(W.stop, .06); kick(-m * 7, 0, .02); Snd.play('slam'); fx('hpunch', f, { x: f.x - m * 14, y: f.y + 40, dir: m, r: 58, col: '#fff6dc', life: .3 }); ink(f.x, f.y + 40, 7, 260, m); } // 撞到边界会弹回来
@@ -298,9 +298,9 @@ key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f
     else { bd = f.key === 'flip' ? .16 : f.key === 'jump' ? .1 : .06; key = 'jump'; setClip(f, key); airPose(f, T, wp); }
   }
   else if (f.run) { key = 'run-' + f.gait; if (f.key === 'jump' || f.key === 'flip') { matchStride(f); f.rl = 1; } else if (!(f.land > 0)) f.rl = 0; setClip(f, key); runPose(f, T); bd = .11;
-    if (f.rl && f.land > 0) { const q = f.land / f.land0, k = Math.sin(Math.min(1, (1 - q) * 3.2 + .25) * Math.PI / 2) * q; T.to += .26 * k; T.hd -= .14 * k; T.lF += .2 * k; T.kF += .42 * k; T.lB += .2 * k; T.kB += .42 * k; T.aB -= .25 * k; } // 跑动落地：顺着步子屈膝卸力
+    if (f.rl && f.land > 0) { const q = f.land / f.land0, k = Math.sin(Math.min(1, (1 - q) * 3.2 + .25) * Math.PI / 2) * q * f.ldep; T.to += .26 * k; T.hd -= .14 * k; T.lF += .2 * k; T.kF += .42 * k; T.lB += .2 * k; T.kB += .42 * k; T.aB -= .25 * k; } // 跑动落地：顺着步子屈膝卸力
     const h = Math.floor(f.ph / Math.PI); if (h !== f.step) { f.step = h; if (!f.team && Math.abs(f.vx) > 150) P({ k: 'dust', x: f.x - f.dir * 4, y: 2, vx: -f.dir * rnd(20, 60), vy: rnd(8, 26), life: .3, r: rnd(2, 4.5), col: THEME[W.theme].dust }); } }
-  else if (f.land > 0) { key = 'land'; setClip(f, key); sample(C[OWN[wp] ? 'land_' + wp : 'land'], 1 - f.land / f.land0, T); bd = .07; }
+  else if (f.land > 0) { key = 'land'; setClip(f, key); sample(C[OWN[wp] ? 'land_' + wp : 'land'], 1 - f.land / f.land0, T); sample(C[OWN[wp] ? 'land_' + wp : 'land'], 1, RT); mixTo(T, { to: RT.to, bn: RT.bn, hd: RT.hd, lF: RT.lF, kF: RT.kF, lB: RT.lB, kB: RT.kB }, 1 - f.ldep); bd = .09; } // 跳得低就少蹲一点
   else { key = id; setClip(f, id); sample(C[id], (f.at * .42) % 1, T); bd = .2; }
   // 惯性过渡：切换动作时记下姿势差，再平滑消掉，既不跳变也不拖慢招式
   const off = f.off || (f.off = {}), cur = f.cur;
