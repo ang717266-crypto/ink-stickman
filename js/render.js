@@ -121,8 +121,8 @@ function drawFighter(c, f) {
   const A = f.act, blink = f.inv > 0 && !A && !(f.dashT > 0) && !f.team && Math.sin(W.rt * 50) > .3; if (blink) c.globalAlpha = .55;
   c.scale(f.dir * f.s * (1 - (f.sq || 0) * .6), f.s * (1 + (f.sq || 0)));
   // 大招和忍者的招式：本体外面描一圈浅色边，和残影、暗下来的背景分开
-  if (!f.team && A && A.sk && (A.d.ult || f.h === 'ye')) { const a0 = c.globalAlpha, q = pale(f.look.col), e = f.look.shade ? .9 : 1.7; c.globalAlpha = f.look.shade ? .6 : .9; /* 夜刃皮肤描边收细，不盖住衣服 */ for (const [x, y] of [[e, 0], [-e, 0], [0, Math.min(e, 1.5)], [0, -e]]) { c.save(); c.translate(x, y); drawBody(c, f.j, f.dp || f.cur, f.look, { solid: q }); c.restore(); } c.globalAlpha = a0; }
-  if (D.post) drawPost(c, f); else if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.dp || f.cur, f.look, { solid: f.flash > .04 ? (f.team ? '#fff' : '#b3261a') : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, bones: (showBones && W.mode === 'show' && !f.team) || (W.mode === 'train' && TR.bones) });
+  if (!f.team && A && A.sk && (A.d.ult || f.h === 'ye')) { const a0 = c.globalAlpha, q = pale(f.look.col), e = f.look.shade || f.look.blaze ? .9 : 1.7; c.globalAlpha = f.look.shade || f.look.blaze ? .6 : .9; /* 夜刃皮肤描边收细，不盖住衣服 */ for (const [x, y] of [[e, 0], [-e, 0], [0, Math.min(e, 1.5)], [0, -e]]) { c.save(); c.translate(x, y); drawBody(c, f.j, f.dp || f.cur, f.look, { solid: q }); c.restore(); } c.globalAlpha = a0; }
+  if (D.post) drawPost(c, f); else if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.dp || f.cur, f.look, { solid: f.flash > .04 ? (f.team ? '#fff' : '#b3261a') : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, lit: f.look.blaze ? blazeLit(f) : 0, bones: (showBones && W.mode === 'show' && !f.team) || (W.mode === 'train' && TR.bones) });
   // 脚掌踩实的地方压一道浅色的地面线，黑脚和黑地才分得开
   if (!D.post && !D.fly && f.y < 2 && f.spawn <= 0) { c.fillStyle = W.mode === 'home' ? '#1b2a5c' : THEME[W.theme].lay[0]; for (const n of ['fF', 'fB']) { const q = f.j[n], k = clamp(1 + q.y / 5, 0, 1); if (k > 0) { c.globalAlpha = .95 * k; c.beginPath(); c.ellipse(q.x + 2.6, 2.5, 9.5 * k, 1.25, 0, 0, TAU); c.fill(); } } c.globalAlpha = 1; }
   c.restore();
@@ -151,6 +151,7 @@ function drawTrail(c, f, t) {
   if (f.look.clean) { const p = { tm: f.look.fxs }; line(.16, .92, sk ? 9 : 6.5, sk ? .6 : .32, sk ? tc(p, '#1d5551') : tc(p, '#3d5c66')); line(.1, .86, sk ? 6.5 : 4.6, .85, sk ? tc(p, '#4fb9ad') : tc(p, '#a4dcdc')); line(.05, .8, sk ? 3 : 2.1, 1, '#ffffff'); c.restore(); return; }
   if (f.look.mail) { line(.24, .96, sk ? 18 : 12, sk ? .5 : .34, INK); line(.14, .92, sk ? 12 : 8, .85, GEN.br); line(.1, .88, sk ? 7.5 : 5, .95, GEN.gd); line(.04, .8, sk ? 2.4 : 1.7, 1, '#fff2c8'); c.restore(); return; } // 镇岳将军：暗金剑光
   if (f.look.shade) { const K = PAL[f.look.shade], r = f.look.shade === 'oni'; line(r ? .3 : .2, .95, sk ? 11 : 7.5, sk ? .5 : .36, K.ink); line(.12, r ? .8 : .92, sk ? 7.5 : r ? 4.2 : 5, .85, K.vio); line(.06, r ? .74 : .86, sk ? 3.6 : 2.5, 1, r ? '#ffffff' : K.hi); line(.03, .7, 1.1, 1, '#ffffff'); c.restore(); return; } // 幽影罗刹：细长银紫弧光；绯影鬼面：红白短弧，外面一道淡墨
+  if (f.look.blaze) { blazeTrail(line, sk); c.restore(); return; } // 炎虎武尊：橙金火痕
   if (!f.team) { line(.2, .95, sk ? 15 : 8, sk ? .5 : .26, INK); line(.13, .9, sk ? 10 : 5, sk ? .75 : .5, f.look.col); } // 先铺一层宽墨，再压一层英雄色
   line(.1, .9, 3.4, .16, INK); for (const [o, fr, w, a] of STRAND) line(o, fr, w, a, f.look.col); line(.02, .7, .8, .9, '#fff6df'); c.restore();
 }
@@ -191,7 +192,7 @@ function drawPart(c, p) {
     case 'pop': c.globalAlpha = q; c.fillStyle = p.col; star4(c, p.x, y, p.r * (.6 + u * .7), p.x); break;
     case 'shock': c.globalAlpha = q; c.strokeStyle = p.col; c.lineWidth = 6 * q + 1; c.beginPath(); c.ellipse(p.x, y + 2, p.r * ease(u), p.r * ease(u) * .2, 0, 0, TAU); c.stroke(); break;
     case 'crack': c.globalAlpha = q; c.strokeStyle = p.col; c.lineWidth = 2.4 * q; c.beginPath(); p.seed.forEach((s, i) => { const d = (i - 4) / 4 * p.r; c.moveTo(p.x, 4); c.lineTo(p.x + d * .5 + s * 20, 6 + Math.abs(s) * 14); c.lineTo(p.x + d, 5 + s * 9 + 4); }); c.stroke(); break;
-    case 'ghost': c.save(); c.globalAlpha = p.full ? Math.min(1, q * 2.2) : q * (p.a || (p.look === HERO.ye.look || p.look.mail ? .34 : .5)); c.translate(p.x, y); c.scale(p.dir * p.s, p.s); if (p.look.shade) shadeGhost(c, p, q); else drawBody(c, solve(p.p, WEAPON[p.look.wp].len, {}, boneOf(p.look)), p.p, p.look, { solid: p.full ? '#7b66b8' : p.ink || p.look.mail ? INK : p.look.col }); c.restore(); break;
+    case 'ghost': c.save(); c.globalAlpha = p.full ? Math.min(1, q * 2.2) : q * (p.a || (p.look === HERO.ye.look || p.look.mail || p.look.blaze ? .34 : .5)); c.translate(p.x, y); c.scale(p.dir * p.s, p.s); if (p.look.shade) shadeGhost(c, p, q); else drawBody(c, solve(p.p, WEAPON[p.look.wp].len, {}, boneOf(p.look)), p.p, p.look, { solid: p.full ? '#7b66b8' : p.ink || p.look.mail ? INK : p.look.col }); c.restore(); break;
     case 'limb': c.globalAlpha = Math.min(1, q * 3); c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = p.r * 2; { const a = Math.cos(p.a) * p.l / 2, b = Math.sin(p.a) * p.l / 2; c.beginPath(); c.moveTo(p.x - a, y - b); c.lineTo(p.x + a, y + b + .01); c.stroke(); } break;
     case 'coin': c.fillStyle = '#ffc83a'; c.beginPath(); c.ellipse(p.x, y, Math.abs(Math.cos(p.t * 9 + p.x)) * 4 + 1, 4.6, 0, 0, TAU); c.fill(); break;
     case 'heart': c.drawImage(glow('#4fe07c'), p.x - 16, y - 16, 32, 32); c.fillStyle = '#eafff0'; c.fillRect(p.x - 2, y - 6, 4, 12); c.fillRect(p.x - 6, y - 2, 12, 4); break;
