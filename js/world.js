@@ -65,7 +65,7 @@ function inkSwing(f) {
   for (let i = 0; i < 9; i++) { const q = t[t.length - 1 - (Math.random() * Math.min(8, t.length) | 0)], v = rnd(90, 330); P({ k: 'ink', x: q[0], y: q[1], vx: dx / d * v + rnd(-40, 40), vy: dy / d * v + rnd(20, 110), g: 800, life: rnd(.2, .42), r: rnd(.7, 2.3) }); }
 }
 function punchFx(f) { const x = f.x + f.dir * rnd(40, 120), y = f.y + rnd(15, 95); P({ k: 'fist', x, y, dir: f.dir, col: f.look.col, life: .13 }); sparks(x, y, '#ffd0a8', 3); }
-const lineFx = (a, b, col) => P({ k: 'line', x: a, y: 42, x2: b, y2: 48, col, life: .35, r: 7 });
+const lineFx = (a, b, col) => P({ k: 'line', x: a, y: 42, x2: b, y2: 48, col, life: .3, r: 3 });
 function cutFx(x, col) { const a = rnd(-1, 1); P({ k: 'line', x: x - Math.cos(a) * 130, y: 50 - Math.sin(a) * 90, x2: x + Math.cos(a) * 130, y2: 50 + Math.sin(a) * 90, col, life: .24, r: 6 }); const f = W.heroes.find(h => h.h === 'ye'); if (f) ghost(f, x - 40 * Math.sign(a), rnd(0, 50), 'd' + (1 + Math.random() * 4 | 0), .55); }
 function ghost(f, x = f.x, y = f.y, clip, u) { const p = clip ? sample(C[clip], u, {}) : Object.assign({}, f.cur); P({ k: 'ghost', x, y, dir: f.dir, s: f.s, p, look: f.look, life: .26 }); }
 const skySword = (f, x) => P({ k: 'sword', x, y: 0, col: f.look.col, life: 1.05, dir: f.dir });
@@ -279,7 +279,7 @@ function anim(f, dt) {
     if (l && f.ltA === A && !(A.d.ev.length === 2 && A.t < A.d.ev[1][0] - .09)) { let da = (n[2] - l[2]) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (Math.abs(da) * n[3] + Math.hypot(n[0] - l[0], n[1] - l[1]) * .5 > 6.5 * f.s) { const N = clamp(Math.ceil(Math.abs(da) / .28), 1, 10); for (let i = 1; i <= N; i++) { const u = i / N, a = l[2] + da * u, x = lerp(l[0], n[0], u), y = lerp(l[1], n[1], u); tr.push([x + Math.cos(a) * n[3], y + Math.sin(a) * n[3], x + Math.cos(a) * n[3] * .35, y + Math.sin(a) * n[3] * .35, f.ct - dt * (1 - u)]); } } }
     f.ltA = A;
   }
-  if (!f.team || f.D.scarf) { const at = (f.look.sc || SC0).at, o = at === 'head' ? [j.head.x - 7, j.head.y - 3] : at === 'hip' ? [j.hip.x - 3, j.hip.y - 2] : [j.sh.x - 1, j.sh.y - 2]; stepScarf(f, f.x + f.dir * f.s * o[0], -(f.y - f.s * o[1]), dt); }
+  stepCloth(f, dt);
 }
 // 踩实地面：站立和出招时脚钉在原地，重心移动太多才迈一小步，不再滑步
 function plant(f, dt) {

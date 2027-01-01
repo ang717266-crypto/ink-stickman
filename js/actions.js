@@ -4,10 +4,10 @@ const LUNGE = { lF: .95, kF: .85, lB: -.75, kB: .1 };
 const CROUCH = { lF: 1, kF: 1.5, lB: -.35, kB: 1.1 };
 const TUCK = { lF: 1.5, kF: 2, lB: .8, kB: 1.9 };
 const C = {
-  idle_gsword: seq([0, { x: -1, to: .04, hd: .1, tw: .15, lF: .5, kF: .42, lB: -.42, kB: .34, aF: .42, eF: .55, aB: -.2, eB: .9, w: .62 }], [.5, { x: -1, to: .09, hd: .06, tw: .15, lF: .5, kF: .52, lB: -.42, kB: .42, aF: .42, eF: .55, aB: -.2, eB: .9, w: .66 }], [1, { x: -1, to: .04, hd: .1, tw: .15, lF: .5, kF: .42, lB: -.42, kB: .34, aF: .42, eF: .55, aB: -.2, eB: .9, w: .62 }]),
-  idle_bow: seq([0, { x: -1, to: -.06, hd: .12, lF: .3, kF: .18, lB: -.34, kB: .12, aF: .55, eF: .35, aB: -.35, eB: 1.1, w: 1.2 }], [.5, { x: -1, to: -.02, hd: .1, lF: .3, kF: .24, lB: -.34, kB: .18, aF: .6, eF: .35, aB: -.3, eB: 1.1, w: 1.25 }], [1, { x: -1, to: -.06, hd: .12, lF: .3, kF: .18, lB: -.34, kB: .12, aF: .55, eF: .35, aB: -.35, eB: 1.1, w: 1.2 }]),
-  idle_fist: seq([0, { to: .3, hd: -.1, lF: .78, kF: 1.05, lB: -.62, kB: .6, aF: .75, eF: 1.75, aB: .25, eB: 2.1, w: 2.5 }], [.25, { x: 2, y: 3, to: .34, hd: -.1, lF: .72, kF: .85, lB: -.58, kB: .45, aF: .85, eF: 1.7, aB: .2, eB: 2.1, w: 2.5 }], [.5, { x: 3, to: .36, hd: -.12, lF: .8, kF: 1.1, lB: -.62, kB: .62, aF: .8, eF: 1.75, aB: .3, eB: 2.1, w: 2.5 }], [.75, { x: 1, y: 3, to: .32, hd: -.1, lF: .72, kF: .85, lB: -.58, kB: .45, aF: .7, eF: 1.8, aB: .28, eB: 2.1, w: 2.5 }], [1, { to: .3, hd: -.1, lF: .78, kF: 1.05, lB: -.62, kB: .6, aF: .75, eF: 1.75, aB: .25, eB: 2.1, w: 2.5 }]),
-  idle_dagger: seq([0, { to: .72, hd: -.5, lF: 1.05, kF: 1.35, lB: -.75, kB: .75, aF: .2, eF: .9, aB: -1.25, eB: .25, w: .55 }], [.5, { to: .8, hd: -.55, lF: 1.1, kF: 1.5, lB: -.75, kB: .88, aF: .26, eF: .9, aB: -1.35, eB: .25, w: .5 }], [1, { to: .72, hd: -.5, lF: 1.05, kF: 1.35, lB: -.75, kB: .75, aF: .2, eF: .9, aB: -1.25, eB: .25, w: .55 }]),
+  idle_gsword: seq([0, { to: .04, hd: .1, lF: 1, kF: 0.78, lB: -0.4, kB: 0.46, aF: -.66, eF: .26, w: -.86, aB: .4, eB: .9, g: 0 }], [.5, { to: .09, hd: .08, lF: 1.04, kF: 0.9, lB: -0.44, kB: 0.48, aF: -.62, eF: .26, w: -.84, aB: .46, eB: .92, g: 0 }], [1, { to: .04, hd: .1, lF: 1, kF: 0.78, lB: -0.4, kB: 0.46, aF: -.66, eF: .26, w: -.86, aB: .4, eB: .9, g: 0 }]),
+  idle_bow: seq([0, { to: -.02, hd: .12, lF: 0.68, kF: 0.24, lB: -0.54, kB: 0.07, aF: 1.5, eF: .06, w: 1.62, aB: -1.35, eB: 2.9, s: 1 }], [.5, { to: .01, hd: .1, lF: 0.71, kF: 0.32, lB: -0.57, kB: 0.09, aF: 1.5, eF: .06, w: 1.6, aB: -1.33, eB: 2.88, s: 1 }], [1, { to: -.02, hd: .12, lF: 0.68, kF: 0.24, lB: -0.54, kB: 0.07, aF: 1.5, eF: .06, w: 1.62, aB: -1.35, eB: 2.9, s: 1 }]),
+  idle_fist: seq([0, { to: .1, hd: .06, lF: 1.06, kF: 0.72, lB: -0.7, kB: 0.14, aF: .34, eF: 2.2, aB: -.5, eB: 2.15, w: 2.5 }], [.25, { x: 1.5, y: 1.5, to: .15, hd: .05, lF: 0.98, kF: 0.62, lB: -0.66, kB: 0.08, aF: .42, eF: 2.15, aB: -.44, eB: 2.15, w: 2.5 }], [.5, { x: 2, to: .18, hd: .06, lF: 1.06, kF: 0.72, lB: -0.7, kB: 0.14, aF: .34, eF: 2.2, aB: -.5, eB: 2.15, w: 2.5 }], [.75, { x: 1.5, y: 1.5, to: .15, hd: .05, lF: 0.98, kF: 0.62, lB: -0.66, kB: 0.08, aF: .42, eF: 2.15, aB: -.44, eB: 2.15, w: 2.5 }], [1, { to: .1, hd: .06, lF: 1.06, kF: 0.72, lB: -0.7, kB: 0.14, aF: .34, eF: 2.2, aB: -.5, eB: 2.15, w: 2.5 }]),
+  idle_dagger: seq([0, { to: .8, hd: -.55, lF: 1.46, kF: 1.7, lB: -1, kB: 0.05, aF: .85, eF: .25, w: .8, aB: -1.85, eB: .75 }], [.5, { to: .86, hd: -.6, lF: 1.5, kF: 1.82, lB: -1.03, kB: 0.05, aF: .9, eF: .25, w: .76, aB: -1.92, eB: .78 }], [1, { to: .8, hd: -.55, lF: 1.46, kF: 1.7, lB: -1, kB: 0.05, aF: .85, eF: .25, w: .8, aB: -1.85, eB: .75 }]),
   idle_mob: seq([0, { to: .32, hd: .1, lF: .5, kF: .7, lB: -.35, kB: .5, aF: .5, eF: .6, aB: .2, eB: .6, w: 1.9 }], [.5, { to: .4, hd: .1, lF: .5, kF: .8, lB: -.35, kB: .6, aF: .58, eF: .6, aB: .28, eB: .6, w: 1.8 }], [1, { to: .32, hd: .1, lF: .5, kF: .7, lB: -.35, kB: .5, aF: .5, eF: .6, aB: .2, eB: .6, w: 1.9 }]),
   hurt: seq([0, { x: -6, to: -.5, hd: -.75, tw: -.9, aF: 1.25, eF: .35, aB: .9, eB: .6, lF: .95, kF: .35, lB: -.1, kB: .8, w: .75 }], [.4, { x: -8, to: -.42, hd: -.25, tw: -.6, aF: .85, eF: .5, aB: .3, eB: .8, lF: .85, kF: .45, lB: -.28, kB: .85, w: .5 }, 'out'], [1, { to: .18, hd: .1, aF: .5, eF: .6, w: .8, kF: .5, kB: .4 }]),
   air: seq([0, { rot: -1, to: -.35, hd: -.4, aF: 1.7, eF: .2, aB: 1.2, eB: .3, lF: 1.1, kF: .5, lB: .7, kB: .6, w: 1.8 }], [1, { rot: -1, to: -.35, hd: -.4, aF: 1.7, eF: .2, aB: 1.2, eB: .3, lF: 1.1, kF: .5, lB: .7, kB: .6, w: 1.8 }]),
@@ -15,7 +15,7 @@ const C = {
   getup: seq([0, { rot: -1.5, to: 0, aF: 2.3, eF: .2, aB: 1, eB: .3, lF: .9, kF: 1.1, lB: .05, kB: .1, w: 2.4 }], [.4, { rot: -.85, to: .5, hd: .4, aF: 1.3, eF: .6, aB: -.9, eB: .1, lF: 1.7, kF: 2, lB: .9, kB: 1.1, w: 1.9 }], [.75, { rot: -.1, to: .95, hd: -.3, aF: .7, eF: .5, aB: .2, eB: .4, lF: 1.2, kF: 2, lB: -.3, kB: 1.6, w: 1.2 }], [1, { to: .25, ...STAND, kF: .6, kB: .5, aF: .7, eF: .7, w: 1.7 }]),
   land: seq([0, { to: .6, hd: -.2, aF: 1, eF: .4, aB: -.8, eB: .5, lF: 1, kF: 1.7, lB: -.25, kB: 1.4, w: 1.2 }], [1, { to: .15, aF: .7, eF: .7, aB: -.3, eB: .7, ...STAND, w: 2 }]),
   jump: seq([0, { to: .15, hd: -.25, aF: 2.3, eF: .4, aB: -1, eB: .5, lF: .55, kF: .5, lB: -.55, kB: .15, w: 2.7 }], [.32, { to: .2, hd: -.1, aF: 1.8, eF: .7, aB: -.7, eB: .8, lF: 1.45, kF: 1.9, lB: .1, kB: 1.4, w: 2.5 }], [.62, { to: .25, aF: 1.7, eF: .5, aB: -1.3, eB: .5, lF: 1.15, kF: 1.5, lB: .1, kB: 1.5, w: 2.5 }], [1, { to: .1, hd: .25, aF: 2.3, eF: .2, aB: -1.9, eB: .2, lF: .5, kF: .45, lB: -.1, kB: .6, w: 2.9 }]),
-  guard_gsword: seq([0, { to: .2, hd: -.1, tw: -.35, lF: .74, kF: .85, lB: -.55, kB: .42, aF: .5, eF: .8, w: 2.3 }], [.5, { to: .26, hd: -.1, tw: -.35, lF: .74, kF: 1, lB: -.55, kB: .54, aF: .5, eF: .8, w: 2.24 }], [1, { to: .2, hd: -.1, tw: -.35, lF: .74, kF: .85, lB: -.55, kB: .42, aF: .5, eF: .8, w: 2.3 }]),
+  guard_gsword: seq([0, { to: .16, hd: .04, tw: -.2, lF: 1.1, kF: 0.98, lB: -0.5, kB: 0.44, aF: -.78, eF: .24, w: -.98, aB: .5, eB: .95, g: 0 }], [.5, { to: .22, hd: .02, tw: -.2, lF: 1.14, kF: 1.1, lB: -0.54, kB: 0.46, aF: -.74, eF: .24, w: -.95, aB: .56, eB: .98, g: 0 }], [1, { to: .16, hd: .04, tw: -.2, lF: 1.1, kF: 0.98, lB: -0.5, kB: 0.44, aF: -.78, eF: .24, w: -.98, aB: .5, eB: .95, g: 0 }]),
   sw5: seq([0, { to: .2, aF: .5, eF: .9, w: 1.9, lF: .6, kF: .8, lB: -.5, kB: .4 }], [.34, { tw: -1, x: -10, to: -.1, hd: .1, aF: -1.1, eF: 1.5, w: 1.62, lF: .6, kF: 1.1, lB: -.5, kB: .95 }], [.52, { tw: 1, x: 15, to: .75, hd: -.4, aF: 1.45, eF: 0, w: 1.55, lF: 1.1, kF: 1.05, lB: -1, kB: .03 }, 'hit'], [.76, { tw: 0.9, x: 15, to: .78, hd: -.4, aF: 1.42, eF: .03, w: 1.53, lF: 1.1, kF: 1.08, lB: -1, kB: .03 }, 'out'], [1, { tw: 0.2, x: 6, to: .4, hd: -.15, aF: .9, eF: .7, w: 1.9, ...LUNGE }]),
   hook: seq([0, { to: .25, aF: .6, eF: 1.7, aB: .1, eB: 2.1, w: 2.2, lF: .75, kF: .9, lB: -.6, kB: .4 }], [.3, { x: -5, to: .5, hd: -.25, aF: .7, eF: 1.9, aB: -1.3, eB: 1.5, w: 2.4, lF: .7, kF: 1.25, lB: -.5, kB: .95 }], [.52, { x: 12, to: .2, hd: .1, aF: -.6, eF: 2.1, aB: 1.75, eB: 1.15, w: 1.5, lF: .85, kF: .75, lB: -.9, kB: .1 }, 'hit'], [.74, { x: 11, to: .05, hd: .15, aF: -.7, eF: 2.1, aB: 2.1, eB: 1.2, w: 1.5, lF: .85, kF: .7, lB: -.9, kB: .12 }, 'out'], [1, { x: 3, to: .3, aF: .5, eF: 1.8, aB: .3, eB: 2, w: 2.3, ...LUNGE }]),
   knee: seq([0, { to: .3, aF: .8, eF: 1.5, aB: .5, eB: 1.8, lF: .3, kF: .9, lB: -.3, kB: .3, w: 2.2 }], [.26, { x: -3, to: .5, hd: -.2, aF: 1.6, eF: .5, aB: 1.4, eB: .5, lF: -.3, kF: 1.1, lB: .2, kB: .7, w: 2 }], [.48, { x: 11, y: 6, to: -.35, hd: .1, aF: .3, eF: 1, aB: .1, eB: 1.1, lF: 1.95, kF: 2.3, lB: -.3, kB: 0, w: 1.2 }, 'hit'], [.72, { x: 11, y: 5, to: -.42, hd: .15, aF: .2, eF: 1.1, aB: 0, eB: 1.2, lF: 1.9, kF: 2.3, lB: -.32, kB: .02, w: 1.2 }, 'out'], [1, { x: 3, to: .25, aF: .6, eF: 1.7, aB: .2, eB: 1.9, lF: .7, kF: .9, lB: -.4, kB: .35, w: 2.3 }]),
@@ -75,7 +75,7 @@ function runPose(ph, wp, heavy, out) {
   out.y = (heavy ? 2 : 9) * Math.pow(Math.abs(s), 1.6); out.to = (heavy ? .24 : .36) + .05 * Math.cos(2 * ph); out.hd = -.16 - .05 * Math.cos(2 * ph + .6);
   out.aB = .05 + .95 * s; out.eB = 1.45 + .35 * s; out.aF = .05 - .95 * s; out.eF = 1.45 - .35 * s; out.w = out.aF + out.eF + .4;
   if (wp === 'bow' || wp === 'ebow') { out.aF = .5 - .3 * s; out.eF = .7; out.w = 1 - .2 * s; }
-  if (wp === 'gsword' || wp === 'halberd') { out.to += .1; out.tw = -.35 - .25 * s; out.aF = -.5 + s * .18; out.eF = .3; out.w = -1.5 + s * .08; }
+  if (wp === 'gsword' || wp === 'halberd') { out.to += .1; out.g = 0; out.tw = -.35 - .25 * s; out.aF = -.8 + s * .2; out.eF = .2; out.w = -1.35 + s * .08; }
   if (wp === 'hammer') { out.aF = .8 + s * .08; out.eF = 1.3; out.w = 4 + s * .05; }
   if (wp === 'spear') { out.aF = .25 + s * .1; out.eF = .9; out.w = 1.75 + s * .05; }
   if (wp === 'club' || wp === 'sshield') { out.aF = .9 - s * .22; out.eF = 1.1; out.w = 2.9 - s * .25; if (wp === 'sshield') { out.aB = .5; out.eB = 1; } }
@@ -90,8 +90,8 @@ const swing = (clip, dur, t, box, o, mv, snd = 'slash') => ({ clip, dur, trail: 
 const HERO = {
   yue: {
     n: '岳锋', role: '重剑护卫', desc: '巨剑范围大、霸体多，站在前排吸引火力。', hp: 560, atk: 23, def: .22, sp: 205, unlock: 0, g: '岳',
-    look: { th: 1.16, hs: 1, hd: 'knot', oval: 1, col: '#ffb01f', eye: '#ffd98a', rim: '#ffd58a', wp: 'gsword', pad: 2, sc: { at: 'sh', n: 9, l: .8, w: .8 },
-      bone: { tor: 25.5, neck: 4.4, head: 7.2, ua: 14.5, la: 14.5, ul: 19, ll: 19.5, br: 1.6 }, body: { ch: 6.2, wa: 3.9, hi: 4.3, th: 4.3, kn: 2.7, an: 1.7, up: 3, el: 2.2, wr: 1.9, del: 3.7 } }, s: 1.06, rng: 76,
+    look: { hero: 1, h: .88, hs: 1, eye: '#fffdf5', rim: 'rgba(255,241,215,.6)', hd: 'ball', col: '#dc9a26', cc: '#bd8522', wp: 'gsword', collar: 1, sash: '#3a2c25', cloth: [{ at: 'neck', col: '#bd8522', n: 8, l: 4.6, w: 1.9, g: -60, wind: 210 }, { at: 'neck', col: '#bd8522', n: 8, l: 4.2, w: 2, g: 190, wind: 210 }, { at: 'waist', col: '#2b201c', n: 4, l: 4.4, w: 1.7, g: 620, wind: 120 }, { at: 'waist', col: '#2b201c', n: 4, l: 5, w: 1.6, g: 900, wind: 60 }, { at: 'waist', col: '#2b201c', n: 4, l: 3.8, w: 1.5, g: 420, wind: 170 }],
+      bone: { tor: 20, neck: .6, head: 7.7, hx: 3.6, ua: 13, la: 12.5, ul: 18.5, ll: 20, br: 2.6 }, body: { ch: 4.9, wa: 2.5, hi: 3.3, th: 3.7, kn: 2.5, an: 1.3, up: 2.8, el: 2.1, wr: 1.4, fi: 2.7, del: 2.9 } }, s: 1.16, rng: 76,
     combo: [swing('sw1', .46, .2, B4(88), { m: 1.1, kb: 90 }, [.08, .23, 220]), swing('sw2', .44, .19, B4(84, 100), { m: 1.1, kb: 60 }, [.06, .2, 170]), swing('sw3', .48, .22, B4(96, 70, -40), { m: 1.3, kb: 130 }, [.1, .25, 240], 'heavy'), { ...swing('sw4', .7, .395, B4(102, 90, -20), { m: 2.3, kb: 190, up: 300, stop: .11 }, [.06, .38, 190], 'heavy'), end: 1 }],
     combo2: [swing('sw3', .46, .21, B4(96, 70, -40), { m: 1.15, kb: 90 }, [.08, .24, 230], 'heavy'), swing('sw5', .46, .22, B4(112, 64), { m: 1.25, kb: 150 }, [.13, .24, 420]), swing('sw2', .46, .2, B4(84, 110), { m: 1.2, kb: 50, up: 210 }, [.06, .2, 170]), { ...swing('sw4', .7, .395, B4(102, 90, -20), { m: 2.3, kb: 190, up: 300, stop: .11 }, [.06, .38, 190], 'heavy'), end: 1 }],
     air: swing('airslash', .36, .13, B4(78, 70, -30, -50), { m: 1.1, kb: 80, up: 90 }),
@@ -103,8 +103,8 @@ const HERO = {
   },
   yu: {
     n: '青羽', role: '疾风射手', desc: '超远射程，能后跃脱身，怕被近身包围。', hp: 360, atk: 25, def: .05, sp: 225, unlock: 0, g: '羽',
-    look: { th: .9, hs: .98, hd: 'hair', col: '#1fe0a6', eye: '#e2fff5', rim: '#8ff5d6', wp: 'bow' , quiver: 1, sc: { at: 'head', n: 10, l: .9, w: .42 },
-      bone: { tor: 24, neck: 5, head: 7.3, ua: 13.5, la: 14, ul: 20, ll: 20.5 }, body: { ch: 4.7, wa: 3, hi: 3.9, th: 3.8, kn: 2.5, an: 1.6, up: 2.5, el: 2, wr: 1.7 } }, s: .98, rng: 330,
+    look: { hero: 1, h: .88, hs: 1, eye: '#fffdf5', rim: 'rgba(255,241,215,.6)', hd: 'tail', col: '#2f9f98', cc: '#1f6a6d', wp: 'bow', sash: '#1f6a6d', cloth: [{ at: 'head', col: '#1f6a6d', n: 6, l: 4.2, w: 1.5, g: -40, wind: 210 }, { at: 'head', col: '#1f6a6d', n: 6, l: 4.4, w: 1.5, g: 330, wind: 190 }, { at: 'waist', col: '#1f6a6d', n: 7, l: 4.4, w: 1.7, g: 180, wind: 200 }, { at: 'waist', col: '#1f6a6d', n: 6, l: 4, w: 1.6, g: 420, wind: 170 }],
+      bone: { tor: 20.5, neck: 1.2, head: 7, hx: 1.6, ua: 13, la: 13, ul: 19.5, ll: 21.5, br: 1.6 }, body: { ch: 3.7, wa: 1.9, hi: 2.9, th: 3.2, kn: 2.1, an: 1.1, up: 2, el: 1.6, wr: 1.1, fi: 2, del: 2.1 } }, s: 1.08, rng: 330,
     combo: ['sh1', 'sh1b', 'sh1c'].map(c => ({ clip: c, dur: .36, ev: [[.18, f => arrow(f, { m: .85, kb: 50 })]] })).concat({ clip: 'sh2', dur: .6, end: 1, mv: [.4, .5, -160], ev: [[.39, f => { arrow(f, { m: 1.9, kb: 210, big: 1, pierce: 3 }); }]] }),
     air: { clip: 'sh1', dur: .34, float: 1, ev: [[.17, f => arrow(f, { m: .9, kb: 40, a: -.45 })]] },
     sk: [
@@ -115,8 +115,8 @@ const HERO = {
   },
   quan: {
     n: '赤烈', role: '烈焰拳师', desc: '出手最快、破防最强，适合贴身猛攻 Boss。', hp: 430, atk: 21, def: .12, sp: 235, unlock: 3, g: '烈',
-    look: { th: 1.08, hs: 1, hd: 'spike', col: '#ff4326', eye: '#ffe9d6', rim: '#ffa184', wp: 'fist' , sc: { at: 'hip', n: 7, l: 1, w: .8 },
-      bone: { tor: 25, neck: 3.6, head: 7.6, ua: 13.5, la: 13, ul: 17.5, ll: 17.5 }, body: { ch: 7.2, wa: 4, hi: 4.4, th: 5, kn: 3.3, an: 2.2, up: 4.4, el: 3.3, wr: 3 } }, s: 1, rng: 48,
+    look: { hero: 1, h: .88, hs: 1, eye: '#fffdf5', rim: 'rgba(255,241,215,.6)', hd: 'ball', col: '#d4583a', cc: '#b04a2e', wp: 'fist', wraps: 1, sash: '#a8432b', cloth: [{ at: 'waist', col: '#a8432b', n: 6, l: 4.6, w: 2.1, g: 330, wind: 190 }, { at: 'waist', col: '#a8432b', n: 4, l: 4.2, w: 1.9, g: 560, wind: 140 }],
+      bone: { tor: 21, neck: .6, head: 7.7, hx: 2.6, ua: 13, la: 12, ul: 18, ll: 19, br: 5.2 }, body: { ch: 6, wa: 3.1, hi: 3.9, th: 4.5, kn: 3, an: 1.6, up: 3.5, el: 2.7, wr: 2.1, fi: 3.5, del: 3.9 } }, s: 1.14, rng: 48,
     combo: [swing('p1', .24, .09, B4(58), { m: .75, kb: 50, poise: 1.5 }, [.02, .1, 240]), swing('p2', .24, .09, B4(58), { m: .75, kb: 50, poise: 1.5 }, [.02, .1, 220]), swing('p1', .22, .08, B4(58), { m: .75, kb: 50, poise: 1.5 }, [.02, .1, 220]), swing('kick', .36, .16, B4(72, 86), { m: 1.2, kb: 120, poise: 1.5 }, [.04, .18, 200]), { ...swing('upper', .46, .2, B4(62, 110), { m: 1.9, kb: 80, up: 390, stop: .09, poise: 1.6 }, [.08, .24, 160], 'heavy'), end: 1 }],
     combo2: [swing('hook', .3, .135, B4(62, 90), { m: .95, kb: 60, poise: 1.5 }, [.06, .15, 240]), swing('p1', .24, .1, B4(58), { m: .75, kb: 40, poise: 1.5 }, [.02, .1, 220]), swing('knee', .34, .145, B4(58, 90), { m: 1.15, kb: 50, up: 120, poise: 1.5 }, [.05, .16, 260]), swing('hook', .3, .135, B4(62, 90), { m: 1, kb: 60, poise: 1.5 }, [.06, .15, 200]), { ...swing('kick', .46, .195, B4(84, 90), { m: 2, kb: 340, up: 160, stop: .09, poise: 1.6 }, [.08, .22, 240], 'heavy'), end: 1 }],
     air: swing('kick', .3, .12, B4(66, 70, -20, -40), { m: 1.1, kb: 150, up: 60 }),
@@ -128,8 +128,8 @@ const HERO = {
   },
   ye: {
     n: '夜刃', role: '双刃影忍', desc: '爆发高、位移多，血薄，靠闪避生存。', hp: 340, atk: 27, def: .05, sp: 265, unlock: 7, g: '夜',
-    look: { th: .92, hs: .98, hd: 'hood', col: '#b07bff', eye: '#ffffff', rim: '#d3b5ff', wp: 'dagger' , sc: { at: 'sh', n: 13, l: .95, w: .85 },
-      bone: { tor: 22.5, neck: 4, head: 7.5, ua: 14.5, la: 14.5, ul: 18.5, ll: 19.5 }, body: { ch: 5, wa: 3.4, hi: 3.8, th: 4, kn: 2.6, an: 1.6, up: 2.8, el: 2.1, wr: 1.8 } }, s: .97, rng: 58,
+    look: { hero: 1, h: .88, hs: 1, eye: '#fffdf5', rim: 'rgba(255,241,215,.6)', hd: 'ball', col: '#9683c4', cc: '#73648f', wp: 'dagger', collar: 1, sash: '#5d5079', cloth: [{ at: 'neck', col: '#73648f', n: 9, l: 4.6, w: 1.7, g: -90, wind: 220 }, { at: 'neck', col: '#73648f', n: 8, l: 4.6, w: 1.8, g: 150, wind: 210 }, { at: 'waist', col: '#5d5079', n: 4, l: 4.6, w: 1.5, g: 640, wind: 120 }, { at: 'waist', col: '#5d5079', n: 5, l: 4.4, w: 1.5, g: 880, wind: 80 }, { at: 'waist', col: '#5d5079', n: 4, l: 4, w: 1.4, g: 420, wind: 170 }],
+      bone: { tor: 20, neck: .4, head: 7.3, hx: 2.6, ua: 13, la: 13, ul: 19, ll: 20.5, br: 1.8 }, body: { ch: 4.2, wa: 2.2, hi: 3, th: 3.2, kn: 2.1, an: 1.1, up: 2.2, el: 1.7, wr: 1.2, fi: 2.2, del: 2.4 } }, s: 1.1, rng: 58,
     combo: [swing('d1', .25, .1, B4(70), { m: .8, kb: 40 }, [.02, .12, 260]), swing('d2', .25, .1, B4(70), { m: .8, kb: 40 }, [.02, .12, 230]), swing('d3', .3, .12, B4(68, 100), { m: 1, kb: 40, up: 190 }, [.02, .12, 200]), { ...swing('d4', .44, .2, B4(96, 80, -40), { m: 1.9, kb: 150, stop: .08 }, [.13, .28, 560], 'heavy'), end: 1, trailBody: 1 }],
     combo2: [swing('d2', .25, .11, B4(70), { m: .8, kb: 40 }, [.02, .12, 260]), swing('d3', .3, .14, B4(68, 100), { m: .95, kb: 30, up: 150 }, [.02, .12, 220]), swing('d1', .25, .11, B4(70), { m: .85, kb: 40 }, [.02, .12, 230]), { ...swing('d4', .44, .2, B4(96, 80, -40), { m: 1.9, kb: 150, stop: .08 }, [.13, .28, 560], 'heavy'), end: 1, trailBody: 1 }],
     air: swing('airslash', .28, .1, B4(66, 74, -30, -40), { m: 1.1, kb: 50, up: 110 }),
@@ -144,24 +144,33 @@ const HORDER = ['yue', 'yu', 'quan', 'ye'];
 
 // ---------- 敌人 ----------
 const eatk = (clip, dur, t, box, o, mv, snd = 'slash') => ({ clip, dur, trail: 1, mv, tele: t, ev: [[t, f => { Snd.play(snd); strike(f, box, o); }]] });
-const RED = { col: '#ff3b30', eye: '#ff4a36', rim: 'rgba(120,24,30,.85)' };
+const RED = { col: '#c23a28', eye: '#ff5a3c', rim: 'rgba(255,236,208,.5)', ink: '#170d0c' };
+// 敌人体格：喽啰驼背短腿，枪兵瘦高，盾兵方正，爆影圆滚，巨影上身极大
+const EB = {
+  imp: { bone: { tor: 17, neck: .6, head: 7, hx: 4, ua: 13, la: 13, ul: 13, ll: 14 }, body: { ch: 5.2, wa: 4.8, hi: 4.4, th: 3.5, kn: 2.4, an: 1.6, up: 2.4, el: 2, wr: 1.6, fi: 2.6 } },
+  tall: { bone: { tor: 23, neck: 2.5, head: 6, hx: 1, ua: 13.5, la: 13.5, ul: 20, ll: 20 }, body: { ch: 3.8, wa: 3.2, hi: 3.3, th: 2.9, kn: 2, an: 1.3, up: 2.1, el: 1.7, wr: 1.3, fi: 2.1 } },
+  slim: { bone: { tor: 19, neck: 1.5, head: 6.4, hx: 1.5, ua: 13, la: 13, ul: 16, ll: 17 }, body: { ch: 3.9, wa: 3.4, hi: 3.3, th: 2.9, kn: 2, an: 1.3, up: 2, el: 1.6, wr: 1.2, fi: 2 } },
+  wall: { bone: { tor: 22, neck: 0, head: 7, hx: 1.5, ua: 12, la: 12, ul: 14, ll: 15, br: 3 }, body: { ch: 8, wa: 7.6, hi: 6.8, th: 4.8, kn: 3.8, an: 2.8, up: 3.7, el: 3, wr: 2.6, fi: 3.2, del: 4.4 } },
+  keg: { bone: { tor: 15, neck: -1, head: 5.4, hx: 2, ua: 10, la: 10, ul: 10, ll: 11 }, body: { ch: 9, wa: 10.5, hi: 8.6, th: 3.4, kn: 2.6, an: 2, up: 2.2, el: 1.9, wr: 1.6, fi: 2.3 } },
+  ogre: { bone: { tor: 24, neck: -3, head: 6.2, hx: 7, ua: 16, la: 17, ul: 13.5, ll: 14.5, br: 4 }, body: { ch: 10.5, wa: 7.4, hi: 6.2, th: 5.2, kn: 3.8, an: 2.9, up: 5, el: 4.2, wr: 3.6, fi: 4.6, del: 6 } }
+};
 const FOE = {
-  g: { n: '影卒', hp: 105, atk: 15, sp: 92, s: .92, rng: 46, cd: [1.1, 2.2], sc: 1, look: { ...RED, th: .95, hd: 'ears', wp: 'club' }, acts: [eatk('ehit', .8, .46, B4(58), { m: 1, kb: 130 }, [.38, .5, 180])] },
-  s: { n: '长矛影', hp: 125, atk: 18, sp: 82, s: 1, rng: 92, cd: [1.4, 2.6], sc: 1.2, look: { ...RED, th: .95, hd: 'hat', wp: 'spear' }, acts: [eatk('ethrust', .9, .56, B4(108, 60), { m: 1, kb: 170 }, [.5, .6, 260])] },
-  a: { n: '弓影', hp: 85, atk: 14, sp: 88, s: .93, rng: 320, keep: 190, cd: [1.9, 3.2], sc: 1.2, look: { ...RED, th: .85, hd: 'hat', wp: 'ebow' }, acts: [{ clip: 'sh2', dur: 1, tele: .6, ev: [[.62, f => arrow(f, { m: 1, kb: 90, sp: 470, enemy: 1 })]] }] },
-  h: { n: '盾影', hp: 200, atk: 17, sp: 64, s: 1.06, rng: 50, cd: [1.5, 2.6], sc: 1.6, shield: 1, look: { ...RED, col: '#e8a23a', th: 1.15, hd: 'bucket', wp: 'sshield' }, acts: [eatk('ethrust', .9, .56, B4(64), { m: 1, kb: 240 }, [.5, .62, 300])] },
-  b: { n: '爆影', hp: 70, atk: 34, sp: 165, s: .84, rng: 34, cd: [.2, .4], sc: 1.2, bomb: 1, look: { ...RED, col: '#ff8a1f', eye: '#ffc14a', th: 1.1, hs: 1.5, hd: 'fuse', wp: 'claw' }, acts: [{ clip: 'stun', dur: .75, tele: .7, ev: [[.68, f => { f.hp = 0; explode(f); }]] }] },
+  g: { n: '影卒', hp: 105, atk: 15, sp: 92, s: 1.02, rng: 46, cd: [1.1, 2.2], sc: 1, look: { ...RED, ...EB.imp, th: .95, hd: 'ears', wp: 'club' }, acts: [eatk('ehit', .8, .46, B4(58), { m: 1, kb: 130 }, [.38, .5, 180])] },
+  s: { n: '长矛影', hp: 125, atk: 18, sp: 82, s: 1, rng: 92, cd: [1.4, 2.6], sc: 1.2, look: { ...RED, ...EB.tall, th: .95, hd: 'hat', wp: 'spear' }, acts: [eatk('ethrust', .9, .56, B4(108, 60), { m: 1, kb: 170 }, [.5, .6, 260])] },
+  a: { n: '弓影', hp: 85, atk: 14, sp: 88, s: 1, rng: 320, keep: 190, cd: [1.9, 3.2], sc: 1.2, look: { ...RED, ...EB.slim, th: .85, hd: 'feather', quiver: 1, wp: 'ebow' }, acts: [{ clip: 'sh2', dur: 1, tele: .6, ev: [[.62, f => arrow(f, { m: 1, kb: 90, sp: 470, enemy: 1 })]] }] },
+  h: { n: '盾影', hp: 200, atk: 17, sp: 64, s: 1.1, rng: 50, cd: [1.5, 2.6], sc: 1.6, shield: 1, look: { ...RED, ...EB.wall, col: '#e8a23a', th: 1.15, hd: 'bucket', wp: 'sshield' }, acts: [eatk('ethrust', .9, .56, B4(64), { m: 1, kb: 240 }, [.5, .62, 300])] },
+  b: { n: '爆影', hp: 70, atk: 34, sp: 165, s: 1.05, rng: 34, cd: [.2, .4], sc: 1.2, bomb: 1, look: { ...RED, ...EB.keg, col: '#ff8a1f', eye: '#ffc14a', th: 1.1, hd: 'fuse', wp: 'claw' }, acts: [{ clip: 'stun', dur: .75, tele: .7, ev: [[.68, f => { f.hp = 0; explode(f); }]] }] },
   c: { n: '鸦影', hp: 75, atk: 13, sp: 130, s: .9, rng: 150, fly: 1, cd: [1.6, 2.8], sc: 1.2, look: { ...RED, hd: 'ears', wp: 'claw' }, acts: [] },
-  B: { n: '巨影', hp: 620, atk: 30, sp: 66, s: 1.6, rng: 96, cd: [1.3, 2.3], sc: 4, armor: 1, elite: 1, look: { ...RED, th: 1.35, hd: 'troll', wp: 'hammer' }, acts: [eatk('eslam', 1.25, .8, B4(140, 90, -20), { m: 1.2, kb: 260, up: 260, stun: .4 }, null, 'boom'), eatk('esweep', 1, .6, B4(130, 80, -30), { m: 1, kb: 300 }, [.5, .66, 260], 'heavy')] },
+  B: { n: '巨影', hp: 620, atk: 30, sp: 66, s: 1.5, rng: 96, cd: [1.3, 2.3], sc: 4, armor: 1, elite: 1, look: { ...RED, ...EB.ogre, th: 1.35, hd: 'troll', wp: 'hammer' }, acts: [eatk('eslam', 1.25, .8, B4(140, 90, -20), { m: 1.2, kb: 260, up: 260, stun: .4 }, null, 'boom'), eatk('esweep', 1, .6, B4(130, 80, -30), { m: 1, kb: 300 }, [.5, .66, 260], 'heavy')] },
   T: {
-    n: '竹林山魈', hp: 2400, atk: 17, sp: 70, s: 1.7, rng: 105, boss: 1, armor: 1, look: { ...RED, col: '#ffd04a', eye: '#ffe27a', rim: 'rgba(150,80,20,.9)', th: 1.25, hs: 1.05, hd: 'troll', wp: 'hammer' }, acts: {
+    n: '竹林山魈', hp: 2400, atk: 17, sp: 70, s: 1.7, rng: 105, boss: 1, armor: 1, look: { ...RED, ...EB.ogre, col: '#d9a02c', eye: '#ffe27a', rim: 'rgba(255,236,208,.5)', th: 1.25, hs: 1.05, hd: 'mane', wp: 'hammer' }, acts: {
       slam: { clip: 'eslam', dur: 1.7, tele: 1, trail: 1, ev: [[1.1, f => { strike(f, B4(150, 90, -20), { m: 1.2, kb: 240, up: 240 }); Snd.play('boom'); shake(12); quake(f.x + f.dir * 90, '#ffd04a', 100); }]] },
       sweep: eatk('esweep', 1.35, .8, B4(140, 75, -40), { m: 1, kb: 300 }, [.68, .86, 240], 'heavy'),
       leap: { clip: 'eleap', dur: 1.7, tele: .5, leap: [.51, 1.44], ev: [[.51, () => Snd.play('jump')], [1.44, f => { f.y = 0; f.vy = 0; strike(f, B4(110, 90, -110), { m: 1.3, kb: 260, up: 300 }); Snd.play('boom'); shake(14); quake(f.x, '#ffd04a', 130); }]] }
     }, ai: (f, d, p2) => d > 210 ? ['leap'] : p2 ? ['slam', 'sweep', 'leap'] : ['slam', 'slam', 'sweep']
   },
   1: {
-    n: '撼山巨魔', hp: 3300, atk: 32, sp: 78, s: 1.9, rng: 150, boss: 1, armor: 1, look: { ...RED, col: '#ffab2e', th: 1.5, hs: .92, hd: 'troll', wp: 'hammer', rim: 'rgba(160,60,20,.9)', pad: 1 }, acts: {
+    n: '撼山巨魔', hp: 3300, atk: 32, sp: 78, s: 1.9, rng: 150, boss: 1, armor: 1, look: { ...RED, ...EB.ogre, col: '#ffab2e', th: 1.5, hs: .92, hd: 'ox', wp: 'hammer', rim: 'rgba(255,236,208,.5)' }, acts: {
       slam: { clip: 'eslam', dur: 1.35, tele: .8, trail: 1, ev: [[.88, f => { strike(f, B4(190, 90, -20), { m: 1.3, kb: 260, up: 260 }); Snd.play('boom'); shake(14); const x = f.x + f.dir * 110; quake(x, '#ffb347', 120); wave(f, x, 1); wave(f, x, -1); }]] },
       sweep: eatk('esweep', 1, .6, B4(185, 75, -50), { m: 1, kb: 420, up: 120 }, [.5, .68, 300], 'heavy'),
       leap: { clip: 'eleap', dur: 1.5, tele: .4, leap: [.45, 1.27], ev: [[.45, f => { f.vy = 620; f.y = 1; Snd.play('jump'); }], [1.27, f => { f.y = 0; f.vy = 0; strike(f, B4(140, 90, -140), { m: 1.5, kb: 320, up: 340, stun: .5 }); Snd.play('boom'); shake(18); quake(f.x, '#ffb347', 170); }]] },
@@ -169,7 +178,7 @@ const FOE = {
     }, ai: (f, d, p2) => d > 260 ? ['leap', 'leap', p2 ? 'rocks' : 'leap'] : ['slam', 'sweep', 'slam', p2 ? 'rocks' : 'sweep', 'leap']
   },
   2: {
-    n: '断月将军', hp: 4300, atk: 32, sp: 150, s: 1.55, rng: 115, boss: 1, armor: 1, scarf: 1, look: { ...RED, col: '#7ce8ff', eye: '#b8f6ff', rim: 'rgba(60,150,180,.9)', th: 1.2, hd: 'general', wp: 'halberd', pad: 1 }, acts: {
+    n: '断月将军', hp: 4300, atk: 32, sp: 150, s: 1.55, rng: 115, boss: 1, armor: 1, scarf: 1, look: { ...RED, col: '#4f9fb4', eye: '#b8f6ff', rim: 'rgba(255,244,225,.6)', th: 1.2, hd: 'general', wp: 'halberd', pad: 1 }, acts: {
       combo: { clip: 'esweep', dur: 1.5, trail: 1, tele: .45, multi: [['esweep', 0, .7], ['sw2', .7, 1.05], ['sw4', 1.05, 1.5]], mv: [.3, 1.35, 130], ev: [[.45, f => { strike(f, B4(140, 80), { m: .8, kb: 110 }); Snd.play('heavy'); }], [.87, f => { strike(f, B4(135, 120), { m: .8, kb: 90 }); Snd.play('heavy'); }], [1.32, f => { strike(f, B4(150, 90), { m: 1.3, kb: 260, up: 280 }); Snd.play('boom'); shake(9); quake(f.x + f.dir * 80, '#7ce8ff', 90); }]] },
       rush: { clip: 'd4', dur: 1.15, tele: .5, trail: 1, trailBody: 1, warn: 480, mv: [.55, .85, 1150], ev: [[.56, () => Snd.play('dash')], ...[.58, .65, .72, .8].map(t => [t, f => strike(f, B4(90, 90, -90), { m: 1.1, kb: 200, up: 240, once: 1 })])] },
       moon: { clip: 'esweep', dur: 1.5, tele: .45, trail: 1, multi: [['esweep', 0, .7], ['sw2', .7, 1.05], ['esweep', .9, 1.5]], ev: [[.45, f => crescent(f, 8)], [.85, f => crescent(f, 62)], [1.28, f => crescent(f, 8)]] },
@@ -177,7 +186,7 @@ const FOE = {
     }, ai: (f, d, p2) => d > 230 ? ['rush', 'moon', 'moon', p2 ? 'rush' : 'moon'] : ['combo', 'combo', 'rush', 'moon', p2 ? 'call' : 'combo']
   },
   3: {
-    n: '熔狱鬼王', hp: 5600, atk: 35, sp: 100, s: 1.9, rng: 140, boss: 1, armor: 1, look: { ...RED, col: '#ff6a1f', eye: '#ffd34a', rim: 'rgba(190,50,10,.95)', th: 1.35, hd: 'demon', wp: 'fblade', pad: 1 }, acts: {
+    n: '熔狱鬼王', hp: 5600, atk: 35, sp: 100, s: 1.9, rng: 140, boss: 1, armor: 1, look: { ...RED, col: '#ff6a1f', eye: '#ffd34a', rim: 'rgba(255,236,208,.6)', th: 1.35, hd: 'demon', wp: 'fblade', pad: 1 }, acts: {
       cut: { clip: 'd1', dur: 1.35, tele: .5, trail: 1, multi: [['ehit', 0, .75], ['d3', .7, 1.35]], mv: [.4, .9, 170], ev: [[.45, f => { strike(f, B4(175, 100), { m: 1, kb: 160 }); Snd.play('heavy'); }], [.9, f => { strike(f, B4(175, 150, -40), { m: 1.1, kb: 200, up: 300 }); Snd.play('heavy'); }]] },
       pillar: { clip: 'ecast', dur: 1.4, tele: .5, ev: [[.35, f => { const h = alive(W.heroes), x = h.length ? pick(h).x : f.x, d = Math.sign(x - f.x) || 1; for (let i = 0; i < 6; i++) W.zones.push({ x: x + d * (i - 1) * 85, w: 36, t: .75 + i * .14, team: 1, src: f, kind: 'fire', o: { m: .95, kb: 60, up: 330 } }); }]] },
       fan: { clip: 'toss', dur: 1.1, tele: .45, ev: [[.5, f => { for (const a of [-.34, -.17, 0, .17, .34]) shoot(f, { kind: 'fire', vx: 370, a, m: .8, kb: 110, h: 18, life: 2 }); Snd.play('boom'); }]] },

@@ -28,7 +28,7 @@ const UI = {
   home() {
     this.show('home'); Snd.fight = false; const n = nextStage(); this.ch = this.ch ?? 0;
     newWorld('home', this.ch); Snd.mood = this.ch; const t = HORDER.filter(unlocked); W.cam.z = VW > VH ? 1.05 : 1.45; W.cam.x = VW > VH ? 330 : 200;
-    W.x0 = -200; W.heroes = t.map((h, i) => { const f = makeHero(h, 200 + (i - (t.length - 1) / 2) * 62); f.dir = i < t.length / 2 ? 1 : -1; return f; }); W.lead = -1; W.heroes[-1] = undefined;
+    W.x0 = -200; const od = ['yue', 'quan', 'ye', 'yu'].filter(h => t.includes(h)), gap = od.length > 3 ? 62 : 80; W.heroes = od.map((h, i) => { const f = makeHero(h, 196 + (i - (od.length - 1) / 2) * gap); f.dir = 1; return f; }); W.lead = -1; W.heroes[-1] = undefined;
     $('power').textContent = `队伍 ${Save.d.lv} 级　金币 ${Save.d.coins}`;
     $('chaps').innerHTML = CHAP.map((c, i) => `<button data-c="${i}" class="${i === this.ch ? 'on' : ''}" ${i * 4 > n ? 'disabled' : ''}>${c.n}</button>`).join('');
     $('stages').innerHTML = STAGE.slice(this.ch * 4, this.ch * 4 + 4).map((s, k) => { const i = this.ch * 4 + k; return `<button data-s="${i}" class="${i === n ? 'next' : ''} ${k === 3 ? 'bs' : ''}" ${i > n ? 'disabled' : ''}><b>${this.ch + 1}-${k + 1}</b><span>${s.n}</span>${stars(Save.d.stars[i] || 0)}</button>`; }).join('');
