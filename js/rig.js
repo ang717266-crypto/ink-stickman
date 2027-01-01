@@ -148,6 +148,7 @@ function drawHead(c, h, look) {
       c.strokeStyle = look.sash; c.lineWidth = 2.3; c.beginPath(); c.moveTo(-9.6, -5.2); c.lineTo(-4.8, -9); c.stroke(); if (look.dragon) dragonPin(c, look.dragon); break;
     case 'mane': c.beginPath(); c.moveTo(x + 8, y - 4); c.quadraticCurveTo(x + 4, y - 16, x - 3, y - 19); c.lineTo(x - 3, y - 13); c.quadraticCurveTo(x - 9, y - 19, x - 16, y - 17); c.lineTo(x - 11, y - 10); c.quadraticCurveTo(x - 18, y - 11, x - 24, y - 5); c.lineTo(x - 15, y - 2); c.quadraticCurveTo(x - 22, y + 3, x - 22, y + 11); c.quadraticCurveTo(x - 12, y + 10, x - 3, y + 7); c.closePath(); c.fill(); c.fillStyle = look.col; poly(c, x + 8.6, y + 1, x + 15, y + 4, x + 8, y + 5); break;
     case 'ox': for (const m of [-1, 1]) { c.beginPath(); c.moveTo(x + m * 5, y - 5); c.quadraticCurveTo(x + m * 19, y - 4, x + m * 20, y - 21); c.quadraticCurveTo(x + m * 13, y - 13, x + m * 1, y - 9); c.closePath(); c.fill(); } poly(c, x + 2, y - 3, x + 13, y + 2, x + 12, y + 8, x + 3, y + 8); c.strokeStyle = look.col; c.lineWidth = 1.5; c.beginPath(); c.arc(x + 11.5, y + 8, 2.6, 0, TAU); c.stroke(); break;
+    case 'plume': phxHead(c, look.phx); break;
     case 'tail': c.beginPath(); c.moveTo(x - 2, y - 7); c.quadraticCurveTo(x - 2, y - 13.5, x - 8, y - 14); c.lineTo(x - 5.6, y - 12); c.quadraticCurveTo(x - 10, y - 13, x - 14 + sw, y - 9 + sw * 4); c.lineTo(x - 9.4, y - 9.6); c.quadraticCurveTo(x - 9, y - 7, x - 6, y - 5); c.fill(); c.strokeStyle = look.cc; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 3, y - 9); c.lineTo(x - 7.4, y - 5.6); c.stroke(); break;
     case 'feather': c.beginPath(); c.moveTo(x - 10, y - 2.4); c.quadraticCurveTo(x - 8, y - 11, x + 1, y - 10.4); c.quadraticCurveTo(x + 7, y - 9, x + 13, y - 3); c.closePath(); c.fill(); c.fillStyle = look.col; c.beginPath(); c.moveTo(x - 4, y - 8); c.quadraticCurveTo(x - 9, y - 22 + sw * 3, x - 20, y - 22 + sw * 8); c.quadraticCurveTo(x - 11, y - 15 + sw * 4, x - 7, y - 6); c.fill(); break;
     case 'knot': c.beginPath(); c.moveTo(x - 1, y - 8.6); c.quadraticCurveTo(x - 4, y - 14, x - 8.5, y - 13.4); c.quadraticCurveTo(x - 12.4, y - 10, x - 7.4, y - 5); c.fill(); c.beginPath(); c.moveTo(x - 8, y - 12.6); c.quadraticCurveTo(x - 15, y - 12 + sw * 5, x - 18, y - 4 + sw * 13); c.quadraticCurveTo(x - 12.5, y - 8 + sw * 5, x - 7, y - 8.6); c.fill(); break;
@@ -178,7 +179,7 @@ function drawBody(c, j, p, look, o = {}) {
   const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), tl = (p.bn || 0) * 4 * boneOf(look).tor, at = (u, f) => { f += tl * Math.max(0, u * (1 - u)); return [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f]; };
   const foot = (f, kn, ft) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = lerp(a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), (ft || 0) + p.rot, p.pw || 0), C = Math.cos(q), S = Math.sin(q), fc = p.tc || 1, Z = z * (look.hero ? 1.2 : 1.08), m = (x, y) => [f.x + (x * fc * C - (y - 2.2) * S) * Z, f.y + .7 * z + (x * fc * S + (y - 2.2) * C) * Z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
   const robe = look.robe && robeShape(j, p, at);
-  if (robe) robeBack(c, robe, o.solid); if (look.mail) mailBack(c, j, p, at, o.solid); if (look.shade) shadeBack(c, j, p, at, o.solid, look.shade); if (look.blaze) blazeBack(c, j, p, at, o.solid); if (look.dragon) dragonBack(c, j, p, at, o.solid, look.dragon);
+  if (robe) robeBack(c, robe, o.solid); if (look.mail) mailBack(c, j, p, at, o.solid); if (look.shade) shadeBack(c, j, p, at, o.solid, look.shade); if (look.blaze) blazeBack(c, j, p, at, o.solid); if (look.dragon) dragonBack(c, j, p, at, o.solid, look.dragon); if (look.phx) phxBack(c, j, p, at, o.solid, look.phx, B);
   c.beginPath();
   limb(c, j.sB, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, (B.fi || B.wr * 1.28) * z);
   limb(c, j.hip, j.kB, j.fB, B.th * z, B.kn * z, B.an * z); foot(j.fB, j.kB, p.pB);
@@ -192,6 +193,7 @@ function drawBody(c, j, p, look, o = {}) {
   c.fillStyle = ink; c.fill();
   const arm = () => { c.beginPath(); limb(c, j.sF, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, (B.fi || B.wr * 1.28) * z); };
   if (robe) robeFront(c, robe, j, p, at, o.solid, ink, arm); if (look.mail) mailFront(c, j, p, at, B, o.solid, arm, ink); if (look.shade) shadeFront(c, j, p, at, B, o.solid, arm, ink, look); if (look.blaze) { blazeFront(c, j, p, at, B, o.solid, arm, ink, look, o.lit || 0); if (!o.solid) { c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); } }
+  if (look.phx) { phxFront(c, j, p, at, B, o.solid, arm, ink, look); c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); }
   if (look.dragon) { dragonFront(c, j, p, at, B, o.solid, arm, ink, look); c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); }
   if (!o.solid) {
     const band = (u0, u1, w, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(...at(u0, -w - .3)); c.quadraticCurveTo(...at(u0 - .03, 0), ...at(u0, w - .3)); c.lineTo(...at(u1, w - .5)); c.quadraticCurveTo(...at(u1 - .03, 0), ...at(u1, -w - .5)); c.closePath(); c.fill(); };
@@ -213,11 +215,11 @@ function drawBody(c, j, p, look, o = {}) {
   // 前手与武器
   if (look.wp === 'bow' || look.wp === 'ebow') {
     c.save(); c.translate(j.hF.x, j.hF.y); c.rotate(wa); const R = look.wp === 'bow' ? 30 : 23, q = Math.min(1, p.s), bx = -9 - q * 3, dx = j.hB.x - j.hF.x, dy = j.hB.y - j.hF.y, hx = p.s > .05 ? dx * Math.cos(wa) + dy * Math.sin(wa) : bx, hy = p.s > .05 ? dy * Math.cos(wa) - dx * Math.sin(wa) : 0, sx = lerp(bx, hx, Math.min(1, p.s * 3)), sy = lerp(0, hy, Math.min(1, p.s * 3));
-    const Rq = R - q * 2, bow = () => { c.beginPath(); for (const m of [-1, 1]) { c.moveTo(bx + 2.6, m * (Rq + 2.4)); c.quadraticCurveTo(bx - 1.2, m * (Rq + 2), bx, m * (Rq - 2)); c.bezierCurveTo(bx + 3, m * R * .62, 6.5, m * R * .5, 3.4, m * 5); c.quadraticCurveTo(1.6, m * 2.4, 2, 0); } };
+    const Rq = R - q * 2; if (look.phx) { phxBow(c, look.phx, { R, Rq, bx, q, sx, sy, s: p.s }, o.solid); c.restore(); } else { const bow = () => { c.beginPath(); for (const m of [-1, 1]) { c.moveTo(bx + 2.6, m * (Rq + 2.4)); c.quadraticCurveTo(bx - 1.2, m * (Rq + 2), bx, m * (Rq - 2)); c.bezierCurveTo(bx + 3, m * R * .62, 6.5, m * R * .5, 3.4, m * 5); c.quadraticCurveTo(1.6, m * 2.4, 2, 0); } };
     c.lineCap = c.lineJoin = 'round'; if (!o.solid) { c.strokeStyle = PAPER; c.lineWidth = 3.3; bow(); c.stroke(); c.strokeStyle = '#3a2f2a'; c.lineWidth = .6; c.beginPath(); c.moveTo(bx, -Rq); c.lineTo(sx, sy); c.lineTo(bx, Rq); c.stroke(); }
     c.strokeStyle = ink; c.lineWidth = 2.1; bow(); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(2.4, -5); c.lineTo(2.4, 5); c.stroke();
     if (p.s > .3 && !o.solid) { c.strokeStyle = c.fillStyle = INK; c.lineWidth = 1.1; c.beginPath(); c.moveTo(sx, sy); c.lineTo(10, 0); c.stroke(); poly(c, 9, -2.3, 16, 0, 9, 2.3, 10.4, 0); }
-    c.restore();
+    c.restore(); }
   } else if (!p.wb) weap(j.hF, wa, p.wf);
   if (!o.solid && !p.wb && look.wp !== 'fist') { c.beginPath(); if (B.fi) blob(c, j.hF.x, j.hF.y, B.fi); cap(c, { x: lerp(j.hF.x, j.eF.x, .35), y: lerp(j.hF.y, j.eF.y, .35) }, j.hF, B.wr * z, B.wr * 1.28 * z); c.fillStyle = ink; c.fill(); }
   if (look.wp === 'sshield' && !o.solid) { c.save(); c.translate(j.hB.x + 6, j.hB.y); c.rotate(p.rot); c.fillStyle = INK; c.strokeStyle = look.rim; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-5, -27); c.quadraticCurveTo(8, -25, 11, -14); c.lineTo(11, 14); c.quadraticCurveTo(8, 24, -5, 27); c.closePath(); c.stroke(); c.fill(); c.strokeStyle = k; c.lineWidth = 1.4; c.beginPath(); c.moveTo(6.5, -17); c.lineTo(6.5, 17); c.stroke(); c.fillStyle = k; c.beginPath(); c.ellipse(3, 0, 2.6, 5, 0, 0, TAU); c.fill(); c.restore(); }
@@ -292,7 +294,7 @@ function drawCloth(c, f) {
     const e = n - 1, t = 3.6 * K.w * f.s * .8, run = a => { for (let i = 0; i < n - 1; i++) c.quadraticCurveTo(a[i][0], a[i][1], (a[i][0] + a[i + 1][0]) / 2, (a[i][1] + a[i + 1][1]) / 2); c.lineTo(a[e][0], a[e][1]); };
     c.fillStyle = K.col; c.beginPath(); c.moveTo(A[0][0], A[0][1]); run(A); // 末端剪成燕尾
     c.lineTo(A[e][0] + F[e][0] * t, A[e][1] + F[e][1] * t); c.lineTo(q[e].x, q[e].y); c.lineTo(B[e][0] + F[e][0] * t * .55, B[e][1] + F[e][1] * t * .55); c.lineTo(B[e][0], B[e][1]); if (K.torn) tear(c, B, q); else run2(c, B); c.closePath(); if (K.edge) { c.strokeStyle = K.edge; c.lineWidth = 1.7 * f.s; c.lineJoin = 'round'; c.stroke(); } c.fill();
-    if (K.mark) tigerCloth(c, A, B, K.mark); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = .7 * f.s; c.beginPath(); c.moveTo(q[0].x, q[0].y); for (let i = 1; i < e; i++) c.quadraticCurveTo(q[i].x, q[i].y, (q[i].x + q[i + 1].x) / 2, (q[i].y + q[i + 1].y) / 2); c.stroke();
+    if (K.mark) tigerCloth(c, A, B, K.mark); if (K.tip) phxCloth(c, A, B, K.tip, t); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = .7 * f.s; c.beginPath(); c.moveTo(q[0].x, q[0].y); for (let i = 1; i < e; i++) c.quadraticCurveTo(q[i].x, q[i].y, (q[i].x + q[i + 1].x) / 2, (q[i].y + q[i + 1].y) / 2); c.stroke();
   });
 }
 // 破边：下沿撕出大小不一的缺口，越靠末端越碎

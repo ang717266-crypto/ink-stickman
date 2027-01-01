@@ -471,10 +471,10 @@ function stepWorld(dt) {
   // 弹道
   for (const s of W.shots) {
     s.t += dt; if (s.back && s.t > s.life * .42) { const sx = s.src.x - s.x; if (!s.ret) { s.ret = 1; s.hit.clear(); } s.vx += Math.sign(sx) * 3600 * dt; s.vx = clamp(s.vx, -720, 720); s.vy += (s.src.y + 46 - s.y) * dt * 30; s.vy *= .9; if (Math.abs(sx) < 24 && s.t > s.life * .6) s.t = 99; }
-    s.x += s.vx * dt; s.y += s.vy * dt; if (s.y < 0 && !s.back) { s.y = 0; s.t = 99; if (s.boom) { P({ k: 'fx', fn: 'splash', x: s.x, y: 0, dir: 1, r: 46, col: s.col, seed: Math.random() * 99 | 0, life: .3 }); ink(s.x, 4, 3, 220); for (const t of foes(s)) if (Math.abs(t.x - s.x) < 42 && low(t) < 60 && !s.hit.has(t)) damage(s.src, t, s, s.dir); } }
+    s.x += s.vx * dt; s.y += s.vy * dt; if (s.y < 0 && !s.back) { s.y = 0; s.t = 99; if (s.boom) { P({ k: 'fx', fn: 'splash', x: s.x, y: 0, dir: 1, r: 46, tm: s.src.look && s.src.look.fxs, col: s.col, seed: Math.random() * 99 | 0, life: .3 }); ink(s.x, 4, 3, 220); for (const t of foes(s)) if (Math.abs(t.x - s.x) < 42 && low(t) < 60 && !s.hit.has(t)) damage(s.src, t, s, s.dir); } }
     if (!s.ghost) for (const t of foes(s)) if (!s.hit.has(t) && Math.abs(t.x - s.x) < s.w + 13 * t.s && s.y + s.h > low(t) && s.y - s.h < t.y + 84 * t.s) { s.hit.add(t); damage(s.src, t, s, Math.sign(s.vx) || s.dir); if (--s.pierce <= 0) { s.t = 99; break; } }
     if (s.kind === 'fire' || s.kind === 'ice') P({ k: 'glow', x: s.x, y: s.y + rnd(-8, 8), vx: rnd(-20, 20), vy: rnd(-20, 30), col: s.col, life: .25, r: s.kind === 'ice' ? 13 : 16 });
-    if (s.kind === 'ice' && Math.abs(s.x - (s.fx ?? s.x - 60)) > 44) { s.fx = s.x; P({ k: 'fx', fn: 'frost', x: s.x - s.dir * 20, y: 0, dir: s.dir, col: s.col, seed: Math.random() * 99 | 0, life: 1, back: 1 }); }
+    if (s.kind === 'ice' && Math.abs(s.x - (s.fx ?? s.x - 60)) > 44) { s.fx = s.x; P({ k: 'fx', fn: 'frost', tm: s.src.look && s.src.look.fxs, x: s.x - s.dir * 20, y: 0, dir: s.dir, col: s.col, seed: Math.random() * 99 | 0, life: 1, back: 1 }); }
     if (s.kind === 'wave') P({ k: 'ink', x: s.x, y: 2, vx: rnd(-30, 30), vy: rnd(160, 330), g: 1100, life: .4, r: rnd(2, 5) });
   }
   W.shots = W.shots.filter(s => s.t < s.life && s.x > W.x0 - 200 && s.x < W.x1 + 200);
