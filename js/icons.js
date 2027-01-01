@@ -14,6 +14,7 @@ const at2 = (c, x, y, r, s, fn) => { c.save(); c.translate(x, y); c.rotate(r); c
 const shape = (c, col, d) => { c.fillStyle = col; c.beginPath(); d(); c.closePath(); c.fill(); };
 // 造型，原点居中，朝右或朝上
 const SHAPE = {
+  jian(c, col, lit) { shape(c, col, () => { c.moveTo(0, -50); c.lineTo(3.6, -43); c.lineTo(3, 18); c.lineTo(9, 17); c.lineTo(8, 21.5); c.lineTo(2, 22); c.lineTo(1.9, 40); c.lineTo(0, 43); c.lineTo(-1.9, 40); c.lineTo(-2, 22); c.lineTo(-8, 21.5); c.lineTo(-9, 17); c.lineTo(-3, 18); c.lineTo(-3.6, -43); }); if (lit) shape(c, lit, () => { c.moveTo(0, -47); c.lineTo(1.9, -42); c.lineTo(1.5, 16); c.lineTo(-1.5, 16); c.lineTo(-1.9, -42); }); },
   sword(c, col) { shape(c, col, () => { c.moveTo(0, -46); c.lineTo(7, -36); c.lineTo(6, 14); c.lineTo(15, 13); c.lineTo(15, 19); c.lineTo(3.4, 20); c.lineTo(3.2, 36); c.lineTo(0, 40); c.lineTo(-3.2, 36); c.lineTo(-3.4, 20); c.lineTo(-15, 19); c.lineTo(-15, 13); c.lineTo(-6, 14); c.lineTo(-7, -36); }); },
   arrow(c, col, L = 46) { shape(c, col, () => { c.moveTo(L * .5 + 12, 0); c.lineTo(L * .5 - 5, -8); c.lineTo(L * .5 - 1, -1.8); c.lineTo(-L * .5, -1.8); c.lineTo(-L * .5 - 9, -7); c.lineTo(-L * .5 - 4, 0); c.lineTo(-L * .5 - 9, 7); c.lineTo(-L * .5, 1.8); c.lineTo(L * .5 - 1, 1.8); c.lineTo(L * .5 - 5, 8); }); },
   fist(c, col, line) { // 正侧面的拳头，朝右
@@ -57,6 +58,12 @@ const ICON = {
     (g, k, a, b) => { brush(g, arcPts(50, 50, 40, 40, 2.6, .2, 24), 6, a, 2); brush(g, arcPts(50, 50, 40, 40, -.5, -2.9, 24), 6, a, 5); at2(g, 50, 50, .35, 1.25, () => SHAPE.star(g, k, b)); at2(g, 50, 50, .35, 1, () => { g.strokeStyle = a; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 8.5, 0, TAU); g.stroke(); }); },
     (g, k, a, b) => { g.globalAlpha = .9; at2(g, 64, 42, 0, .98, () => SHAPE.ninja(g, a, b, a)); g.globalAlpha = 1; at2(g, 41, 58, 0, 1.08, () => SHAPE.ninja(g, k, b, a)); for (const [x, y, r] of [[14, 88, 11], [32, 95, 12], [58, 95, 13], [80, 90, 11]]) { g.fillStyle = b; blob2(g, x, y, r); } },
     (g, k, a, b) => { g.fillStyle = b; blob2(g, 50, 47, 33); g.fillStyle = a; g.beginPath(); g.arc(50, 47, 33, 0, TAU); g.arc(61, 40, 27, 0, TAU, true); g.fill('evenodd'); for (const [x0, y0, x1, y1, w] of [[8, 20, 92, 84, 5], [92, 18, 8, 82, 5], [50, 4, 50, 97, 3.4], [3, 52, 97, 52, 3.4]]) brush(g, linePts(x0, y0, x1, y1, 3, 14), w, k, x0 + y0, { dry: 3 }); dagger(g, k, 29, 72, -.72, 1.7); at2(g, 71, 72, 0, -1, () => dagger(g, k, 0, 0, -.72, 1.7)); }
+  ],
+  chen: [
+    (g, k, a, b) => { brush(g, linePts(10, 88, 66, 10, 7, 20), 6.5, k, 3, { dry: 3, peak: 1 }); brush(g, linePts(12, 86, 66, 11, 7, 20), 3, b, 4, { dry: 0, peak: 1 }); brush(g, linePts(36, 14, 92, 84, -8, 20), 6.5, a, 5, { dry: 3, peak: 1 }); brush(g, linePts(37, 16, 91, 83, -8, 20), 2.8, '#fff', 6, { dry: 0, peak: 1 }); at2(g, 50, 52, .62, 1.12, () => SHAPE.jian(g, k, '#f4fbfb')); },
+    (g, k, a, b) => { g.globalAlpha = .4; shape(g, a, () => { g.ellipse(46, 50, 38, 42, 0, -1.35, 1.35); g.ellipse(30, 50, 38, 40, 0, 1.35, -1.35, true); }); g.globalAlpha = 1; brush(g, arcPts(46, 50, 38, 42, -1.4, 1.4, 24), 5.5, a, 3, { peak: 1 }); brush(g, arcPts(47, 50, 38, 42, -1.2, 1.2, 24), 2.2, '#fff', 4, { dry: 0, peak: 1 }); brush(g, arcPts(40, 50, 32, 36, 1.9, 4.4, 20), 3, k, 6, { peak: 1, dry: 2 }); at2(g, 46, 52, 0, 1.02, () => SHAPE.jian(g, k, '#f4fbfb')); g.fillStyle = '#fff'; star4(g, 70, 30, 15, 0); },
+    (g, k, a, b) => { for (const [x, r, w] of [[12, 20, 4.5], [32, 30, 6.5], [56, 42, 9]]) { brush(g, arcPts(x - r * .3, 50, r * .78, r, -1.25, 1.25, 22), w, k, r, { dry: 4, peak: 1 }); brush(g, arcPts(x - r * .25, 50, r * .8, r * .98, -1.2, 1.2, 22), w * .55, a, r + 1, { dry: 1, peak: 1 }); brush(g, arcPts(x - r * .2, 50, r * .8, r * .96, -1.1, 1.1, 22), w * .22, '#fff', 2, { dry: 0, peak: 1 }); } },
+    (g, k, a, b) => { for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, m = 1 + (i >> 1), x = 50 + s * m * 14, y = 44 + m * m * 3.4; at2(g, x, y, Math.PI + s * m * .09, .74 - m * .05, () => SHAPE.jian(g, k, '#cfe9ea')); } shape(g, k, () => { g.moveTo(50, 2); g.quadraticCurveTo(61, 52, 50, 99); g.quadraticCurveTo(39, 52, 50, 2); }); shape(g, '#fffef4', () => { g.moveTo(50, 7); g.quadraticCurveTo(56.5, 52, 50, 95); g.quadraticCurveTo(43.5, 52, 50, 7); }); brush(g, arcPts(50, 92, 36, 6, 3.3, 6.1, 16), 3, '#fffef4', 3, { dry: 1 }); }
   ]
 };
 const iconC = {};
@@ -66,7 +73,7 @@ function skillIcon(h, i, size = 128) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), H = HERO[h], ult = H.sk[i].ult, col = H.look.col; g.scale(size / 100, size / 100); g.lineJoin = 'round';
   g.save(); g.beginPath(); g.arc(50, 50, 48, 0, TAU); g.clip(); const r = g.createRadialGradient(44, 38, 6, 50, 50, 56);
   if (ult) { r.addColorStop(0, '#fff3d2'); r.addColorStop(.45, col); r.addColorStop(1, '#1a1012'); } else { r.addColorStop(0, '#fff8e6'); r.addColorStop(.72, '#f0dcb4'); r.addColorStop(1, '#d3b681'); } g.fillStyle = r; g.fillRect(0, 0, 100, 100);
-  g.fillStyle = paper(g); g.fillRect(0, 0, 100, 100); g.translate(50, 50); g.scale(.84, .84); g.translate(-50, -50); ICON[h][i](g, INK, ult ? H.look.cc : col, ult ? '#fff3cf' : { yue: '#f6cf6c', yu: '#8fded6', quan: '#ffc25c', ye: '#cdbdf2' }[h]); g.restore();
+  g.fillStyle = paper(g); g.fillRect(0, 0, 100, 100); g.translate(50, 50); g.scale(.84, .84); g.translate(-50, -50); ICON[h][i](g, INK, ult ? H.look.cc : col, ult ? '#fff3cf' : { yue: '#f6cf6c', yu: '#8fded6', quan: '#ffc25c', ye: '#cdbdf2', chen: '#dff6f6' }[h]); g.restore();
   brush(g, arcPts(50, 50, 46.5, 46.5, -1.2, TAU - 1.5, 46), 3.6, INK, i + 3, { dry: 2, peak: .5 }); g.strokeStyle = INK; g.lineWidth = 2.2; g.beginPath(); g.arc(50, 50, 47.4, 0, TAU); g.stroke();
   return iconC[key] = c;
 }

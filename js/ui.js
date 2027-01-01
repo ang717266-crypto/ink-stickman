@@ -18,6 +18,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')
 const SLOT = { wp: ['武器', '攻击'], ar: ['护甲', '生命'], ch: ['护符', '暴击'] };
 const RARD = ['#5f5850', '#1c6e36', '#1a5b98', '#7234a8', '#96560a']; // 宣纸底上用的深色品质色
 const stars = n => '<span class="stars">' + [1, 2, 3].map(i => i <= n ? '★' : '<s>★</s>').join('') + '</span>';
+const nick = h => HERO[h].sn || HERO[h].n; // 窄地方用短名
 const unlocked = h => HERO[h].unlock === 0 || Save.d.stars[HERO[h].unlock - 1 + 0] > 0;
 const nextStage = () => { let i = 0; while (i < 12 && Save.d.stars[i]) i++; return i; };
 const xpNeed = l => Math.round(90 * Math.pow(1.28, l - 1));
@@ -28,10 +29,10 @@ const UI = {
   show(id) { for (const s of ['home', 'heroes', 'modal', 'hud']) $(s).hidden = s !== id; },
   home() {
     this.show('home'); Snd.fight = false; const n = nextStage(); this.ch = this.ch ?? 0;
-    newWorld('home', this.ch); Snd.mood = this.ch; const t = HORDER.filter(unlocked);     W.x0 = -200; const od = ['yue', 'quan', 'ye', 'yu'].filter(h => t.includes(h)), gap = od.length > 3 ? 62 : 80; W.heroes = od.map((h, i) => { const f = makeHero(h, 196 + (i - (od.length - 1) / 2) * gap); f.dir = 1; return f; }); W.lead = -1; W.heroes[-1] = undefined;
+    newWorld('home', this.ch); Snd.mood = this.ch; const t = HORDER.filter(unlocked);     W.x0 = -200; const od = ['yue', 'quan', 'chen', 'ye', 'yu'].filter(h => t.includes(h)), gap = od.length > 4 ? 56 : od.length > 3 ? 62 : 80; W.heroes = od.map((h, i) => { const f = makeHero(h, 196 + (i - (od.length - 1) / 2) * gap); f.dir = 1; return f; }); W.lead = -1; W.heroes[-1] = undefined;
     const D = Save.d, need = xpNeed(D.lv); W.heroes.forEach(f => { f.home = f.x; }); this.inked();
     $('lvl').querySelector('b').textContent = D.lv; $('lvl').querySelector('small').textContent = D.lv >= 40 ? '满级' : `经验 ${D.xp} / ${need}`; $('lvl').querySelector('i').style.width = Math.min(100, D.xp / need * 100) + '%'; $('money').textContent = D.coins;
-    $('plates').innerHTML = W.heroes.map(f => { const k = D.team.indexOf(f.h); return `<button class="plate${k < 0 ? ' off' : ''}" data-hero="${f.h}" style="--c:${f.look.cc}" aria-label="查看${f.D.n}"><b>${f.D.n}</b><small>${k === 0 ? '队长' : k > 0 ? '上阵' : '待命'}</small></button>`; }).join(''); this.pk = '';
+    $('plates').innerHTML = W.heroes.map(f => { const k = D.team.indexOf(f.h); return `<button class="plate${k < 0 ? ' off' : ''}" data-hero="${f.h}" style="--c:${f.look.cc}" aria-label="查看${f.D.n}"><b>${nick(f.h)}</b><small>${k === 0 ? '队长' : k > 0 ? '上阵' : '待命'}</small></button>`; }).join(''); this.pk = '';
     $('chaps').innerHTML = CHAP.map((c, i) => `<button role="tab" aria-selected="${i === this.ch}" data-c="${i}" class="${i === this.ch ? 'on' : ''}" ${i * 4 > n ? 'disabled' : ''}>${c.n}</button>`).join('');
     if (this.sel === undefined || this.sel >> 2 !== this.ch || this.sel > n) this.sel = clamp(n, this.ch * 4, this.ch * 4 + 3);
     $('stages').innerHTML = STAGE.slice(this.ch * 4, this.ch * 4 + 4).map((s, k) => { const i = this.ch * 4 + k, lock = i > n; return `<button data-s="${i}" class="${i === n ? 'next' : ''}${k === 3 ? ' bs' : ''}" ${lock ? 'disabled' : ''} aria-label="${this.ch + 1}-${k + 1} ${s.n}${lock ? '，未解锁' : ''}"><canvas width="128" height="128" data-k="${s.w[s.w.length - 1].slice(-1)[0].split('').sort((a, b) => FOE[b].hp - FOE[a].hp)[0]}"></canvas><b>${this.ch + 1}-${k + 1}</b><span>${s.n}</span>${lock ? '<em>未解锁</em>' : stars(Save.d.stars[i] || 0)}</button>`; }).join('');
@@ -69,14 +70,19 @@ const UI = {
     this.tip(''); this.hint = undefined; this.mark(null);
   },
   // 训练场：单人对木桩或敌人，选项随时可改
-  train() { startTrain(); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.buildTeam(); this.syncLead(true); this.hint = undefined; this.mark(null); this.trainBar(); this.tip(Input.kb ? '按 1 到 4 换英雄，R 重置木桩，T 慢放，Esc 打开训练设置' : '点头像换英雄，右上角可以重置木桩、慢放、换对手'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 5000); },
-  trainBar() { const t = !!W.tr; $('auto').hidden = $('coin').hidden = t; $('slow').hidden = $('dummy').hidden = !t; $('pause').textContent = t ? '设置' : '暂停'; $('pause').setAttribute('aria-label', t ? '训练设置' : '暂停'); const s = TR.speed; $('slow').textContent = s === 1 ? '慢放' : s === .5 ? '½ 速' : '¼ 速'; $('slow').classList.toggle('on', s < 1); },
+  train() { startTrain(); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.buildTeam(); this.syncLead(true); this.hint = undefined; this.mark(null); this.trainBar(); this.tip(Input.kb ? '按 1 到 5 换英雄，R 重置木桩，T 慢放，Esc 打开训练设置' : '点左上角的头像选英雄，右上角可以重置木桩、慢放、换对手'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 5000); },
+  trainBar() { const t = !!W.tr; $('auto').hidden = $('coin').hidden = t; $('slow').hidden = $('dummy').hidden = $('pick').hidden = !t; if (t) this.pickBar(); $('pause').textContent = t ? '设置' : '暂停'; $('pause').setAttribute('aria-label', t ? '训练设置' : '暂停'); const s = TR.speed; $('slow').textContent = s === 1 ? '慢放' : s === .5 ? '½ 速' : '¼ 速'; $('slow').classList.toggle('on', s < 1); },
+  // 全部英雄排成一行，点谁换谁，没解锁的也能试
+  pickBar() {
+    const el = $('pick'); if (!el.children.length) { el.innerHTML = HORDER.map(h => `<button data-pick="${h}" style="--c:${HERO[h].look.col}" aria-label="换成${nick(h)}"><canvas width="100" height="100"></canvas><small>${nick(h)}</small></button>`).join(''); [...el.children].forEach((b, i) => { face(b.querySelector('canvas'), HORDER[i]); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Snd.init(); if (TR.hero !== HORDER[i]) this.trainPick(HORDER[i]); }); b.addEventListener('click', e => { if (!e.detail && TR.hero !== HORDER[i]) this.trainPick(HORDER[i]); }); }); }
+    for (const b of el.children) { const on = b.dataset.pick === TR.hero; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  },
   trainSlow() { TR.speed = TR.speed === 1 ? .5 : TR.speed === .5 ? .25 : 1; this.trainBar(); },
   trainReset() { trainReset(); this.hudT = 0; this.tip('木桩和伤害统计已重置'); clearTimeout(this.tt); this.tt = setTimeout(() => { if (W.tr) this.tip(''); }, 1400); },
-  trainPick(h) { trainHero(h); this.buildTeam(); this.syncLead(true); this.hudT = 0; },
+  trainPick(h) { trainHero(h); this.buildTeam(); this.syncLead(true); this.hudT = 0; this.pickBar(); },
   trainMenu() {
     W.paused = 1; $('modal').hidden = false; const top = $('box').scrollTop, row = (n, k, o) => `<div class="tr"><span>${n}</span><div>${o.map(([v, t]) => `<button data-o="${k}" data-w="${v}" class="${String(TR[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
-    $('box').innerHTML = `<h2>训练场</h2><div class="opts">${row('英雄', 'hero', HORDER.map(h => [h, HERO[h].n]))}${row('对手', 'foe', ['w', 'g', 's', 'a', 'h', 'B', 'T', '2', '3'].map(k => [k, FOE[k].n]))}${row('数量', 'n', [[1, '1 个'], [3, '3 个']])}${row('对手动作', 'fight', [[0, '站着挨打'], [1, '会还手']])}${row('技能冷却', 'cd', [[0, '取消'], [1, '正常']])}${row('速度', 'speed', [[1, '正常'], [.5, '½'], [.25, '¼']])}${row('显示', 'bones', [[0, '剪影'], [1, '骨骼']])}</div><div class="row"><button class="btn" data-a="home">退出</button><button class="btn hot" data-a="resume">继续</button></div>`; $('box').scrollTop = top;
+    $('box').innerHTML = `<h2>训练场</h2><div class="opts">${row('英雄', 'hero', HORDER.map(h => [h, nick(h)]))}${row('对手', 'foe', ['w', 'g', 's', 'a', 'h', 'B', 'T', '2', '3'].map(k => [k, FOE[k].n]))}${row('数量', 'n', [[1, '1 个'], [3, '3 个']])}${row('对手动作', 'fight', [[0, '站着挨打'], [1, '会还手']])}${row('技能冷却', 'cd', [[0, '取消'], [1, '正常']])}${row('速度', 'speed', [[1, '正常'], [.5, '½'], [.25, '¼']])}${row('显示', 'bones', [[0, '剪影'], [1, '骨骼']])}</div><div class="row"><button class="btn" data-a="home">退出</button><button class="btn hot" data-a="resume">继续</button></div>`; $('box').scrollTop = top;
   },
   trainSet(k, v) { TR[k] = k === 'hero' || k === 'foe' ? v : +v; if (k === 'hero') this.trainPick(v); if (k === 'foe' || k === 'n') trainFoes(); if (k === 'fight') for (const f of W.foes) f.act = null; this.trainBar(); this.trainMenu(); },
   tip(t) { $('tip').textContent = t; $('tip').hidden = !t; },
@@ -149,7 +155,7 @@ const UI = {
   },
   heroInfo() {
     const h = this.hero, H = HERO[h], ok = unlocked(h), D = Save.d, S = heroStat(h), inT = D.team.includes(h), sc = $('heroes').querySelector('.panel'), top = sc.scrollTop;
-    $('hTabs').innerHTML = HORDER.map(k => `<button data-h="${k}" class="${k === h ? 'on' : ''}${unlocked(k) ? '' : ' off'}" style="--c:${HERO[k].look.col}"><canvas width="100" height="100"></canvas>${HERO[k].n}</button>`).join(''); $('hTabs').querySelectorAll('canvas').forEach((c, i) => face(c, HORDER[i]));
+    $('hTabs').innerHTML = HORDER.map(k => `<button data-h="${k}" class="${k === h ? 'on' : ''}${unlocked(k) ? '' : ' off'}" style="--c:${HERO[k].look.col}"><canvas width="100" height="100"></canvas>${nick(k)}</button>`).join(''); $('hTabs').querySelectorAll('canvas').forEach((c, i) => face(c, HORDER[i]));
     const U = H.unlock - 1;
     $('hInfo').style.setProperty('--c', H.look.col);
     $('hInfo').innerHTML = `<h2>${H.n}</h2><span>${H.role}</span><p>${H.desc}</p><div class="stat"><span>攻击 <b>${Math.round(S.atk)}</b></span><span>生命 <b>${S.hp}</b></span><span>暴击 <b>${Math.round(S.crit * 100)}%</b></span><span>金币 <b>${D.coins}</b></span></div>
@@ -171,7 +177,7 @@ function navIcon(id) {
   if (id === 'hero') at2(g, 52, 54, 0, 1.18, () => SHAPE.ninja(g, INK, '#fff6df', '#8f3a22')); if (id === 'train') { at2(g, 50, 50, .78, .96, () => SHAPE.sword(g, INK)); at2(g, 50, 50, -.78, .96, () => SHAPE.sword(g, INK)); } if (id === 'end') at2(g, 50, 48, 0, .98, () => SHAPE.tiger(g, INK, '#d4583a', '#ffd98a'));
   g.restore(); brush(g, arcPts(50, 50, 46, 46, -1, TAU - 1.3, 40), 3.4, INK, 4, { dry: 2, peak: .5 }); return iconC[key] = c.toDataURL();
 }
-function face(c, h) { const g = c.getContext('2d'), H = HERO[h], p = sample(C[{ yue: 'idle_gsword', yu: 'idle_bow', quan: 'idle_fist', ye: 'idle_dagger' }[h]], 0, {}); p.w = .2; p.aF = .2; p.eF = .3; const j = solve(p, 20, {}, boneOf(H.look)); g.translate(50 - j.head.x * 2.7, 52 - j.head.y * 2.7); g.scale(2.7, 2.7); drawBody(g, j, p, H.look); }
+function face(c, h) { const g = c.getContext('2d'), H = HERO[h], p = sample(C[{ yue: 'idle_gsword', yu: 'idle_bow', quan: 'idle_fist', ye: 'idle_dagger', chen: 'idle_jian' }[h]], 0, {}); p.w = .2; p.aF = .2; p.eF = .3; const j = solve(p, 20, {}, boneOf(H.look)); g.translate(50 - j.head.x * 2.7, 52 - j.head.y * 2.7); g.scale(2.7, 2.7); drawBody(g, j, p, H.look); }
 
 // ---------- 事件 ----------
 function bindInput() {
@@ -189,7 +195,7 @@ function bindInput() {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA') return;
     if (!$('modal').hidden) { const q = s => $('box').querySelector(s); if (e.code === 'Escape' && q('[data-a="resume"]')) q('[data-a="resume"]').click(); else if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); q('.hot').click(); } return; }
     if (!$('heroes').hidden && e.code === 'Escape') { $('hBack').click(); return; }
-    if ($('hud').hidden) return; if (e.code === 'KeyR' && W.tr) UI.trainReset(); if (e.code === 'KeyT') W.tr ? UI.trainSlow() : toggleAuto(); Snd.init(); K[e.code] = 1; ax(); if (KM[e.code]) { e.preventDefault(); Input.press(KM[e.code]); } if (W.tr && /^Digit[1234]$/.test(e.code)) UI.trainPick(HORDER[+e.code[5] - 1]); else if (/^Digit[123]$/.test(e.code)) switchTo(+e.code[5] - 1); if (e.code === 'Escape') UI.pause(); });
+    if ($('hud').hidden) return; if (e.code === 'KeyR' && W.tr) UI.trainReset(); if (e.code === 'KeyT') W.tr ? UI.trainSlow() : toggleAuto(); Snd.init(); K[e.code] = 1; ax(); if (KM[e.code]) { e.preventDefault(); Input.press(KM[e.code]); } if (W.tr && /^Digit[12345]$/.test(e.code)) UI.trainPick(HORDER[+e.code[5] - 1]); else if (/^Digit[123]$/.test(e.code)) switchTo(+e.code[5] - 1); if (e.code === 'Escape') UI.pause(); });
   addEventListener('keyup', e => { K[e.code] = 0; ax(); if (e.code === 'KeyJ') Input.atk = 0; });
   addEventListener('blur', () => { for (const k in K) K[k] = 0; Input.mx = Input.atk = 0; });
   addEventListener('pointerdown', () => Snd.init(), true); addEventListener('touchend', () => Snd.init(), true);

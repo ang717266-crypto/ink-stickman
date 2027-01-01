@@ -112,6 +112,13 @@ const INK = '#0a080d';
 const WEAPON = {
   // 样版图的武器都是纯黑，外面只留一圈很淡的纸色，叠在身体前面才分得清
   gsword: { len: 40, two: 1, d(c, k) { edge(c, k, () => { c.moveTo(-8, -1.3); c.lineTo(3.6, -1.3); c.lineTo(3.2, -6.4); c.lineTo(5.8, -6.6); c.lineTo(6.4, -3.3); c.lineTo(36, -3.5); c.lineTo(44, 1.4); c.lineTo(36, 3.7); c.lineTo(6.4, 3.4); c.lineTo(6, 6.6); c.lineTo(3.4, 6.5); c.lineTo(3.6, 1.3); c.lineTo(-8, 1.3); c.lineTo(-9.4, 0); }); } },
+  // 霜鸣：银白直剑，墨黑剑柄，剑脊一线淡青
+  jian: { len: 46, d(c, k) {
+    const s = k[7] === 'S', B = () => { c.beginPath(); c.moveTo(4, -1.9); c.lineTo(43, -1.5); c.lineTo(50, 0); c.lineTo(43, 1.5); c.lineTo(4, 1.9); c.closePath(); }, H = () => { c.beginPath(); c.moveTo(-10, -1.2); c.lineTo(3, -1.3); c.lineTo(3.2, -4.4); c.lineTo(5.6, -3.4); c.lineTo(5.6, 3.4); c.lineTo(3.2, 4.4); c.lineTo(3, 1.3); c.lineTo(-10, 1.2); c.closePath(); };
+    if (s) { c.fillStyle = k.slice(0, 7); B(); c.fill(); H(); c.fill(); return; }
+    c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 1.5; B(); c.stroke(); c.fillStyle = '#f4f8f8'; c.fill(); c.strokeStyle = '#86c9c9'; c.lineWidth = .9; c.beginPath(); c.moveTo(6, .2); c.lineTo(44, .2); c.stroke();
+    c.strokeStyle = PAPER; c.lineWidth = 1; H(); c.stroke(); c.fillStyle = INK; c.fill(); c.strokeStyle = '#9ed6d3'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-10, 0); c.lineTo(-13, 3.4); c.moveTo(-10, 0); c.lineTo(-14.4, 1.2); c.stroke();
+  } },
   bow: { len: 6, d() { } },
 fist: { len: 8, both: 1, d() { } },
   dagger: { len: 25, both: 1, d(c, k) { edge(c, k, () => { c.moveTo(-5, -1.3); c.lineTo(2.6, -1.3); c.lineTo(2.4, -3.6); c.lineTo(4.4, -3.6); c.lineTo(4.6, -1.8); c.quadraticCurveTo(17, -3.4, 27, 4.6); c.quadraticCurveTo(15, 2.2, 4.6, 2); c.lineTo(4.4, 3.8); c.lineTo(2.4, 3.8); c.lineTo(2.6, 1.3); c.lineTo(-5, 1.3); }); } },
@@ -133,6 +140,11 @@ function drawHead(c, h, look) {
   c.fillStyle = look.tint || INK; const x = h.x, y = h.y, sw = h.sw || 0;
   switch (look.hd) {
     case 'ball': break;
+    case 'sage': // 白发高束，鬓角垂一缕
+      c.lineJoin = 'round'; c.strokeStyle = INK; c.fillStyle = '#f2f5f3'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(-5.4, -7); c.quadraticCurveTo(-5.5, -14.6, -10.2, -14.2); c.quadraticCurveTo(-15, -12.4, -12, -7.4); c.quadraticCurveTo(-10.4, -4.6, -8, -4.4); c.closePath(); c.stroke(); c.fill();
+      c.beginPath(); c.moveTo(6.6, -6.2); c.quadraticCurveTo(1.6, -11.4, -4, -9.6); c.quadraticCurveTo(-10.2, -7.2, -10, .4); c.quadraticCurveTo(-9.9, 4.6, -7.4, 7.4); c.quadraticCurveTo(-6.6, 2.6, -3.8, .2); c.quadraticCurveTo(-3.2, 4.4, -1.4, 7.6); c.quadraticCurveTo(-1.6, 0, 1.2, -3.2); c.quadraticCurveTo(3.4, -5.4, 6.6, -6.2); c.closePath(); c.stroke(); c.fill();
+      c.strokeStyle = look.sash; c.lineWidth = 2.3; c.beginPath(); c.moveTo(-9.6, -5.2); c.lineTo(-4.8, -9); c.stroke(); break;
     case 'mane': c.beginPath(); c.moveTo(x + 8, y - 4); c.quadraticCurveTo(x + 4, y - 16, x - 3, y - 19); c.lineTo(x - 3, y - 13); c.quadraticCurveTo(x - 9, y - 19, x - 16, y - 17); c.lineTo(x - 11, y - 10); c.quadraticCurveTo(x - 18, y - 11, x - 24, y - 5); c.lineTo(x - 15, y - 2); c.quadraticCurveTo(x - 22, y + 3, x - 22, y + 11); c.quadraticCurveTo(x - 12, y + 10, x - 3, y + 7); c.closePath(); c.fill(); c.fillStyle = look.col; poly(c, x + 8.6, y + 1, x + 15, y + 4, x + 8, y + 5); break;
     case 'ox': for (const m of [-1, 1]) { c.beginPath(); c.moveTo(x + m * 5, y - 5); c.quadraticCurveTo(x + m * 19, y - 4, x + m * 20, y - 21); c.quadraticCurveTo(x + m * 13, y - 13, x + m * 1, y - 9); c.closePath(); c.fill(); } poly(c, x + 2, y - 3, x + 13, y + 2, x + 12, y + 8, x + 3, y + 8); c.strokeStyle = look.col; c.lineWidth = 1.5; c.beginPath(); c.arc(x + 11.5, y + 8, 2.6, 0, TAU); c.stroke(); break;
     case 'tail': c.beginPath(); c.moveTo(x - 2, y - 7); c.quadraticCurveTo(x - 2, y - 13.5, x - 8, y - 14); c.lineTo(x - 5.6, y - 12); c.quadraticCurveTo(x - 10, y - 13, x - 14 + sw, y - 9 + sw * 4); c.lineTo(x - 9.4, y - 9.6); c.quadraticCurveTo(x - 9, y - 7, x - 6, y - 5); c.fill(); c.strokeStyle = look.cc; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 3, y - 9); c.lineTo(x - 7.4, y - 5.6); c.stroke(); break;
@@ -223,7 +235,7 @@ function drawCloth(c, f) {
     for (let i = 0; i < n; i++) { const a = q[Math.max(0, i - 1)], b = q[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, u = i / (n - 1), w = K.w * f.s * (.75 + .25 * Math.sin(u * 5 + k) + u * .35); A.push([q[i].x - dy / d * w, q[i].y + dx / d * w]); B.push([q[i].x + dy / d * w, q[i].y - dx / d * w]); F.push([dx / d, dy / d]); }
     const e = n - 1, t = 3.6 * K.w * f.s * .8, run = a => { for (let i = 0; i < n - 1; i++) c.quadraticCurveTo(a[i][0], a[i][1], (a[i][0] + a[i + 1][0]) / 2, (a[i][1] + a[i + 1][1]) / 2); c.lineTo(a[e][0], a[e][1]); };
     c.fillStyle = K.col; c.beginPath(); c.moveTo(A[0][0], A[0][1]); run(A); // 末端剪成燕尾
-    c.lineTo(A[e][0] + F[e][0] * t, A[e][1] + F[e][1] * t); c.lineTo(q[e].x, q[e].y); c.lineTo(B[e][0] + F[e][0] * t * .55, B[e][1] + F[e][1] * t * .55); c.lineTo(B[e][0], B[e][1]); run2(c, B); c.closePath(); c.fill();
+    c.lineTo(A[e][0] + F[e][0] * t, A[e][1] + F[e][1] * t); c.lineTo(q[e].x, q[e].y); c.lineTo(B[e][0] + F[e][0] * t * .55, B[e][1] + F[e][1] * t * .55); c.lineTo(B[e][0], B[e][1]); run2(c, B); c.closePath(); if (K.edge) { c.strokeStyle = K.edge; c.lineWidth = 1.7 * f.s; c.lineJoin = 'round'; c.stroke(); } c.fill();
     c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = .7 * f.s; c.beginPath(); c.moveTo(q[0].x, q[0].y); for (let i = 1; i < e; i++) c.quadraticCurveTo(q[i].x, q[i].y, (q[i].x + q[i + 1].x) / 2, (q[i].y + q[i + 1].y) / 2); c.stroke();
   });
 }

@@ -101,9 +101,16 @@ const HERO = {
     combo: [swing('d1', .25, .1, B4(70), { m: .8, kb: 40 }, [.02, .12, 260]), swing('d2', .25, .1, B4(70), { m: .8, kb: 40 }, [.02, .12, 230]), swing('d3', .3, .12, B4(68, 100), { m: 1, kb: 40, up: 190 }, [.02, .12, 200]), { ...swing('d4', .44, .2, B4(96, 80, -40), { m: 1.9, kb: 150, stop: .08 }, [.13, .28, 560], 'heavy'), end: 1, trailBody: 1 }],
     combo2: [swing('d2', .25, .11, B4(70), { m: .8, kb: 40 }, [.02, .12, 260]), swing('d3', .3, .14, B4(68, 100), { m: .95, kb: 30, up: 150 }, [.02, .12, 220]), swing('d1', .25, .11, B4(70), { m: .85, kb: 40 }, [.02, .12, 230]), { ...swing('d4', .44, .2, B4(96, 80, -40), { m: 1.9, kb: 150, stop: .08 }, [.13, .28, 560], 'heavy'), yaw: [.02, .18, 1], end: 1, trailBody: 1 }],
     air: swing('airslash', .28, .1, B4(66, 74, -30, -40), { m: 1.1, kb: 50, up: 110 })
+  },
+  chen: {
+    n: '剑圣·无尘', sn: '无尘', role: '高速剑术大师', desc: '出剑快、衔接稳，靠节奏压制敌人，看准时机能格挡反击。', hp: 410, atk: 24, def: .1, sp: 250, unlock: 0, g: '尘',
+    look: { hero: 1, h: .9, hs: 1, clean: 1, eye: '#fffdf5', rim: 'rgba(226,238,242,1)', hd: 'sage', col: '#8fb8c0', cc: '#547886', wp: 'jian', sash: '#9ed6d3', cloth: [{ at: 'head', col: '#f2f5f3', edge: '#14100e', n: 10, l: 4.7, w: 2.5, g: 300, wind: 175 }, { at: 'head', col: '#dfe7e6', edge: '#14100e', n: 7, l: 4.6, w: 1.5, g: 90, wind: 215 }, { at: 'waist', col: '#9ed6d3', n: 7, l: 4.6, w: 1.6, g: 420, wind: 165 }, { at: 'waist', col: '#7fbdbd', n: 5, l: 4.4, w: 1.5, g: 620, wind: 120 }],
+      bone: { tor: 21.5, neck: 1.2, head: 7.1, hx: 1.6, ua: 13.5, la: 13.5, ul: 20.5, ll: 22, br: 1.6 }, body: { ch: 3.9, wa: 1.9, hi: 2.8, th: 3.1, kn: 2, an: 1.05, up: 2.1, el: 1.6, wr: 1.1, fi: 2.1, del: 2.3 } }, s: 1.1, rng: 80,
+    combo: [{ ...swing('c1', .34, .13, B4(88), { m: .95, kb: 45 }, [.03, .14, 240]), t0: .1 }, { ...swing('c2', .34, .13, B4(86, 104), { m: .95, kb: 40 }, [.03, .13, 200]), t0: .11 }, { ...swing('c3', .38, .15, B4(112, 70), { m: 1.15, kb: 90, cut: 0 }, [.04, .17, 420]), ev: [[.11, () => Snd.play('slash')], [.15, f => { strike(f, B4(112, 70), { m: 1.15, kb: 90, cut: 0 }); fx('mark', f, { x: f.x + f.dir * 104, y: f.y + 46, a: 0, r: 54, b: 0, w: 3.4, life: .24 }); }]] }, { ...swing('c4', .66, .22, B4(98, 90, -60), { m: 1.75, kb: 190, up: 150, stop: .09 }, [.05, .22, 170]), yaw: [.05, .22, 1], t0: .1, t1: .31, end: 1 }],
+    air: swing('airslash', .3, .11, B4(82, 74, -30, -45), { m: 1.05, kb: 60, up: 110 })
   }
 };
-const HORDER = ['yue', 'yu', 'quan', 'ye'];
+const HORDER = ['yue', 'yu', 'quan', 'ye', 'chen'];
 
 // ---------- 敌人 ----------
 const eatk = (clip, dur, t, box, o, mv, snd = 'slash') => ({ clip, dur, trail: 1, mv, tele: t, ev: [[t, f => { Snd.play(snd); strike(f, box, o); }]] });

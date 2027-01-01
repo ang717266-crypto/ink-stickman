@@ -94,6 +94,8 @@ function strike(f, b, o) {
 function damage(src, t, o, dir) {
   // 完美闪避：在攻击命中的一瞬间闪开，时间变慢，技能冷却缩短
   if (t.pd && t.inv > 0 && src.team && !t.dead && o.m) perfect(t);
+  if (t.act && t.act.d.parry && src.team && o.m && !t.dead && t.act.t > t.act.d.parry[0] && t.act.t < t.act.d.parry[1]) { parry(t, src); return false; } // 镜心
+  if (t.act && t.act.d.inv) return false; // 标了 inv 的招式出手期间不受伤
   if (t.dead || t.inv > 0 || t.spawn > 0 || W.state !== 'play' || !o.m) return false;
   const mid = t.y + 46 * t.s, px = t.x - dir * 8 * t.s;
   // 盾兵：正面格挡，震地、虎啸等破盾技或背后攻击有效
@@ -121,16 +123,17 @@ function damage(src, t, o, dir) {
   return true;
 }
 // 打击反馈：顿帧、镜头朝受力方向一顿、按武器区分的伤口和声音、挨打的人整个身子被带动
-const KIND = { gsword: 'cut', dagger: 'cut', halberd: 'cut', fblade: 'cut', spear: 'pierce', bow: 'pierce', ebow: 'pierce' };
+const KIND = { gsword: 'cut', jian: 'cut', dagger: 'cut', halberd: 'cut', fblade: 'cut', spear: 'pierce', bow: 'pierce', ebow: 'pierce' };
 function hitFx(src, t, o, dir, big, px, mid) {
   const lead = W.heroes[W.lead], mine = src === lead, me = t === lead, near = mine || me || o.stop > .05, kd = o.kind === 'star' ? 'cut' : o.kind === 'ice' || o.kind === 'arrow' ? 'pierce' : KIND[src.look.wp] || 'punch', col = t.team ? src.look.col : '#e0402c', y = mid + rnd(-10, 12), r = (big ? 62 : 38) * (o.light ? .8 : 1) * Math.sqrt(t.s);
   let a = o.cut; if (a === undefined && kd === 'cut' && src.trail && src.trail.length > 3) { const q = src.trail, m = q[q.length - 1], n = q[q.length - 4]; a = Math.atan2(-(m[1] - n[1]), (m[0] - n[0]) * dir); } if (a === undefined) a = rnd(-.5, .5);
   const at = { x: px, y, dir, col, seed: Math.random() * 99 | 0 };
-  if (kd === 'cut') P({ k: 'fx', fn: 'hcut', ...at, r: r * (big ? 1.35 : 1.1), a, life: big ? .3 : .2 }); else if (o.kind === 'ice') P({ k: 'fx', fn: 'flake', ...at, r: 17, life: .4 }); else P({ k: 'fx', fn: kd === 'pierce' ? 'hpierce' : 'hpunch', ...at, r: r * (kd === 'pierce' ? .62 : src.h === 'quan' ? .5 : .7), a: o.vy ? -Math.atan2(s0(o.vy), Math.abs(o.vx)) : 0, life: big ? .3 : .2 });
+  const clean = src.look.clean; // 无尘命中只留一道细白青痕，不溅大片墨
+  if (clean) P({ k: 'fx', fn: 'mark', ...at, r: r * (big ? 1.05 : .95), a, b: 4, w: big ? 3.2 : 2.2, life: big ? .32 : .2 }); else if (kd === 'cut') P({ k: 'fx', fn: 'hcut', ...at, r: r * (big ? 1.35 : 1.1), a, life: big ? .3 : .2 }); else if (o.kind === 'ice') P({ k: 'fx', fn: 'flake', ...at, r: 17, life: .4 }); else P({ k: 'fx', fn: kd === 'pierce' ? 'hpierce' : 'hpunch', ...at, r: r * (kd === 'pierce' ? .62 : src.h === 'quan' ? .5 : .7), a: o.vy ? -Math.atan2(s0(o.vy), Math.abs(o.vx)) : 0, life: big ? .3 : .2 });
   if (kd === 'punch' && !o.light) P({ k: 'fx', fn: 'tap', ...at, r: big ? 34 : 23, life: big ? .17 : .12 });
-  if (big && near) P({ k: 'fx', fn: 'burst', ...at, r: r * (src.h === 'quan' ? .85 : 1.15), life: .26 });
+  if (big && near) P({ k: 'fx', fn: clean ? 'ring' : 'burst', ...at, r: r * (src.h === 'quan' ? .85 : 1.15), life: .26 });
   for (let i = 0, n = (big ? 12 : 6) >> (near ? 0 : 1); i < n; i++) { const q = rnd(-.75, .75), v = rnd(.35, 1) * (big ? 620 : 400); P({ k: 'spark', x: px, y, vx: dir * Math.cos(q) * v, vy: Math.sin(q) * v + 50, col: i % 3 ? col : '#fff6dc', life: rnd(.14, .34), r: rnd(1.2, 2.8) }); }
-  ink(px, mid, big ? 8 : 3, big ? 260 : 180, dir);
+  ink(px, mid, (big ? 8 : 3) >> (clean ? 1 : 0), big ? 260 : 180, dir);
   const c = Math.min(1.35, 1 + (W.combo % 24) * .015); if (me) Snd.play('hurt'); Snd.play(kd === 'cut' ? (big ? 'cutbig' : 'cut') : kd === 'pierce' ? (big ? 'cutbig' : 'stick') : big ? 'thudbig' : 'thud', big ? 1 : c);
   if (near) { W.stop = Math.max(W.stop, o.stop || (big ? .085 : .05)); shake(big ? 6 : me ? 4 : 1.5); kick(dir * (big ? 9 : o.light ? 2 : 4), o.up > 250 ? 6 : big ? -3 : 0, big ? .035 : .008); if (mine) src.sqv = Math.min(src.sqv || 0, big ? -1.3 : -.6); }
   t.jit = Math.max(t.jit || 0, big ? .2 : .11); t.iv = (t.iv || 0) + dir * t.dir * (big ? 9 : 5.5) * (t.D.boss ? .45 : t.armor ? .7 : 1); // 霸体也会被打得晃一下
@@ -242,7 +245,7 @@ function stepFighter(f, dt) {
   f.run = run; if (run) { f.gait = gaitOf(f); f.ph += dt * TAU / cadence(f) * (ctl.back ? -1 : 1); }
   anim(f, dt);
 }
-const JUMPW = { halberd: { aF: .55, w: 1.35 }, fist: { aF: -.5, eF: .9, aB: .8, eB: 1 } }, OWN = { gsword: 1, bow: 1 };
+const JUMPW = { halberd: { aF: .55, w: 1.35 }, fist: { aF: -.5, eF: .9, aB: .8, eB: 1 } }, OWN = { gsword: 1, bow: 1, jian: 1 };
 // 旋身角度：起转和收势慢，中间快
 function yawOf(A) {
   const d = A.d, Y = d.yaw; if (d.spin) { const u = A.t / d.spin; if (u >= 1) return 0; const t = A.t, a = .26, e = d.spin - .2, k = (TAU * d.turns - Math.PI) / (e - a + .14); return t < a ? Math.PI * Math.pow(t / a, 2) : t < e ? Math.PI + k * (t - a) : Math.PI + k * (e - a + (t - e) - 1.5 * (t - e) * (t - e)); }
@@ -251,7 +254,7 @@ function yawOf(A) {
 function anim(f, dt) {
   const T = f.tgt, wp = f.look.wp, A = f.act; let key, bd = .12;
   const guard = (wp === 'gsword' || wp === 'halberd') && W.foes.length && W.mode !== 'home' && W.mode !== 'show';
-  const id = guard ? 'guard_gsword' : { gsword: 'idle_gsword', bow: 'idle_bow', fist: 'idle_fist', dagger: 'idle_dagger', halberd: 'idle_gsword' }[wp] || 'idle_mob';
+  const id = guard ? 'guard_gsword' : { gsword: 'idle_gsword', bow: 'idle_bow', fist: 'idle_fist', dagger: 'idle_dagger', jian: 'idle_jian', halberd: 'idle_gsword' }[wp] || 'idle_mob';
   if (f.land > 0) f.land -= dt;
   if (f.downT > 0) {
     if (f.downT < .34) { key = 'getup'; if (f.clip !== key) f.gu = f.downT; setClip(f, key); sample(C.getup, 1 - f.downT / Math.max(.05, f.gu), T); T.w = T.aF + .9; T.wf = 1; bd = .06; }
@@ -308,10 +311,10 @@ key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f
   if (f.pdir !== undefined && f.pdir !== f.dir && !f.team && !f.air && !(f.downT > 0) && !cur.rot) f.tn = .13; f.pdir = f.dir; if (f.tn > 0) f.tn -= dt; if (f.air || cur.rot) f.tn = 0;
   const th = (A ? yawOf(A) : 0) || (f.tn > 0 ? Math.PI * EASE.io(f.tn / .13) : 0); f.dp = null; if (th) { f.sw3 = [j.tip.x - j.hip.x, j.tip.y, j.hip.x]; f.dp = turn3D(j, cur, th, f.look); }
   // 刀光：按刀身转过的角度补点，快挥时也是圆弧；只有挥动够快才有，蓄力时没有
-  const tr = f.trail; while (tr.length && f.ct - tr[0][4] > .1) tr.shift();
+  const tr = f.trail; while (tr.length && f.at - tr[0][4] > .1) tr.shift();
   if (A && A.d.trail) {
     const H = j.hF, L = Math.hypot(j.tip.x - H.x, j.tip.y - H.y), n = [f.x + f.dir * f.s * H.x, f.y - f.s * H.y, Math.atan2(-(j.tip.y - H.y), (j.tip.x - H.x) * f.dir), L * f.s], l = f.lt; f.lt = n;
-    if (l && f.ltA === A && !(A.d.ev.length === 2 && A.t < A.d.ev[1][0] - .09)) { let da = (n[2] - l[2]) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (Math.abs(da) * n[3] + Math.hypot(n[0] - l[0], n[1] - l[1]) * .5 > 6.5 * f.s) { const N = clamp(Math.ceil(Math.abs(da) / .28), 1, 10); for (let i = 1; i <= N; i++) { const u = i / N, a = l[2] + da * u, x = lerp(l[0], n[0], u), y = lerp(l[1], n[1], u); tr.push([x + Math.cos(a) * n[3], y + Math.sin(a) * n[3], x + Math.cos(a) * n[3] * .35, y + Math.sin(a) * n[3] * .35, f.ct - dt * (1 - u)]); } } }
+    if (l && f.ltA === A && A.t > (A.d.t0 || 0) && A.t < (A.d.t1 || 9) && !(A.d.ev.length === 2 && A.t < A.d.ev[1][0] - .09)) { let da = (n[2] - l[2]) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (Math.abs(da) * n[3] + Math.hypot(n[0] - l[0], n[1] - l[1]) * .5 > 6.5 * f.s) { const N = clamp(Math.ceil(Math.abs(da) / .28), 1, 10); for (let i = 1; i <= N; i++) { const u = i / N, a = l[2] + da * u, x = lerp(l[0], n[0], u), y = lerp(l[1], n[1], u); tr.push([x + Math.cos(a) * n[3], y + Math.sin(a) * n[3], x + Math.cos(a) * n[3] * .35, y + Math.sin(a) * n[3] * .35, f.at - dt * (1 - u)]); } } }
     f.ltA = A;
   }
   stepCloth(f, dt);
@@ -339,8 +342,8 @@ function aiHero(f, idx, dt) {
   for (const s of W.shots) if (s.team !== f.team && s.y < 40 && Math.abs(s.x - f.x) < 80 && (f.x - s.x) * s.vx > 0 && Math.random() < .09) tryJump(f);
   if (f.ai <= 0 && !f.act) {
     f.ai = rnd(.25, .7); const near = foes(f).filter(e => Math.abs(e.x - f.x) < 200).length;
-    const R = { yue: [90, 150, 80, 250], yu: [420, 150, 80, 300], quan: [60, 170, 200, 110], ye: [190, 260, 300, 300] }[f.h];
-    for (const i of [3, 2, 1, 0]) if (f.cds[i] <= 0 && d < R[i] && t.y < 90 && (i < 3 || near >= 3 || big || t.D.elite) && (isLead || Math.random() < .6)) { c.mx = 0; f.dir = dir; trySkill(f, i); return; }
+    const R = { yue: [90, 150, 80, 250], yu: [420, 150, 80, 300], quan: [60, 170, 200, 110], ye: [190, 260, 300, 300], chen: [130, 120, 340, 260] }[f.h];
+    for (const i of [3, 2, 1, 0]) if (f.cds[i] <= 0 && d < R[i] && t.y < 90 && (i < 3 || near >= 3 || big || t.D.elite) && (isLead || Math.random() < .6) && (!f.D.sk[i].parry || t.act && t.act.d.ev.length && t.act.i < t.act.d.ev.length)) { c.mx = 0; f.dir = dir; trySkill(f, i); return; }
   }
   if (!isLead && Math.abs(f.x - lead.x) > 420) { c.mx = Math.sign(lead.x - f.x); return; }
   const reach = f.D.rng + 12 * t.s;
