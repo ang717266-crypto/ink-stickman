@@ -287,3 +287,4 @@ body:not([data-in=kb]) #pad.cus{position:fixed;left:var(--cx);top:var(--cy);bott
 @media(orientation:landscape) and (max-width:700px){.br button b{font-size:14px}.tree{gap:6px}.bb .up{min-width:72px}.skr.ge{gap:8px}}
 @media(orientation:portrait){.tld{margin:10px -16px -18px;padding:8px 16px 14px;bottom:-18px}}
 @media(orientation:landscape) and (max-height:480px){.br{gap:8px}.br button{min-height:44px;gap:0}.br button+button:before{top:-10px;height:8px}.tree{margin:4px 0}.tld{padding:5px 18px 8px}.seg{margin-bottom:6px}.tlh small{display:inline;margin-left:8px}.tlh .btn{min-height:40px}.br h4{font-size:19px}}
+.gp button small{display:block;font-size:12px;opacity:.75}.pity .aim{display:block;font-size:16px;margin-bottom:4px}.pity .aim strong{color:#ffcf6b;font:400 23px/1.1 var(--brush)}
