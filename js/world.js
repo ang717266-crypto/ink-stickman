@@ -88,7 +88,7 @@ function strike(f, b, o) {
 }
 function damage(src, t, o, dir) {
   // 完美闪避：在攻击命中的一瞬间闪开，时间变慢，技能冷却缩短
-  if (t.pd && t.inv > 0 && src.team && !t.dead && o.m && t === W.heroes[W.lead]) { t.pd = 0; W.slowT = .3; W.slow = .35; for (let i = 0; i < 4; i++) t.cds[i] = Math.max(0, t.cds[i] - 1.5); text(t.x, t.y + 112, '完美闪避', '#9ff0ff', 17, 1); Snd.play('ice'); W.perfect = (W.perfect || 0) + 1; }
+  if (t.pd && t.inv > 0 && src.team && !t.dead && o.m) perfect(t);
   if (t.dead || t.inv > 0 || t.spawn > 0 || W.state !== 'play' || !o.m) return false;
   const mid = t.y + 46 * t.s, px = t.x - dir * 8 * t.s;
   // 盾兵：正面格挡，震地、虎啸等破盾技或背后攻击有效
@@ -162,9 +162,13 @@ function trySkill(f, i) {
   if (f.ctl.mx) f.dir = Math.sign(f.ctl.mx);
   start(f, d, 1 + .12 * (Save.sk(f.h, i) - 1)); f.cds[i] = d.cd; if (W.mode === 'show') f.cds[i] = .3; f.hurtT = 0; return true;
 }
+function perfect(t) {
+  if (!t.pd || t !== W.heroes[W.lead] || !t.cds) return; t.pd = 0; W.slowT = .3; W.slow = .35; for (let i = 0; i < 4; i++) t.cds[i] = Math.max(0, t.cds[i] - 1.5); text(t.x, t.y + 112, '完美闪避', '#9ff0ff', 17, 1); Snd.play('ice'); W.perfect = (W.perfect || 0) + 1;
+}
 function tryDash(f) {
   if (f.dashCd > 0 || f.stunT > 0 || f.downT > 0 || (f.act && f.act.sk)) return; if (f.ctl.mx) f.dir = Math.sign(f.ctl.mx);
   f.act = null; f.hurtT = 0; f.dashT = .24; f.pd = 1; W.dashes = (W.dashes || 0) + 1; f.inv = Math.max(f.inv, .3); f.dashCd = .75; f.air = 0; Snd.play('dash'); dust(f.x, 5);
+  if (!f.team && W.foes.some(e => { const A = e.act, T = A && A.d.tele ? A.d.ev.find(v => v[0] >= A.d.tele - .02) : 0, q = T ? T[0] - A.t : 9; return q > 0 && q < .2 && Math.abs(e.x - f.x) < e.D.rng + 45; })) perfect(f);
 }
 function tryJump(f) {
   if (f.stunT > 0 || f.downT > 0 || f.hurtT > 0 || f.jumps >= 2 || (f.act && f.act.sk)) return; f.act = null; f.vy = f.jumps ? 430 : 480; f.y = Math.max(f.y, 1); f.jumps++; f.sqv = 2.4; Snd.play('jump'); dust(f.x, 4); if (f.jumps === 2) { f.flip = .38; P({ k: 'shock', x: f.x, y: f.y, r: 34, col: f.look.col, life: .25 }); }
