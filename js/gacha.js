@@ -7,7 +7,7 @@ const ODDS = [{ n: '完整皮肤', p: 2, skin: 1 }, { n: '外观碎片 ×20', p:
 // 常驻池的保底、记录、目标沿用老字段（直接在钱包最外层），老存档不用搬；其他池放在 px 里，各自从 0 开始
 const POOL = {
   std: { n: '常驻皮肤', open: 1, cost: COST, pity: PITY, odds: ODDS, t: '一直开放，原有皮肤都在这里', col: '#8fb2e0' },
-  beast: { n: '四圣兽系列', open: 1, cost: 150, pity: PITY, odds: ODDS, t: '龙、虎、朱雀、玄武主题皮肤', col: '#e0a13c', soon: ['玄龙剑尊', '青龙御剑', '金龙天君'] },
+  beast: { n: '四圣兽系列', open: 1, cost: 150, pity: PITY, odds: ODDS, t: '龙、虎、朱雀、玄武主题皮肤', col: '#e0a13c' },
   fest: { n: '节日限定', open: 0, t: '新年、万圣节、圣诞等节日皮肤', col: '#d8563f', soon: ['新年', '万圣节', '圣诞'] } // 价格、概率和保底定下来之前不开
 };
 const poolOf = id => { const [h, k] = String(id).split('.'), s = SKIN[h] && Object.hasOwn(SKIN[h], k) && SKIN[h][k]; return s ? Object.hasOwn(POOL, s.pool) ? s.pool : 'std' : ''; };
@@ -67,7 +67,7 @@ const Gacha = {
   rules: L => `<h3>抽取概率</h3><table class="odds">${L.odds.map(o => `<tr><td>${o.n}</td><td>${o.p}%</td></tr>`).join('')}</table><p class="gt">这是每一抽的概率。加上第 ${L.pity} 抽必得，平均约 32 抽得到一款。完整皮肤只会是当前目标，${L.n}里的目标共用一个保底进度，和其他奖池互不影响，抽到完整皮肤才清零。五连抽就是独立抽 5 次，中途抽到目标就停，没抽的不扣钻。钻石靠打关卡和兑换码获得，不能购买。</p>`,
   // 还没有皮肤可抽，或者活动没开
   wait(p) {
-    const L = POOL[p], w = Wal.d, g = Wal.bag(p); $('gInfo').innerHTML = `<div class="gh"><h2>${L.n}</h2>${this.bags(w)}</div><div class="soon"><b>${L.open ? '筹备中' : '敬请期待'}</b><p>${L.open ? '这个系列的皮肤还没有做完，做好一款放进来一款。现在不能抽，也不会扣钻石。' : '活动还没开放。价格、概率和保底会在开放前写在这里。'}</p><ul>${L.soon.map(s => `<li>${s}<small>${L.open ? '筹备中' : '未开放'}</small></li>`).join('')}</ul></div>${L.open ? `<div class="pity"><p class="aim" id="gAim">当前抽取目标：<strong>无</strong></p><p><span>保底进度</span><b>${g.pity}/${L.pity}</b></p><div><i style="width:${g.pity / L.pity * 100}%"></i></div><small>单抽 ${L.cost} 钻石，五连抽 ${L.cost * 5} 钻石。</small></div><div class="gb">${[1, 5].map(n => `<button class="btn hot" data-x="${n === 1 ? 'one' : 'five'}" disabled><b>${n === 1 ? '单抽' : '五连抽'}</b><small>还没有可抽的皮肤</small></button>`).join('')}</div>${this.rules(L)}<div class="gl"><button class="btn" data-x="log">抽奖记录</button></div>` : ''}`;
+    const L = POOL[p], w = Wal.d, g = Wal.bag(p); $('gInfo').innerHTML = `<div class="gh"><h2>${L.n}</h2>${this.bags(w)}</div><div class="soon"><b>${L.open ? '筹备中' : '敬请期待'}</b><p>${L.open ? '这个系列的皮肤还没有做完，做好一款放进来一款。现在不能抽，也不会扣钻石。' : '活动还没开放。价格、概率和保底会在开放前写在这里。'}</p><ul>${(L.soon || []).map(s => `<li>${s}<small>${L.open ? '筹备中' : '未开放'}</small></li>`).join('')}</ul></div>${L.open ? `<div class="pity"><p class="aim" id="gAim">当前抽取目标：<strong>无</strong></p><p><span>保底进度</span><b>${g.pity}/${L.pity}</b></p><div><i style="width:${g.pity / L.pity * 100}%"></i></div><small>单抽 ${L.cost} 钻石，五连抽 ${L.cost * 5} 钻石。</small></div><div class="gb">${[1, 5].map(n => `<button class="btn hot" data-x="${n === 1 ? 'one' : 'five'}" disabled><b>${n === 1 ? '单抽' : '五连抽'}</b><small>还没有可抽的皮肤</small></button>`).join('')}</div>${this.rules(L)}<div class="gl"><button class="btn" data-x="log">抽奖记录</button></div>` : ''}`;
   },
   info(msg = '') {
     const p = poolOf(this.sel), L = POOL[p], w = Wal.d, g = Wal.bag(p), A = Wal.of(p), left = Wal.left(w, p), [h, k] = this.sel.split('.'), own = Wal.has(h, k), none = !left.length, btn = (n, t) => { const c = L.cost * n, no = own || w.dia < c; return `<button class="btn hot" data-x="${n === 1 ? 'one' : 'five'}" ${no ? 'disabled' : ''}><b>${t}</b><small>${none ? '皮肤已集齐' : own ? '这款已拥有' : no ? `还差 ${c - w.dia} 钻` : `<i class="dia"></i>${c}`}</small></button>`; };

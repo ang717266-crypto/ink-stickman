@@ -1,7 +1,7 @@
 // 技能特效：每个招式一套专属的水墨笔触。坐标原点在粒子位置，x 朝出招方向，y 向下
 const PALE = { '#dc9a26': '#ffe29a', '#2f9f98': '#c9fff6', '#d4583a': '#ffc46a', '#9683c4': '#e6dbff', '#8fb8c0': '#effcff', '#8fb2e0': '#eef5ff', '#c8952f': '#ffe3a0', '#9a6be0': '#eee5ff', '#d8344a': '#ffe6e0', '#f0842a': '#ffe9b0' };
 // 霜月剑仙的配色：墨青换成月下的冰蓝与银白
-const MOONC = { '#1d5551': '#2c4a72', '#3d5c66': '#35527a', '#37a99c': '#7fa9e0', '#4fb9ad': '#8db8e8', '#6fd0c2': '#a9cbf2', '#a4dcdc': '#b4d2f5', '#dff6f6': '#e4effd', '#f2fffb': '#ffffff', '#dffaf4': '#e9f2ff', '#e2fff8': '#ffffff' }, tc = (p, col) => p.tm === 'moon' ? MOONC[col] || col : col;
+const MOONC = { '#1d5551': '#2c4a72', '#3d5c66': '#35527a', '#37a99c': '#7fa9e0', '#4fb9ad': '#8db8e8', '#6fd0c2': '#a9cbf2', '#a4dcdc': '#b4d2f5', '#dff6f6': '#e4effd', '#f2fffb': '#ffffff', '#dffaf4': '#e9f2ff', '#e2fff8': '#ffffff' }, TCM = { moon: MOONC }, tc = (p, col) => { const m = TCM[p.tm]; return m && m[col] || col; };
 const pale = col => PALE[col] || '#fff1d0';
 const cut = (pts, a, b) => pts.slice(Math.max(0, Math.floor(a * pts.length)), Math.max(0, Math.ceil(clamp(b, 0, 1) * pts.length)));
 const out3 = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
