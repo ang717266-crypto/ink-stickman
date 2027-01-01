@@ -386,7 +386,7 @@ function trainHit(src, t, d, dir) {
 // 左右移动：在原位两侧各 110 的范围里来回走，到头就转身
 function patrol(f) { const lo = Math.max(W.x0 + 40, f.home - 110), hi = Math.min(W.x1 - 40, f.home + 110); if (!f.pm) f.pm = -1; if (f.x <= lo) f.pm = 1; if (f.x >= hi) f.pm = -1; }
 function trainFoe(f, dt) {
-  f.ctl = { mx: 0 }; if (f.D.post) { f.pv = (f.pv || 0) + (-170 * (f.pa || 0) - 6 * (f.pv || 0)) * dt; f.pa = clamp((f.pa || 0) + f.pv * dt, -.5, .5); if (TR.fight === 2) { patrol(f); if (!(f.hurtT > 0 || f.stunT > 0)) f.x += f.pm * 62 * (f.mslow > W.t ? .7 : 1) * dt; } else f.x = f.home; return; }
+  f.ctl = { mx: 0 }; if (f.D.post) { f.pv = (f.pv || 0) + (-170 * (f.pa || 0) - 6 * (f.pv || 0)) * dt; f.pa = clamp((f.pa || 0) + f.pv * dt, -.5, .5); f.x = f.home; return; }
   if (TR.fight === 1) return aiFoe(f, dt); if (f.act && !f.act.d.leap) f.act = null;
   const h = W.heroes[0], dx = f.home - f.x; if (f.hurtT > 0 || f.air || f.downT > 0 || f.stunT > 0) return;
   if (TR.fight === 2) { patrol(f); f.bk = 0; f.ctl.mx = f.pm; return; }
