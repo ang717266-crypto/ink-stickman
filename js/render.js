@@ -117,6 +117,8 @@ function drawFighter(c, f) {
   // 脚掌踩实的地方压一道浅色的地面线，黑脚和黑地才分得开
   if (!D.post && !D.fly && f.y < 2 && f.spawn <= 0) { c.fillStyle = THEME[W.theme].lay[0]; for (const n of ['fF', 'fB']) { const q = f.j[n], k = clamp(1 + q.y / 5, 0, 1); if (k > 0) { c.globalAlpha = .95 * k; c.beginPath(); c.ellipse(q.x + 2.6, 2.5, 9.5 * k, 1.25, 0, 0, TAU); c.fill(); } } c.globalAlpha = 1; }
   c.restore();
+  // 天罚减速：脚踝缠着两圈金墨
+  if (f.mslow > W.t && f.y < 4 && !(f.downT > 0)) { c.save(); c.translate(f.x, 0); c.globalAlpha = Math.min(1, (f.mslow - W.t) * 5); for (let i = 0; i < 2; i++) { const a = W.t * (i ? -3.4 : 4) + i * 2, r = (19 - i * 4) * f.s; brush(c, arcPts(0, -3 - i * 9 * f.s, r, r * .26, a, a + 3.9, 18), 3 - i * .6, i ? '#ffe29a' : '#dc9a26', i + 2, { dry: 1, peak: 1 }); } c.restore(); }
   // 武器拖尾：直接取刀尖与刀身的运动轨迹
   drawTrail(c, f, smoothTrail(f.trail));
   const top = -f.y - 92 * (f.look.h || 1) * f.s + rise;
