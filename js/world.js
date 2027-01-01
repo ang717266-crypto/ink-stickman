@@ -231,7 +231,7 @@ function stepFighter(f, dt) {
       else if (!A.sk && !f.team && A.i >= d.ev.length && ctl.mx && A.t > d.dur * .7) f.act = null;
     }
   } else {
-    const sp = f.D.sp * (ctl.sp || 1) * (f.mslow > W.t ? .7 : 1); /* mslow：天罚剑阵减速，只影响移动 */ f.vx = lerp(f.vx, ctl.mx * sp, 1 - Math.exp(-dt * (f.y > 2 ? 7 : 18))); if (ctl.mx && !ctl.back) f.dir = Math.sign(ctl.mx); run = Math.abs(f.vx) > 22;
+    const sp = f.D.sp * (ctl.sp || 1) * (f.mslow > W.t ? .5 : 1); /* mslow：天罚剑阵减速，只影响移动 */ f.vx = lerp(f.vx, ctl.mx * sp, 1 - Math.exp(-dt * (f.y > 2 ? 7 : 18))); if (ctl.mx && !ctl.back) f.dir = Math.sign(ctl.mx); run = Math.abs(f.vx) > 22;
   }
   // 重力
   const leaping = f.act && f.act.d.leap;
