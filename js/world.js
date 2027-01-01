@@ -396,7 +396,13 @@ function aiFoe(f, dt) {
 
 // ---------- 训练场 ----------
 const TR = { hero: 'yue', foe: 'w', n: 1, fight: 0, cd: 0, speed: 1, bones: 0 }; // 选项在本次打开期间保留。fight：1 会还手，2 左右移动，3 两样都开
-function startTrain() { newWorld('train', 0); if (!TRY) tryOn(); W.tr = { sum: 0, t0: 0, t1: -9, max: 0, hits: 0, mod: {} }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); banner('训练场', '#fff'); }
+// 伤害统计：sum 累计，sec 是前面几段战斗的秒数，t0 到 t1 是当前这段的第一下和最后一下，on 表示正在打
+const TSTAT = () => ({ sum: 0, hits: 0, max: 0, sec: 0, t0: 0, t1: 0, on: false });
+// 停手 2.5 秒就暂停计时，并且去掉停手的那段，所以每秒伤害不会被发呆拉低；再打会接着累计
+const trainSec = (R, live) => R.sec + (R.on ? (live ? W.t : R.t1) - R.t0 : 0);
+function trainClear() { Object.assign(W.tr, TSTAT()); }
+function trainHeal() { for (const f of W.foes) if (!f.D.post) { f.hp = f.hl = f.mhp; f.p2 = 0; f.poise = 0; } }
+function startTrain() { newWorld('train', 0); if (!TRY) tryOn(); W.tr = { ...TSTAT(), mod: {} }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); banner('训练场', '#fff'); }
 // 临时属性只放在 W.tr.mod 里，W 一换就没了；正式属性永远从存档重新算，所以恢复默认不会有误差
 // 以后接联机时，正式战斗只能用服务器算出的属性，不能收这里的数值
 const ATTR = { hp: { n: '生命上限', lo: 1, hi: 999999, st: 100 }, atk: { n: '攻击力', lo: 1, hi: 99999, st: 5 }, def: { n: '减伤', lo: 0, hi: 90, st: 5, pc: 1 }, sp: { n: '移动速度', lo: 50, hi: 800, st: 10 }, crit: { n: '暴击率', lo: 0, hi: 100, st: 5, pc: 1 }, cdm: { n: '暴击伤害', lo: 100, hi: 1000, st: 10, pc: 1 } };
@@ -411,21 +417,21 @@ function attrPut(f) { // 先回到正式属性，再盖上临时数值
   const s = heroStat(f.h), m = W.tr.mod, D = f.D; f.mhp = m.hp ?? s.hp; f.atk = m.atk ?? s.atk; f.def = m.def === undefined ? D.def : m.def / 100; f.msp = m.sp ?? D.sp; f.crit = m.crit === undefined ? s.crit : m.crit / 100; f.cdm = m.cdm === undefined ? s.cdm : m.cdm / 100; f.hp = f.mhp;
 }
 // 换人或重置：统计归零，飞行物、残影、延时伤害和慢动作全部清掉，木桩回到原位
-function trainReset() { Object.assign(W.tr, { sum: 0, t0: W.t, t1: -9, max: 0, hits: 0 }); W.parts = []; W.sched = []; W.zones = []; W.shots = []; W.dark = W.slowT = W.stop = W.flash = W.shake = W.punch = W.hurt = 0; trainFoes(); for (const e of W.foes) e.spawn = 0; }
+function trainReset() { trainClear(); W.parts = []; W.sched = []; W.zones = []; W.shots = []; W.dark = W.slowT = W.stop = W.flash = W.shake = W.punch = W.hurt = 0; trainFoes(); for (const e of W.foes) e.spawn = 0; }
 // keep：只换皮肤时保留临时属性；换英雄一律清空
 function trainHero(h, keep) { if (!keep || h !== TR.hero) W.tr.mod = {}; TR.hero = h; W.combo = W.comboT = 0; const o = W.heroes[0], f = makeHero(h, o.x); f.dir = o.dir; f.cds = [0, 0, 0, 0]; f.inv = .3; attrPut(f); W.heroes = [f]; W.lead = 0; trainReset(); smoke(f.x, 26); }
 function trainFoes() {
   W.foes = []; W.zones = []; W.shots = []; W.sched = W.sched.filter(() => 0); W.boss = null; const D = FOE[TR.foe], n = D.boss ? 1 : TR.n;
-  for (let i = 0; i < n; i++) { const e = spawn(TR.foe, 520 + i * 70), h = e.mhp; e.home = e.x; e.hp = e.mhp = 1e7; e.spawn = D.post ? 0 : .3; if (D.boss) e.pmax = h * .2; }
+  for (let i = 0; i < n; i++) { const e = spawn(TR.foe, 520 + i * 70); e.home = e.x; if (D.post) e.hp = e.mhp = 1e7; e.spawn = D.post ? 0 : .3; } // 木桩打不完；其他敌人用自己本来的生命值
 }
 function trainHit(src, t, d, dir) {
-  if (!t.team) return; const R = W.tr; if (W.t - R.t1 > 2.5) { R.sum = R.hits = R.max = 0; R.t0 = W.t; }
+  if (!t.team || src.team) return; const R = W.tr; if (!R.on) { R.on = true; R.t0 = W.t; }
   R.t1 = W.t; R.sum += d; R.hits++; R.max = Math.max(R.max, d); t.sway = dir; t.lastHit = W.t; if (t.D.post) t.pv = (t.pv || 0) + dir * Math.min(9, 3 + d * .04);
 }
 // 左右移动：在原位两侧各 110 的范围里来回走，到头就转身
 function patrol(f) { const lo = Math.max(W.x0 + 40, f.home - 110), hi = Math.min(W.x1 - 40, f.home + 110); if (!f.pm) f.pm = -1; if (f.x <= lo) f.pm = 1; if (f.x >= hi) f.pm = -1; }
 function trainFoe(f, dt) {
-  f.ctl = { mx: 0 }; if (f.D.post) { f.pv = (f.pv || 0) + (-170 * (f.pa || 0) - 6 * (f.pv || 0)) * dt; f.pa = clamp((f.pa || 0) + f.pv * dt, -.5, .5); f.x = f.home; return; }
+  f.home = f.home ?? f.x; /* Boss 叫来的帮手没有原位，就用出现的地方 */ f.ctl = { mx: 0 }; if (f.D.post) { f.pv = (f.pv || 0) + (-170 * (f.pa || 0) - 6 * (f.pv || 0)) * dt; f.pa = clamp((f.pa || 0) + f.pv * dt, -.5, .5); f.x = f.home; return; }
   if (TR.fight & 1) {
     aiFoe(f, dt); if (!(TR.fight & 2) || f.act || f.cdT <= 0 || f.hurtT > 0 || f.air || f.downT > 0 || f.stunT > 0) return;
     patrol(f); f.ctl.back = 0; f.ctl.mx = f.pm; return; // 两样都开：出招间隙左右走动，准备好了就上前出招
@@ -435,8 +441,8 @@ function trainFoe(f, dt) {
   if (TR.fight & 2) { patrol(f); f.bk = 0; f.ctl.mx = f.pm; return; }
   if (W.t - (f.lastHit ?? -9) > 1.2 && Math.abs(dx) > (f.bk ? 6 : 40)) { f.bk = 1; f.ctl.mx = Math.sign(dx) * .9; } else { f.bk = 0; f.dir = Math.sign(h.x - f.x) || f.dir; }
 }
-// 打不死，也不会倒下；冷却可以关掉
-function trainStep(dt) { for (const f of W.foes) f.hp = f.mhp; const h = W.heroes[0]; if (!h) return; h.hp = Math.min(h.mhp, Math.max(1, h.hp) + h.mhp * .25 * dt); if (!TR.cd) for (let i = 0; i < 4; i++) h.cds[i] = Math.min(h.cds[i], .25); }
+// 敌人扣到 1 点就不再往下掉（在 damage 里），只有木桩每帧回满；主角打不死；冷却可以关掉
+function trainStep(dt) { for (const f of W.foes) if (f.D.post) f.hp = f.mhp; { const R = W.tr; if (R.on && W.t - R.t1 > 2.5) { R.sec = trainSec(R); R.on = false; } } const h = W.heroes[0]; if (!h) return; h.hp = Math.min(h.mhp, Math.max(1, h.hp) + h.mhp * .25 * dt); if (!TR.cd) for (let i = 0; i < 4; i++) h.cds[i] = Math.min(h.cds[i], .25); }
 
 // ---------- 每帧 ----------
 function stepWorld(dt) {

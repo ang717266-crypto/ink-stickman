@@ -53,6 +53,8 @@ function resize() {
   applyKeys();
 }
 
+// 训练场头顶血条：离得近的几个各占一行
+function barRow(f) { const R = []; for (const e of W.foes) { if (e.D.boss || e.D.post) continue; let r = 0; while (R.some(q => q.r === r && Math.abs(q.x - e.x) < 64)) r++; if (e === f) return r; R.push({ x: e.x, r }); } return 0; }
 // 战斗镜头比场景近 13%，人物更大；主角跳得很高时自动拉远一点，头和刀尖不会被屏幕上沿裁掉
 const ZOOM = 1.13; let zf = ZOOM;
 function fitZoom() { const f = W.heroes[W.lead]; let top = 0; if (f && !f.dead && f.j.head) top = f.y + Math.max(-f.j.head.y + 26, -f.j.tip.y + 8) * f.s; const A = f && f.act, far = A && A.d.far && A.t > A.d.far[0] && A.t < A.d.far[1], to = far ? .74 : clamp(GY / SC / (top + 14), .86, ZOOM); zf += (to - zf) * (to < zf ? (far ? .1 : .22) : .07); return zf; }
@@ -132,6 +134,8 @@ function drawFighter(c, f) {
   if (A && A.d.tele && A.t < A.d.tele && f.team) { const q = A.t / A.d.tele, r = 15 * f.s * (1 - q * .4) + 8; c.drawImage(glow('#ff2a1a'), f.x + f.dir * f.s * f.j.head.x - r, -f.y + f.s * f.j.head.y - r, r * 2, r * 2); c.fillStyle = '#ff4a30'; c.font = `900 ${18 * Math.sqrt(f.s)}px sans-serif`; c.textAlign = 'center'; c.fillText('!', f.x, top - 12); }
   if (f.stunT > 0) for (let i = 0; i < 3; i++) { const a = W.t * 6 + i * 2.1; c.fillStyle = '#ffd34a'; star(c, f.x + Math.cos(a) * 15 * f.s, top + Math.sin(a) * 4, 4.5); }
   if (f.team && !D.boss && f.hpShow > 0 && W.mode !== 'show' && W.mode !== 'train') { const w = 30 * f.s; c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(f.x - w / 2 - 1, top - 9, w + 2, 5); c.fillStyle = '#fff3d6'; c.fillRect(f.x - w / 2, top - 8, w * clamp((f.hl || f.hp) / f.mhp, 0, 1), 3); c.fillStyle = D.elite ? '#ffab2e' : '#ff4a36'; c.fillRect(f.x - w / 2, top - 8, w * f.hp / f.mhp, 3); }
+  // 训练场：除了木桩和 Boss（Boss 的血条在屏幕上方），头顶一直显示血条和血量
+  if (f.team && W.mode === 'train' && !D.post && !D.boss && f.spawn <= 0) { const w = 40 * Math.sqrt(f.s), up = barRow(f), y = top - 11 - up * 19, /* 站得近时往上错开，不叠在一起 */ s = `${short(f.hp)}/${short(f.mhp)}`; c.fillStyle = 'rgba(0,0,0,.72)'; c.fillRect(f.x - w / 2 - 1, y - 1, w + 2, 6); c.fillStyle = '#fff3d6'; c.fillRect(f.x - w / 2, y, w * clamp((f.hl || f.hp) / f.mhp, 0, 1), 4); c.fillStyle = D.elite ? '#ffab2e' : '#ff4a36'; c.fillRect(f.x - w / 2, y, w * f.hp / f.mhp, 4); c.font = '700 10px "Helvetica Neue",Arial,sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 2.6; c.strokeStyle = 'rgba(255,248,230,.92)'; c.strokeText(s, f.x, y - 4); c.fillStyle = '#1a1310'; c.fillText(s, f.x, y - 4); }
   if (!f.team && !lead && W.mode !== 'home' && W.mode !== 'show') { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(f.x - 15, top - 4, 30, 4); c.fillStyle = f.look.col; c.fillRect(f.x - 14, top - 3, 28 * f.hp / f.mhp, 2); }
   if (lead && W.mode !== 'home' && W.mode !== 'show') { c.fillStyle = f.look.col; c.beginPath(); const y = top - 4 + Math.sin(W.rt * 5) * 2; c.moveTo(f.x - 6, y - 7); c.lineTo(f.x + 6, y - 7); c.lineTo(f.x, y + 1); c.fill(); }
 }
