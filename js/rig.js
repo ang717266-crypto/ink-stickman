@@ -6,7 +6,7 @@ const BODY = { ch: 6, wa: 3.9, hi: 4.3, th: 4.4, kn: 3, an: 1.9, up: 3.4, el: 2.
 const boneOf = look => look.bone || BONE;
 const P0 = { x: 0, y: 0, rot: 0, to: .08, hd: 0, aF: .35, eF: .5, aB: -.3, eB: .7, lF: .3, kF: .3, lB: -.3, kB: .25, w: 1.2, s: 0, tw: 0, g: 1,
   // 来自 3D 动作数据的部分：脊柱弯曲 bn、躯干和各节四肢的透视长度、武器透视长度；pl 是踩地时要扣掉的重心偏移
-  bn: 0, ts: 1, a1: 1, a2: 1, b1: 1, b2: 1, l1: 1, l2: 1, m1: 1, m2: 1, wf: 1, pl: .8 };
+  bn: 0, ts: 1, a1: 1, a2: 1, b1: 1, b2: 1, l1: 1, l2: 1, m1: 1, m2: 1, wf: 1, pl: .8, pF: 0, pB: 0, pw: 0 }; // pF、pB 是脚掌角度，pw 表示是否采用
 const PK = Object.keys(P0);
 const pose = o => Object.assign({}, P0, o);
 const seq = (...ks) => ks.map(([t, o, e]) => [t, pose(o), e]);
@@ -150,15 +150,15 @@ function drawBody(c, j, p, look, o = {}) {
   if (look.quiver && !o.solid) { c.save(); c.translate(j.sh.x, j.sh.y); c.rotate(p.to + p.rot - .5); c.fillStyle = INK; c.beginPath(); c.moveTo(-9, -5); c.lineTo(-4, -6); c.lineTo(-3, 17); c.lineTo(-7.5, 17); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); for (const q of [-8, -6.4, -4.8]) { c.moveTo(q, -4); c.lineTo(q - 1, -13); } c.stroke(); c.fillStyle = k; for (const q of [-9, -7.4, -5.8]) c.fillRect(q - .8, -14, 1.7, 4.4); c.restore(); }
   // 全身并成一个轮廓：先描一圈细光，再整体填黑，内部不会露出接缝
   const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), tl = (p.bn || 0) * 4 * boneOf(look).tor, at = (u, f) => { f += tl * Math.max(0, u * (1 - u)); return [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f]; };
-  const foot = (f, kn) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), C = Math.cos(q), S = Math.sin(q), m = (x, y) => [f.x + (x * C - (y - 1.5) * S) * z, f.y + (x * S + (y - 1.5) * C) * z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
+  const foot = (f, kn, ft) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = lerp(a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), (ft || 0) + p.rot, p.pw || 0), C = Math.cos(q), S = Math.sin(q), m = (x, y) => [f.x + (x * C - (y - 1.5) * S) * z, f.y + (x * S + (y - 1.5) * C) * z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
   c.beginPath();
   limb(c, j.sB, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, (B.fi || B.wr * 1.28) * z);
-  limb(c, j.hip, j.kB, j.fB, B.th * z, B.kn * z, B.an * z); foot(j.fB, j.kB);
+  limb(c, j.hip, j.kB, j.fB, B.th * z, B.kn * z, B.an * z); foot(j.fB, j.kB, p.pB);
   ribbon(c, [[...at(-.1, 0), B.hi * .92 * z], [...at(.12, -.2), B.hi * z], [...at(.36, -.5), B.wa * z], [...at(.72, .5), B.ch * .98 * z], [...at(.92, .3), B.ch * .9 * z], [...at(1.06, 0), B.ch * .6 * z]]);
   ribbon(c, [[j.sh.x, j.sh.y, B.ch * .5 * z], [lerp(j.sh.x, j.head.x, .5), lerp(j.sh.y, j.head.y, .5), 2.5 * z], [j.head.x, j.head.y, 2.8 * z]]);
   if (B.del) { const d = B.del * z; for (const q of [j.sB, j.sF]) ribbon(c, [[...at(.72, 0), d], [(q.x + at(1, 0)[0]) / 2, (q.y + at(1, 0)[1]) / 2, d], [q.x, q.y, d * .92]]); }
   const hr = boneOf(look).head * (look.hs || 1); if (look.oval) { const ha = p.rot + p.to * .3 + p.hd * .6 + .1; c.moveTo(j.head.x + Math.cos(ha) * hr * .9, j.head.y + Math.sin(ha) * hr * .9); c.ellipse(j.head.x, j.head.y, hr * .9, hr * 1.1, ha, 0, TAU); } else blob(c, j.head.x, j.head.y, hr);
-  limb(c, j.hip, j.kF, j.fF, B.th * 1.04 * z, B.kn * 1.03 * z, B.an * z); foot(j.fF, j.kF);
+  limb(c, j.hip, j.kF, j.fF, B.th * 1.04 * z, B.kn * 1.03 * z, B.an * z); foot(j.fF, j.kF, p.pF);
   limb(c, j.sF, j.eF, j.hF, B.up * 1.05 * z, B.el * z, B.wr * z); blob(c, j.hF.x, j.hF.y, (B.fi || B.wr * 1.28) * z);
   if (!o.solid) { const g = c.globalAlpha; c.lineJoin = 'round'; c.strokeStyle = look.rim; c.lineWidth = 1.5; if (look.body) c.globalAlpha = g * .55; c.stroke(); c.globalAlpha = g; }
   c.fillStyle = ink; c.fill();

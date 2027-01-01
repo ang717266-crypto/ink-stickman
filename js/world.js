@@ -222,7 +222,7 @@ function stepFighter(f, dt) {
   } else if (!leaping) f.jumps = 0;
   f.x += f.vx * dt;
   const lo = W.x0 + 16 * f.s, hi = W.x1 - 16 * f.s; if (f.x < lo) f.x = lo; if (f.x > hi) f.x = hi;
-  f.run = run; if (run) { f.gait = gaitOf(f); f.ph += dt * Math.abs(f.vx) * TAU / (STRIDE[f.gait] * f.s) * (ctl.back ? -1 : 1); }
+  f.run = run; if (run) { f.gait = gaitOf(f); f.ph += dt * TAU / cadence(f) * (ctl.back ? -1 : 1); }
   anim(f, dt);
 }
 const JUMPW = { gsword: { aF: .55, w: 1.35 }, halberd: { aF: .55, w: 1.35 }, bow: { aF: -.9, w: -1.1 }, fist: { aF: -.5, eF: .9, aB: .8, eB: 1 } };
@@ -254,7 +254,7 @@ key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f
     key = 'jump'; setClip(f, key); sample(C[wp === 'dagger' || wp === 'fist' ? 'njump' : 'jump'], clamp((1 - f.vy / 480) / 2, 0, 1), T); const o = JUMPW[wp]; if (o) for (const n in o) T[n] += o[n];
     if (f.flip > 0) { const u = 1 - f.flip / .38; T.rot = TAU * EASE.io(u); Object.assign(T, TUCK); T.l1 = T.l2 = T.m1 = T.m2 = 1; T.to = .6; T.hd = .4; } else T.rot = 0; bd = .07;
   }
-  else if (f.run) { key = 'run'; setClip(f, key); runPose(f.ph, wp, f.gait, T, f.s > 1.4); bd = .11;
+  else if (f.run) { key = 'run-' + f.gait; setClip(f, key); runPose(f, T); bd = .11;
     const h = Math.floor(f.ph / Math.PI); if (h !== f.step) { f.step = h; if (!f.team && Math.abs(f.vx) > 150) P({ k: 'dust', x: f.x - f.dir * 4, y: 2, vx: -f.dir * rnd(20, 60), vy: rnd(8, 26), life: .3, r: rnd(2, 4.5), col: THEME[W.theme].dust }); } }
   else if (f.land > 0) { key = 'land'; setClip(f, key); sample(C.land, 1 - f.land / .2, T); bd = .04; }
   else { key = id; setClip(f, id); sample(C[id], (f.at * .42) % 1, T); bd = .2; }
@@ -274,7 +274,7 @@ key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f
   const j = solve(cur, WEAPON[wp].len, f.j, boneOf(f.look));
   // 刀尖不插进地里（震地除外）
   if (f.y < 3 && j.tip.y > -1 && !cur.rot && key.indexOf('stab') !== 0 && wp !== 'fist' && wp !== 'bow' && wp !== 'ebow') { const L = WEAPON[wp].len, q = clamp((-2 - j.hF.y) / L, -1, 1), s = Math.sin(cur.w) < 0 ? -1 : 1; cur.w = Math.acos(q) * s; j.tip.x = j.hF.x + L * Math.sin(cur.w); j.tip.y = j.hF.y + L * q; j.mid.x = j.hF.x + L * .35 * Math.sin(cur.w); j.mid.y = j.hF.y + L * .35 * q; }
-  plant(f, dt);
+  plant(f, dt); lockFeet(f, dt);
   // 刀光：按刀身转过的角度补点，快挥时也是圆弧；只有挥动够快才有，蓄力时没有
   const tr = f.trail; while (tr.length && f.ct - tr[0][4] > .1) tr.shift();
   if (A && A.d.trail) {

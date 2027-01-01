@@ -7,7 +7,7 @@ function mocapAt(name, t, out) {
   const m = MOCAP[name], n = MK.length, x = clamp(t / m.d, 0, 1) * (m.n - 1), i = Math.min(m.n - 2, x | 0), u = x - i, g = (f, k) => m.v[clamp(f, 0, m.n - 1) * n + k];
   for (let k = 0; k < n; k++) { const a = g(i - 1, k), b = g(i, k), c = g(i + 1, k), d = g(i + 2, k); out[MK[k]] = b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a))); }
   for (const k of ['a1', 'a2', 'b1', 'b2', 'l1', 'l2', 'm1', 'm2', 'ts']) out[k] = clamp(out[k], .05, 1); out.wf = clamp(out.wf, .42, 1); out.y = Math.max(0, out.y);
-  out.rot = 0; out.s = 0; out.g = 0; out.pl = 0; return out;
+  out.rot = 0; out.s = 0; out.g = 0; out.pl = 0; out.pw = 1; return out;
 }
 // 混合两个姿势：四肢和武器按侧面的方向矢量混合，方向相反时会缩短再伸出，和 3D 转身一样自然，不会绕圈
 const LIMB = [['aF', 'eF', 'a1', 'a2', 1], ['aB', 'eB', 'b1', 'b2', 1], ['lF', 'kF', 'l1', 'l2', -1], ['lB', 'kB', 'm1', 'm2', -1]], LIMBK = new Set(LIMB.flatMap(l => l.slice(0, 4)).concat('w', 'wf'));
@@ -15,9 +15,9 @@ const dirMix = (a, l, b, m, q) => { const x = l * Math.sin(a) * (1 - q) + m * Ma
 function mixLimb(p, h, L, q) { const [A, E, u, l, s] = L, a = dirMix(p[A], p[u], h[A], h[u], q), b = dirMix(p[A] + s * p[E], p[l], h[A] + s * h[E], h[l], q); p[A] = a[0]; p[u] = a[1]; p[E] = s * (b[0] - a[0]); p[l] = b[1]; }
 function mixW(p, h, q) { const r = dirMix(p.w, p.wf, h.w, h.wf, q); p.w = r[0]; p.wf = Math.max(.25, r[1]); }
 const blendPose = (p, h, q) => { for (const L of LIMB) mixLimb(p, h, L, q); mixW(p, h, q); for (const k of PK) if (!LIMBK.has(k)) p[k] += (h[k] - p[k]) * q; return p; };
-const SWAPL = [['lF', 'lB'], ['kF', 'kB'], ['l1', 'm1'], ['l2', 'm2']];
+const SWAPL = [['lF', 'lB'], ['kF', 'kB'], ['l1', 'm1'], ['l2', 'm2'], ['pF', 'pB']];
 const swapLegs = p => { for (const [a, b] of SWAPL) { const v = p[a]; p[a] = p[b]; p[b] = v; } return p; };
-const GROUP = { arms: [0, 1, 'w', 's', 'g'], armF: [0, 'w'], armB: [1], sword: ['w'], legs: [2, 3], body: ['to', 'hd', 'bn', 'ts', 'tw'] };
+const GROUP = { arms: [0, 1, 'w', 's', 'g'], armF: [0, 'w'], armB: [1], sword: ['w'], legs: [2, 3, 'pF', 'pB', 'pw'], body: ['to', 'hd', 'bn', 'ts', 'tw'] };
 const KEYS = {}; // 手写关键帧留底，供招式混合
 for (const n in C) { KEYS[n] = C[n]; }
 const bake = fn => { const v = new Float32Array(FRAMES * PK.length); let prev = null; for (let i = 0; i < FRAMES; i++) { const p = fn(i / (FRAMES - 1)); PK.forEach((k, q) => { v[i * PK.length + q] = prev && ANG.has(k) && k !== 'rot' ? p[k] = near(p[k], prev[k]) : p[k]; }); prev = Object.assign({}, p); } return v; };
@@ -56,7 +56,25 @@ const LOOP = (n, src, o) => M(n, [[0, src, 0], [1, src, MOCAP[src].d]], { lin: 1
 LOOP('idle_mob', 'Zombie_Idle_Loop', { flip: undefined, mix: { armF: .55, sword: 1, armB: .3 }, noY: 1 });
 LOOP('stun', 'Zombie_Idle_Loop', { flip: undefined, amp: ['Zombie_Idle_Loop', 0, 3], mix: { armF: .8, armB: .8, hd: .8 }, noY: 1 });
 LOOP('walk', 'Walk_Loop'); LOOP('jog', 'Jog_Fwd_Loop', { air: 1 }); LOOP('sprint', 'Sprint_Loop', { air: 1 }); LOOP('zwalk', 'Zombie_Walk_Fwd_Loop');
-const STRIDE = { walk: 62, jog: 118, sprint: 132, zwalk: 62 }; // 一个循环走多远，步频对上速度才不滑步
+// 走和跑的双脚：原始跑步腾空太久、落地太短，这里把着地段放慢、腾空段加快，再按移动速度定步频和步幅
+function gaitTable(src, o) {
+  const g = MOCAP[src].g, n = g.length, at = (u, k) => { const x = ((u % 1) + 1) % 1 * n, i = x | 0, q = x - i; return lerp(g[i][k], g[(i + 1) % n][k], q); };
+  const W = [], N = 720; for (let i = 0; i < N; i++) { let c = 0; for (let d = -2; d <= 2; d++) c += Math.max(at((i + d * 7) / N, 4), at((i + d * 7) / N, 8)) / 5; W.push(1 + (o.slow - 1) * c); }
+  const cum = [0]; for (const w of W) cum.push(cum[cum.length - 1] + w); const tot = cum[N], us = [], F = []; let k = 0;
+  const mean = g.reduce((a, r) => a + r[0], 0) / n;
+  for (let i = 0; i < FRAMES; i++) { const t = i / FRAMES * tot; while (cum[k + 1] < t) k++; const u = (k + (t - cum[k]) / W[k]) / N, a = at(u, 2), b = at(u, 6), fl = Math.min(a, b) * (1 - o.fly); us.push(u); F.push([o.hip + (at(u, 0) - mean) * o.bob, at(u, 1), Math.max(0, a - fl) * o.lift, at(u, 3), at(u, 4) > .5 ? 1 : 0, at(u, 5), Math.max(0, b - fl) * o.lift, at(u, 7), at(u, 8) > .5 ? 1 : 0]); }
+  for (const r of F) for (const q of [3, 7]) { r[q] *= o.pitch; r[q - 1] = Math.max(r[q - 1], 7.8 * Math.sin(clamp(r[q], 0, 1.57))); } // 脚尖不插进地里
+  let d = 0, m = 0; for (let i = 0; i < FRAMES; i++) for (const q of [1, 5]) { const a = F[i], b = F[(i + 1) % FRAMES], toe = r => r[q] + 7 * Math.cos(Math.max(0, r[q + 2])); if (a[q + 3] && b[q + 3]) { d += toe(a) - toe(b); m++; } }
+  return { us, F, st: d / m * FRAMES, T: o.T, v: o.v, duty: m / FRAMES / 2 };
+}
+const GT = {
+  walk: gaitTable('Walk_Loop', { slow: 1, hip: 37, bob: 1, fly: 1, lift: .8, pitch: .9, T: 1.02, v: 62 }),
+  trot: gaitTable('Jog_Fwd_Loop', { slow: 5.5, hip: 32.5, bob: .25, fly: .12, lift: .7, pitch: .7, T: .6, v: 130 }), // 影卒小碎步，上身用僵尸走路的佝偻
+  jog: gaitTable('Jog_Fwd_Loop', { slow: 4.2, hip: 34.6, bob: .32, fly: .22, lift: .85, pitch: .8, T: .62, v: 180 }),
+  sprint: gaitTable('Sprint_Loop', { slow: 3.6, hip: 32.9, bob: .32, fly: .22, lift: .85, pitch: .8, T: .51, v: 220 })
+};
+// 返回一个完整步态循环的时间和步幅比例
+function cadence(f) { const g = GT[f.gait], L = (b => (b.ul + b.ll) / 38.5)(boneOf(f.look)), v = Math.max(18, Math.abs(f.vx) / f.s); let T = g.T * Math.pow(g.v / v, .42), k = v * T / (g.st * L); const mx = f.gait === 'walk' ? 1.32 : 1.15; if (k > mx) { T *= mx / k; k = mx; } f.sk = k; return T; }
 
 // 受击、击飞、倒地、起身
 M('hurt', [[0, 'Hit_Head', 0], [.3, 'Hit_Head', .1], [1, 'Hit_Head', .43]], { amp: ['Hit_Head', .43, 3.2], mix: { armF: .35, sword: 1, legs: [[0, .55], [1, .1]] }, add: [[0, { x: -5, to: -.3, hd: -.3, bn: -.05 }], [.35, { x: -7, to: -.2, hd: -.1 }], [1, {}]] });
@@ -121,18 +139,40 @@ M('eleap', [[0, 'NinjaJump_Start', 0], [.3, 'NinjaJump_Start', .01], [.45, 'Ninj
 M('ecast', [[0, 'Spell_Simple_Enter', 0], [.3, 'Spell_Simple_Enter', .5], [.7, 'Spell_Simple_Shoot', .1], [1, 'Spell_Simple_Shoot', .5]], { mix: { armF: .8, sword: 1, armB: .4, to: .4 } });
 
 // 跑步：相位推着动作数据走，速度越快步频越高。不同角色用不同的跑法，武器手单独摆放
-const gaitOf = f => { const wp = f.look.wp, v = Math.abs(f.vx); if (!f.team) return v < 95 ? 'walk' : wp === 'fist' || wp === 'dagger' ? 'sprint' : 'jog'; if (f.D.armor || f.s > 1.5) return 'walk'; return wp === 'claw' || v > 140 ? 'jog' : wp === 'club' ? 'zwalk' : 'walk'; };
-function runPose(ph, wp, gait, out, big) {
-  sample(C[gait], ((ph / TAU) % 1 + 1) % 1, out); const s = -Math.sin(ph + 1.2), wk = gait === 'walk' || gait === 'zwalk';
-  const arm = (a, e, w) => { out.aF = a; out.eF = e; out.a1 = out.a2 = 1; out.w = w; out.wf = 1; }, off = (a, e) => { out.aB = a; out.eB = e; out.b1 = out.b2 = 1; };
-  out.w = out.aF + out.eF + .4; out.wf = 1;
-  if (big) out.to += .14;
-  if (wp === 'bow' || wp === 'ebow') arm(.5 - .25 * s, .7, 1 - .2 * s);
-  if (wp === 'gsword' || wp === 'halberd') { out.to += wk ? .06 : .1; arm(-.8 + s * .16, .2, -1.35 + s * .08); }
-  if (wp === 'hammer') { arm(.8 + s * .08, 1.3, 4 + s * .05); out.g = 1; }
-  if (wp === 'spear') { arm(.25 + s * .1, .9, 1.75 + s * .05); out.g = 1; }
-  if (wp === 'club' || wp === 'sshield') { arm(.9 - s * .22, 1.1, 2.9 - s * .25); if (wp === 'sshield') off(.5, 1); }
-  if (wp === 'dagger') { out.to += .38; out.hd -= .32; arm(-1.15 + s * .12, .15, -1.2); off(-1.35 - s * .12, .15); }
-  if (wp === 'fblade') arm(-.5 + s * .2, .4, -.2);
+const gaitOf = f => {
+  const wp = f.look.wp, v = Math.abs(f.vx), was = f.gait === 'jog' || f.gait === 'sprint';
+  if (!f.team) return !f.ctl.mx && f.gait ? f.gait : Math.abs(f.ctl.mx) < .9 && v < (was ? 105 : 135) ? 'walk' : wp === 'fist' || wp === 'dagger' ? 'sprint' : 'jog';
+  if (wp === 'club') return 'trot'; const B = boneOf(f.look); return v / f.s / (B.ul + B.ll) * 38.5 > (was ? 98 : 112) ? 'jog' : 'walk';
+};
+function legTo(B, x, y) { // 胯到脚踝的两节 IK，直接给出大腿角和膝弯
+  const m = B.ul + B.ll - .15, d0 = Math.hypot(x, y), d = clamp(d0, 9, m), a = Math.atan2(x, y), h = Math.acos(clamp((d * d + B.ul * B.ul - B.ll * B.ll) / (2 * d * B.ul), -1, 1)), t = a + h, kx = B.ul * Math.sin(t), ky = B.ul * Math.cos(t), ex = Math.sin(a) * d, ey = Math.cos(a) * d; return [t, t - Math.atan2(ex - kx, ey - ky)];
+}
+function runPose(f, out) {
+  const wp = f.look.wp, gait = f.gait, G = GT[gait], B = boneOf(f.look), L = (B.ul + B.ll) / 38.5, x = ((f.ph / TAU) % 1 + 1) % 1 * FRAMES, i = x | 0, q = x - i, r0 = G.F[i % FRAMES], r1 = G.F[(i + 1) % FRAMES], r = n => lerp(r0[n], r1[n], q), wk = gait === 'walk', k = f.sk || 1;
+  if (gait === 'trot') sample(C.zwalk, x / FRAMES, out); else sample(C[gait], G.us[i % FRAMES], out); out.x = 0;
+  const H = (r(0) - Math.max(0, k - 1) * 11) * L - (f.s > 1.4 ? 1.2 : 0), ya = r(2) * L, yb = r(6) * L; [out.lF, out.kF] = legTo(B, r(1) * k * L, H - ya); [out.lB, out.kB] = legTo(B, r(5) * k * L, H - yb);
+  out.l1 = out.l2 = out.m1 = out.m2 = 1; out.pF = r(3); out.pB = r(7); f.ct2 = [r0[4], r0[8]];
+  out.y = Math.max(0, H - Math.max(B.ul * Math.cos(out.lF) + B.ll * Math.cos(out.lF - out.kF), B.ul * Math.cos(out.lB) + B.ll * Math.cos(out.lB - out.kB)));
+  // 手臂随步伐前后摆：s 与对侧腿同步
+  const s = clamp((r(5) - r(1)) / 26, -1, 1), arm = (a, e, w) => { out.aF = a; out.eF = e; out.a1 = out.a2 = 1; out.w = w; out.wf = 1; }, off = (a, e) => { out.aB = a; out.eB = e; out.b1 = out.b2 = 1; };
+  out.w = out.aF + out.eF + .4; out.wf = 1; out.tw *= .8;
+  if (f.s > 1.4) out.to += .14;
+  if (wp === 'fist' && wk) { out.to += .08; arm(.15 + s * .22, 1.75, 2); off(.05 - s * .22, 1.75); }
+  if (wp === 'bow' || wp === 'ebow') arm((wk ? .25 : .5) + .2 * s, .7, 1 + .15 * s);
+  if (wp === 'gsword' || wp === 'halberd') { out.to += wk ? .05 : .1; arm(wk ? -.5 + s * .12 : -.72 + s * .14, .22, wk ? -.84 + s * .05 : -1.12 + s * .07); }
+  if (wp === 'hammer') { arm(.8 + s * .06, 1.3, 4 + s * .04); out.g = 1; }
+  if (wp === 'spear') { arm(.25 + s * .1, .9, 1.75 + s * .04); out.g = 1; }
+  if (wp === 'club' || wp === 'sshield') { arm(.9 + s * .18, 1.1, 2.9 + s * .16); if (wp === 'sshield') off(.5, 1); }
+  if (wp === 'dagger') { if (wk) { out.to += .22; arm(.1 + s * .2, .35, .35 + s * .2); off(-.15 - s * .2, .35); } else { out.to += .34; out.hd -= .3; arm(-1.1 + s * .1, .15, -1.2); off(-1.3 - s * .1, .15); } }
+  if (wp === 'fblade') arm(-.45 + s * .2, .4, -.2);
   return out;
+}
+// 着地的脚锁死在原地，离地后再平滑放开，所以走路不打滑
+function lockFeet(f, dt) {
+  if (!f.run || f.y > 1 || !f.ct2) { f.lk = null; return; } const o = f.lk || (f.lk = [{ e: 0 }, { e: 0 }]), j = f.j, c = f.cur, m = 9 * f.s;
+  [['kF', 'fF', 'pF'], ['kB', 'fB', 'pB']].forEach(([kn, ft, p], i) => {
+    const q = o[i], on = f.ct2[f.lsw ? 1 - i : i], toe = f.x + f.dir * f.s * (j[ft].x + 7 * Math.cos(Math.max(0, c[p])));
+    if (on) { if (!q.on || q.d !== f.dir) { q.on = 1; q.d = f.dir; q.x = toe + q.e; } q.e = clamp(q.x - toe, -m, m); q.x = toe + q.e; } else { q.on = 0; q.e *= Math.exp(-dt * 16); }
+    if (Math.abs(q.e) > .01) legIK(j, kn, ft, j[ft].x + q.e * f.dir / f.s, j[ft].y, legB(f.look, c, i));
+  });
 }
