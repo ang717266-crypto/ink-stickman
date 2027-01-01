@@ -6,7 +6,7 @@ const CODES = [
   { id: 'c8e519707f15f64b', dia: 200, coins: 2000 },
   { id: 'aff18f3212d44291', dia: 100, frag: 20 },
   { id: '88376268f29f6f28', frag: 50 },
-  { id: 'e193540758b7b2ba', dia: 999900000, coins: 999900000 } // 开发者码
+  { id: 'e193540758b7b2ba', dia: 999900000, coins: 999900000 } // 开发者码，只给测试版用，正式版必须删掉（见 正式版清单.md）
 ];
 const PRIZE = { dia: ['<i class="dia"></i>', '钻石'], coins: ['<i class="cn"></i>', '金币'], frag: ['<i class="frg"></i>', '碎片'] };
 const Code = {
