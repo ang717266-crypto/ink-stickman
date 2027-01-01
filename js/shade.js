@@ -14,49 +14,33 @@ function shadeBlade(c, k, oni) {
   c.fillStyle = SHD.body; B(); c.fill(); if (oni) { for (const [w, col] of [[1.9, SHD.lit], [.8, '#ff8a7e']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); [[6.5, .8], [10, -.6], [13, 1.4], [17, -.5], [20, 1.9], [24.5, 2]].forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.moveTo(13, 1.4); c.lineTo(15.6, 2.6); c.stroke(); } } /* 绯红裂纹 */ else { c.fillStyle = SHD.vio; c.beginPath(); c.moveTo(8, -3.5); c.quadraticCurveTo(19, -5.1, 31, 5.4); c.quadraticCurveTo(18, -1.2, 8, -.6); c.closePath(); c.fill(); } c.fillStyle = '#fbf8ff'; c.beginPath(); c.moveTo(8, -3.6); c.quadraticCurveTo(19, -5.3, 31, 5.4); c.quadraticCurveTo(18.6, -2.9, 8, -2.3); c.closePath(); c.fill();
   c.fillStyle = SHD.dk; c.fillRect(-6, -1.5, 8, 3); c.fillStyle = SHD.lit; for (const x of [-4.6, -2.4, -.2]) c.fillRect(x, -1.5, .8, 3); c.fillStyle = SHD.sil; poly(c, -6, -2, -8.6, 0, -6, 2); M(); c.fill(); c.fillStyle = SHD.mid; blob2(c, 3.2, 0, 1.3);
 }
+// 以下几个只画剪影（残影、分身、描边、受击闪白），穿在身上的细节在 wear.js
 // 分叉腰布：几条尖角布片，跟着两条大腿张开，腿一直露在外面
 function shadeTails(c, j, p, at, solid, back, oni) {
   const S = robeShape(j, p, at), R = p.rot, dir = u => { const v = S.dir(u) + R; return (v > .6 ? .6 + (v - .6) * .45 : v < -.8 ? -.8 + (v + .8) * .5 : v) - R; }, I = (u, L) => { const q = dir(u), A = [j.hip.x + Math.sin(q) * L, Math.min(-.6, j.hip.y + Math.cos(q) * L)], B = S.W(clamp(u, 0, 1), .05), m = clamp((L - 2) / 8, 0, 1); return [lerp(B[0], A[0], m), lerp(B[1], A[1], m)]; };
-  const leaf = (u, w, L, col) => { const a = I(u - w * .7, 1), b = I(u + w * .7, 1), m = I(u + w, L * .62), n = I(u - w, L * .62), t = I(u + (u - .5) * .12, L); c.beginPath(); c.moveTo(...a); c.lineTo(...n); c.lineTo(...t); c.lineTo(...m); c.lineTo(...b); c.closePath(); c.fillStyle = solid || col; c.fill(); if (solid) return; c.strokeStyle = oni ? '#51434a' : back ? SHD.mid : SHD.lit; c.lineWidth = oni ? .8 : 1; c.lineJoin = 'round'; c.beginPath(); c.moveTo(...a); c.lineTo(...n); c.lineTo(...t); c.lineTo(...m); c.lineTo(...b); c.stroke(); };
-  if (oni) { if (back) { leaf(.3, .24, 12, SHD.dk); leaf(.76, .2, 12, SHD.dk); } else { leaf(.06, .26, 13.5, '#241d20'); leaf(.92, .24, 13, '#241d20'); leaf(.52, .07, 15, SHD.lit); } return; } // 贴身短摆，垂一条红带
-  if (back) { leaf(.28, .2, 17, SHD.dk); leaf(.74, .18, 16, SHD.dk); return; }
-  leaf(-.02, .2, 22, SHD.body); leaf(1.04, .17, 19, SHD.body); leaf(.5, .16, 13, SHD.mid);
+  const leaf = (u, w, L) => { const a = I(u - w * .7, 1), b = I(u + w * .7, 1), m = I(u + w, L * .62), n = I(u - w, L * .62), t = I(u + (u - .5) * .12, L); c.beginPath(); c.moveTo(...a); c.lineTo(...n); c.lineTo(...t); c.lineTo(...m); c.lineTo(...b); c.closePath(); c.fillStyle = solid; c.fill(); };
+  if (oni) { if (back) { leaf(.3, .24, 12); leaf(.76, .2, 12); } else { leaf(.06, .26, 13.5); leaf(.92, .24, 13); leaf(.52, .07, 15); } return; } // 贴身短摆，垂一条红带
+  if (back) { leaf(.28, .2, 17); leaf(.74, .18, 16); return; }
+  leaf(-.02, .2, 22); leaf(1.04, .17, 19); leaf(.5, .16, 13);
 }
 // 斜肩轻甲：只在前肩，两片上翘的尖角甲
-const shadePad = (c, s, e, lean, solid, k) => dye(k, () => padOf(c, s, e, lean, solid, k === 'oni'));
+const shadePad = (c, s, e, lean, solid, k) => solid ? padOf(c, s, e, lean, solid, k === 'oni') : wearPad(c, s, e, lean, k);
 function padOf(c, s, e, lean, solid, oni) {
   const a = Math.atan2(e.y - s.y, e.x - s.x) - Math.PI / 2; c.save(); c.translate(s.x - Math.sin(a) * 2.6, s.y + Math.cos(a) * 2.6); c.rotate(a * .5 + lean * .4);
-  for (const [y, w, col] of oni ? [[-.6, 4.7, '#2e2628']] : [[3, 5.2, SHD.body], [-1, 6.4, SHD.mid]]) { c.beginPath(); c.moveTo(-w * 1.25, y - 3.4); c.quadraticCurveTo(-w * .2, y - 5, w * .85, y - 1.6); c.lineTo(w * 1.02, y + 3.4); c.lineTo(w * .1, y + 1.8); c.lineTo(-w * .8, y + 3); c.closePath(); c.fillStyle = solid || col; c.fill(); if (solid) continue; c.strokeStyle = oni ? SHD.lit : SHD.sil; c.lineWidth = .95; c.lineJoin = 'round'; c.stroke(); }
+  for (const [y, w] of oni ? [[-.6, 4.7]] : [[3, 5.2], [-1, 6.4]]) { c.beginPath(); c.moveTo(-w * 1.25, y - 3.4); c.quadraticCurveTo(-w * .2, y - 5, w * .85, y - 1.6); c.lineTo(w * 1.02, y + 3.4); c.lineTo(w * .1, y + 1.8); c.lineTo(-w * .8, y + 3); c.closePath(); c.fillStyle = solid; c.fill(); }
   c.restore();
 }
-const shadeBack = (c, j, p, at, solid, k) => dye(k, () => shadeTails(c, j, p, at, solid, 1, k === 'oni'));
-const shadeFront = (c, j, p, at, B, solid, arm, ink, look) => dye(look.shade, () => shadeDress(c, j, p, at, B, solid, arm, ink, look));
-// 黑兜帽：比头大一圈，开口跟着脸转，背对镜头时只看到帽子
+const shadeBack = (c, j, p, at, solid, k) => solid ? shadeTails(c, j, p, at, solid, 1, k === 'oni') : wearBack(c, j, p, at, k);
+const shadeFront = (c, j, p, at, B, solid, arm, ink, look) => solid ? shadeDress(c, j, p, at, solid, look) : wearDress(c, j, p, at, B, arm, ink, look);
+// 兜帽剪影
 function oniHood(c, th = 0, solid) {
   const m = Math.cos(th) < 0 ? -1 : 1, X = Math.abs(Math.cos(th)), Z = Math.sin(th), z = Math.abs(Z), F = (a, b) => Math.hypot(a * X, b * z); c.save(); c.scale(m, 1); // m：脸朝左就镜像
   c.beginPath(); c.moveTo(F(6.6, 7.5), -8.2); c.bezierCurveTo(F(3, 4), -13.8, -F(5.4, 4), -14.4, -F(11.6, 8.4), -8.6); c.bezierCurveTo(-F(15, 12.4), -3.5, -F(13.6, 11.6), 5, -F(9.6, 7.8), 10.4); c.lineTo(F(3.4, 7.8), 10); c.bezierCurveTo(F(6, 11.6), 5, F(7.6, 12.4), -4, F(6.6, 7.5), -8.2); c.closePath();
-  if (solid) { c.fillStyle = solid; c.fill(); c.restore(); return; } c.lineJoin = 'round'; c.strokeStyle = PAPER; c.lineWidth = 1.6; c.stroke(); c.fillStyle = '#2e2628'; c.fill();
-  c.strokeStyle = '#4c4043'; c.lineWidth = .9; c.beginPath(); c.moveTo(-3 * X, -11.4); c.quadraticCurveTo(-9 * X, -5, -7.4 * X, 5); c.stroke(); // 帽褶
-  if (Z > -.35) { c.fillStyle = '#080607'; c.beginPath(); c.ellipse(3.6 * X, .6, 5.1 + 2.4 * Math.max(0, Z), 8.3, -.16 * X, 0, TAU); c.fill(); c.strokeStyle = '#5b4d50'; c.lineWidth = .9; c.stroke(); } c.restore();
+  c.fillStyle = solid; c.fill(); c.restore();
 }
-function shadeDress(c, j, p, at, B, solid, arm, ink, look) {
-  const oni = look.shade === 'oni';
-  const back = p.th !== undefined && Math.sin(p.th) < -.3, sg = p.th === undefined || Math.cos(p.th) >= 0 ? 1 : -1;
-  shadeTails(c, j, p, at, solid, 0, oni); if (solid) { shadePad(c, j.sF, j.eF, p.rot + p.to, solid, look.shade); if (oni) { const q = boneOf(look).head * (look.hs || 1) / 8.6; c.save(); c.translate(j.head.x, j.head.y); c.rotate(p.rot + p.to * .3 + p.hd * .6); c.scale(q, q); oniHood(c, p.th, solid); c.restore(); } return; }
-  const w = B.wa + 1.6, L = (...q) => { c.beginPath(); q.forEach((v, i) => i ? c.lineTo(...v) : c.moveTo(...v)); c.stroke(); }; c.lineCap = 'butt'; c.lineJoin = 'round';
-  if (oni) { c.strokeStyle = SHD.lit; c.lineWidth = 1.5; L(at(.98, -B.ch * .8), at(.3, B.wa * .95)); L(at(.98, B.ch * .8), at(.3, -B.wa * .95)); } /* 交叉束带 */ else { if (!back) { c.strokeStyle = SHD.sil; c.lineWidth = 1.15; L(at(.96, -1.6 * sg), at(.68, 1.5 * sg), at(.94, B.ch * .85 * sg)); } c.strokeStyle = SHD.mid; c.lineWidth = .9; L(at(.7, B.ch * .7 * sg), at(.34, -B.wa * .9 * sg)); } // V 领和斜襟
-  c.strokeStyle = SHD.mid; c.lineWidth = 3.8; L(at(.15, -w), at(.15, w)); c.strokeStyle = SHD.lit; c.lineWidth = .9; L(at(.24, -w), at(.24, w)); if (!back && oni) { const b = at(.15, 1.8 * sg); c.fillStyle = SHD.vio; blob2(c, b[0], b[1], 1.5); } else if (!back) { c.strokeStyle = SHD.sil; c.lineWidth = 1.2; const m = 1.6 * sg; L(at(.23, m - 1.7), at(.06, m), at(.23, m + 1.7)); }
-  if (!p.wb) { arm(); c.fillStyle = ink; c.fill(); }
-  // 贴身护腕、绑腿：上下两道箍，中间交叉缠带
-  const wrap = (e, h, u0, u1, r0, r1) => { const q = (u, s) => { const nx = -(h.y - e.y), ny = h.x - e.x, d = Math.hypot(nx, ny) || 1, r = lerp(r0, r1, (u - u0) / (u1 - u0)) * s; return [lerp(e.x, h.x, u) + nx / d * r, lerp(e.y, h.y, u) + ny / d * r]; }; c.strokeStyle = SHD.lit; c.lineWidth = 1.5; L(q(u0, -1.15), q(u0, 1.15)); L(q(u1, -1.25), q(u1, 1.25)); c.lineWidth = .95; L(q(u0, -1), q(u1, 1)); L(q(u0, 1), q(u1, -1)); };
-  for (const [e, h] of [[j.eB, j.hB], [j.eF, j.hF]]) wrap(e, h, .28, .8, B.el, B.wr * 1.2); for (const [k, f] of [[j.kB, j.fB], [j.kF, j.fF]]) wrap(k, f, .5, .88, B.kn * .85, B.an * 1.2);
-}
-// 半面具：贴着脸的下半圈，转身时跟着脸转到背后去
-const shadeFace = (c, th, k) => dye(k, () => { if (k === 'oni') oniHood(c, th); shadeMask(c, th, k === 'oni'); });
-function shadeMask(c, th = 0, oni) {
-  if (Math.sin(th) < -.7) return;
-  const T = [], U = [], X = (a, y) => Math.cos(a) * Math.sqrt(Math.max(0, 74.5 - y * y)); for (let e = -1.9; e <= 1.91; e += .19) { const a = th + e; if (Math.sin(a) < -.02) continue; const f = Math.cos(Math.min(1.57, Math.abs(e))), y0 = 4.9 - 2.5 * f, y1 = 6.6 + 1.7 * f; T.push([X(a, y0), y0]); U.push([X(a, y1), y1]); } if (T.length < 3) return;
-  c.fillStyle = SHD.mask; c.beginPath(); for (const q of [...T, ...U.reverse()]) c.lineTo(...q); c.closePath(); c.fill(); c.strokeStyle = SHD.line; c.lineWidth = .8; c.stroke(); if (Math.sin(th + .5) > .1) { const a = th + .45; c.beginPath(); c.moveTo(X(a, 4), 4); c.lineTo(X(a + .25, 7), 7); if (oni) { c.moveTo(X(a - .5, 4.6), 4.6); c.lineTo(X(a - .35, 6.6), 6.6); c.lineTo(X(a - .05, 5.6), 5.6); } c.stroke(); }
+function shadeDress(c, j, p, at, solid, look) {
+  const oni = look.shade === 'oni'; shadeTails(c, j, p, at, solid, 0, oni); shadePad(c, j.sF, j.eF, p.rot + p.to, solid, look.shade);
+  if (oni) { const q = boneOf(look).head * (look.hs || 1) / 8.6; c.save(); c.translate(j.head.x, j.head.y); c.rotate(p.rot + p.to * .3 + p.hd * .6); c.scale(q, q); oniHood(c, p.th, solid); c.restore(); }
 }
 // 残影：紫色剪影，留一道白眼
 const shadeGhost = (c, p, q) => dye(p.look.shade, () => ghostOf(c, p, q));
