@@ -272,3 +272,4 @@ body:not([data-in=kb]) #pad.cus{position:fixed;left:var(--cx);top:var(--cy);bott
 @media(orientation:landscape) and (max-width:700px){.ts{gap:0 8px}.ts b{font-size:16px}#tools.trn{display:grid;grid-template-columns:auto auto;gap:4px}#tools.trn #pause{order:-1}#tools.trn #slow{order:-2}#mid:has(.ts){left:calc(50% + 62px);width:212px}}
 @media(orientation:portrait) and (max-width:700px){#tools.trn~#combo{top:112px}}
 @media(orientation:landscape) and (max-width:700px){#tools.trn~#combo{top:122px;left:12px;right:auto}}
+@media(orientation:portrait) and (max-width:340px){#money{font-size:12px;gap:5px;padding-left:8px;padding-right:8px}#money span{font-size:12px;gap:3px}#money i{width:15px;height:15px}}

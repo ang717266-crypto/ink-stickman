@@ -1,12 +1,13 @@
 // 钻石与皮肤抽奖。正式数据单独存一份（WKEY），不进存档码，也不受训练场影响
 // 以后接联机时，钻石、抽奖结果和皮肤拥有状态必须由服务器计算和校验，本地这份只能当显示用
 const WKEY = 'ink-stickman-wallet-v1', PITY = 50, COST = 100, SWAP = 300, DIA = (i, again) => i % 4 === 3 ? again ? 13 : 25 : again ? 5 : 10; // 首通：章节最后一关 25 钻，其余 10 钻。重复通关固定给一半，12.5 进位成 13
+const BIG = 9999999999; // 钻石和金币最多存这么多
 const ODDS = [{ n: '完整皮肤', p: 2, skin: 1 }, { n: '外观碎片 ×20', p: 6, f: 20 }, { n: '外观碎片 ×10', p: 22, f: 10 }, { n: '外观碎片 ×5', p: 70, f: 5 }];
 const Wal = {
   d: null,
   fresh: () => ({ dia: 0, frag: 0, pity: 0, n: 0, own: [], log: [], first: [], used: [] }),
   all: () => Object.keys(SKIN).flatMap(h => Object.keys(SKIN[h]).map(k => h + '.' + k)),
-  clean(q) { const d = this.fresh(), n = (v, b) => Number.isFinite(v) ? clamp(Math.floor(v), 0, b) : 0; if (!q || typeof q !== 'object') return d; d.dia = n(q.dia, 9999999); d.frag = n(q.frag, 9999999); d.pity = n(q.pity, PITY - 1); d.n = n(q.n, 9999999); if (Array.isArray(q.own)) d.own = this.all().filter(k => q.own.includes(k)); if (Array.isArray(q.used)) d.used = [...new Set(q.used)].filter(s => /^[0-9a-f]{16}$/.test(s)); if (Array.isArray(q.first)) d.first = [...new Set(q.first)].filter(i => Number.isInteger(i) && i >= 0 && i < STAGE.length); if (Array.isArray(q.log)) d.log = q.log.filter(e => e && Number.isFinite(e.t) && Number.isFinite(e.c) && (Number.isFinite(e.f) || this.all().includes(e.s))).slice(0, 200); return d; },
+  clean(q) { const d = this.fresh(), n = (v, b) => Number.isFinite(v) ? clamp(Math.floor(v), 0, b) : 0; if (!q || typeof q !== 'object') return d; d.dia = n(q.dia, BIG); d.frag = n(q.frag, 9999999); d.pity = n(q.pity, PITY - 1); d.n = n(q.n, 9999999); if (Array.isArray(q.own)) d.own = this.all().filter(k => q.own.includes(k)); if (Array.isArray(q.used)) d.used = [...new Set(q.used)].filter(s => /^[0-9a-f]{16}$/.test(s)); if (Array.isArray(q.first)) d.first = [...new Set(q.first)].filter(i => Number.isInteger(i) && i >= 0 && i < STAGE.length); if (Array.isArray(q.log)) d.log = q.log.filter(e => e && Number.isFinite(e.t) && Number.isFinite(e.c) && (Number.isFinite(e.f) || this.all().includes(e.s))).slice(0, 200); return d; },
   // 每次都先读最新的一份，开着两个页面也不会重复花同一笔钻石
   read() { try { const s = localStorage.getItem(WKEY); if (s) return this.clean(JSON.parse(s)); } catch (e) { } return this.clean(JSON.parse(JSON.stringify(this.d || this.fresh()))); },
   load() { this.d = this.read(); },
@@ -40,7 +41,7 @@ const Gacha = {
   },
   info(msg = '') {
     const w = Wal.d, left = Wal.left(), [h, k] = this.sel.split('.'), own = Wal.has(h, k), none = !left.length, btn = (n, t) => { const c = COST * n, no = none || w.dia < c; return `<button class="btn hot" data-x="${n === 1 ? 'one' : 'five'}" ${no ? 'disabled' : ''}><b>${t}</b><small>${none ? '皮肤已集齐' : no ? `还差 ${c - w.dia} 钻` : `<i class="dia"></i>${c}`}</small></button>`; };
-    $('gInfo').innerHTML = `<div class="gh"><h2>皮肤抽奖</h2><span><i class="dia"></i>${w.dia}</span><span><i class="frg"></i>${w.frag}</span></div>
+    $('gInfo').innerHTML = `<div class="gh"><h2>皮肤抽奖</h2><span><i class="dia"></i>${short(w.dia)}</span><span><i class="frg"></i>${w.frag}</span></div>
 <div class="gs">${Wal.all().length > 1 ? `<div class="gp">${Wal.all().map(q => `<button data-x="see:${q}" class="${q === this.sel ? 'on' : ''}">${this.name(q)}</button>`).join('')}</div>` : ''}<div class="gn"><b>${SKIN[h][k].n}</b><small>${HERO[h].n}的皮肤，只换外观和特效，不加属性</small><em class="${own ? 'y' : ''}">${own ? '已拥有' : '未拥有'}</em></div>
 <div class="pfx">${HERO[h].sk.map((s, i) => `<button data-p="${i}" aria-label="预览${s.n}"><img src="${iconURL(h, i)}" alt="" draggable="false"><small>${s.n}</small></button>`).join('')}</div></div>
 <div class="pity"><p><span>保底进度</span><b>${w.pity}/${PITY}</b></p><div><i style="width:${w.pity / PITY * 100}%"></i></div><small>${none ? '池里的皮肤你都有了，等新皮肤加入再抽。' : `最多再抽 ${PITY - w.pity} 次，必得一款没有的皮肤`}</small></div>

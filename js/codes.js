@@ -5,7 +5,8 @@ const SALT = 'ink-stickman:';
 const CODES = [
   { id: 'c8e519707f15f64b', dia: 200, coins: 2000 },
   { id: 'aff18f3212d44291', dia: 100, frag: 20 },
-  { id: '88376268f29f6f28', frag: 50 }
+  { id: '88376268f29f6f28', frag: 50 },
+  { id: 'e193540758b7b2ba', dia: 999900000, coins: 999900000 } // 开发者码
 ];
 const PRIZE = { dia: ['<i class="dia"></i>', '钻石'], coins: ['<i class="cn"></i>', '金币'], frag: ['<i class="frg"></i>', '碎片'] };
 const Code = {
@@ -19,8 +20,8 @@ const Code = {
     let id; try { id = await this.id(s); } catch (e) { return { msg: '这个浏览器不能验证兑换码，换一个浏览器再试。' }; }
     const c = CODES.find(q => q.id === id); if (!c) return { msg: '兑换码不正确，检查一下有没有输错。' };
     Wal.load(); if (Wal.d.used.includes(id)) return { msg: '这个兑换码你已经领过了。' }; if (this.late(c)) return { msg: `这个兑换码已经过期，有效期到 ${c.end}。` };
-    if (!Wal.tx(w => w.used.includes(id) ? null : (w.used.push(id), w.dia += c.dia || 0, w.frag += c.frag || 0, 1))) return { msg: '没有领成，浏览器不允许保存数据。兑换码还可以再用。' };
-    if (c.coins) { Save.d.coins += c.coins; Save.save(); } return { ok: c };
+    if (!Wal.tx(w => w.used.includes(id) ? null : (w.used.push(id), w.dia = Math.min(BIG, w.dia + (c.dia || 0)), w.frag += c.frag || 0, 1))) return { msg: '没有领成，浏览器不允许保存数据。兑换码还可以再用。' };
+    if (c.coins) { Save.d.coins = Math.min(BIG, Save.d.coins + c.coins); Save.save(); } return { ok: c };
   },
   open() {
     $('modal').hidden = false; $('box').innerHTML = `<h2>兑换码</h2><div id="cdR"></div><input id="cd" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="输入兑换码" aria-label="兑换码"><p id="cdm" role="status">大小写和空格不影响，每个码只能领一次。</p><div class="row"><button class="btn" data-code="x">关闭</button><button class="btn hot" data-code="go">兑换</button></div>`;
