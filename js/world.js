@@ -18,7 +18,9 @@ function base(x, team, D) {
 }
 function makeHero(id, x) {
   const D = HERO[id], s = heroStat(id), f = base(x, 0, D);
-  return Object.assign(f, { h: id, look: lookOf(id), hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, msp: D.sp, cdm: 1.8, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
+  Object.assign(f, { h: id, hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, msp: D.sp, cdm: 1.8, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
+  // 外观每次都按当前选的皮肤现取，不存在角色身上，动作、重置和刷新都碰不到它。fix 只给皮肤预览图用
+  let fix = null; return Object.defineProperty(f, 'look', { enumerable: true, get: () => fix || lookOf(id), set: v => { fix = v; } });
 }
 function spawn(k, x) {
   const D = FOE[k], p = W.pow, f = base(clamp(x, W.x0 + 30, W.x1 - 30), 1, D);
@@ -394,7 +396,7 @@ function aiFoe(f, dt) {
 
 // ---------- 训练场 ----------
 const TR = { hero: 'yue', foe: 'w', n: 1, fight: 0, cd: 0, speed: 1, bones: 0 }; // 选项在本次打开期间保留
-function startTrain() { newWorld('train', 0); W.tr = { sum: 0, t0: 0, t1: -9, max: 0, hits: 0, mod: {} }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); banner('训练场', '#fff'); }
+function startTrain() { newWorld('train', 0); if (!TRY) tryOn(); W.tr = { sum: 0, t0: 0, t1: -9, max: 0, hits: 0, mod: {} }; W.stage = 0; W.x1 = 900; W.cam.x = 420; W.heroes = [makeHero(TR.hero, 330)]; trainFoes(); banner('训练场', '#fff'); }
 // 临时属性只放在 W.tr.mod 里，W 一换就没了；正式属性永远从存档重新算，所以恢复默认不会有误差
 // 以后接联机时，正式战斗只能用服务器算出的属性，不能收这里的数值
 const ATTR = { hp: { n: '生命上限', lo: 1, hi: 999999, st: 100 }, atk: { n: '攻击力', lo: 1, hi: 99999, st: 5 }, def: { n: '减伤', lo: 0, hi: 90, st: 5, pc: 1 }, sp: { n: '移动速度', lo: 50, hi: 800, st: 10 }, crit: { n: '暴击率', lo: 0, hi: 100, st: 5, pc: 1 }, cdm: { n: '暴击伤害', lo: 100, hi: 1000, st: 10, pc: 1 } };
