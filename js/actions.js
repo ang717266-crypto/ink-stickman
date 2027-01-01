@@ -118,7 +118,7 @@ for (const h in SKIN) for (const k in SKIN[h]) SKIN[h][k].look = { ...HERO[h].lo
 // TRY：训练场里每个英雄选的皮肤。进场时从存档抄一份，之后只有玩家自己选才会变；只在内存里，离开训练场就清空
 let TRY = null;
 const tryOn = () => { TRY = null; const t = {}; for (const h of HORDER) t[h] = skinOf(h); return TRY = t; };
-const skinOf = h => { const k = (TRY || Save.d && Save.d.skin || {})[h]; return SKIN[h] && Object.hasOwn(SKIN[h], k) ? k : ''; }, lookOf = (h, k = skinOf(h)) => k ? SKIN[h][k].look : HERO[h].look;
+const skinOf = h => { const k = (TRY || Save.d && Save.d.skin || {})[h]; return SKIN[h] && Object.hasOwn(SKIN[h], k) && (TRY || Wal.has(h, k)) ? k : ''; }, lookOf = (h, k = skinOf(h)) => k ? SKIN[h][k].look : HERO[h].look;
 const HORDER = ['yue', 'yu', 'quan', 'ye', 'chen'];
 
 // ---------- 敌人 ----------
