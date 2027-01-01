@@ -26,6 +26,9 @@ python3 -m http.server 8000
 | `js/actions.js` | 动作关键帧、英雄、敌人、关卡数据 |
 | `js/mocap.js` | 3D 动作数据（由 `tools/bake.js` 生成） |
 | `js/motion.js` | 动作合成：剪接、对准命中点、烘焙成每个动作 180 帧 |
+| `js/skills.js` | 16 个技能：动作关键姿势、判定时间、特效时间点 |
+| `js/icons.js` | 毛笔笔触、造型和技能图标，全部用代码画 |
+| `js/fx.js` | 技能特效和命中特效 |
 | `js/world.js` | 战斗模拟、判定、AI、波次 |
 | `js/render.js` | 场景与特效绘制 |
 | `js/ui.js` | 触屏与键盘输入、界面、主循环 |

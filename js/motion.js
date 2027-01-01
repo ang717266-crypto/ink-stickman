@@ -176,3 +176,11 @@ function lockFeet(f, dt) {
     if (Math.abs(q.e) > .01) legIK(j, kn, ft, j[ft].x + q.e * f.dir / f.s, j[ft].y, legB(f.look, c, i));
   });
 }
+
+// 重做的 16 个技能：手臂、武器和腾空按招式设计，落地段的腰腹和重心转移混入动作数据，不会僵
+const MIXG = { arms: 1, x: 1, y: 1, rot: 1, to: .9, hd: 1, legs: .88, g: 1, s: 1, bn: .7 };
+M('s_rise', [[0, 'Sword_Regular_A', .08], [.15, 'Sword_Regular_A', .17], [.25, 'Sword_Regular_A', .26], [.38, 'NinjaJump_Start', .25], [.68, 'NinjaJump_Start', .5], [.82, 'NinjaJump_Land', .16], [1, 'NinjaJump_Land', .5]], { mix: MIXG, air: 1 });
+M('s_tiger', [[0, 'Melee_Hook', .04], [.32, 'Melee_Hook', .19], [.38, 'Melee_Hook', .2], [.44, 'Melee_Hook', .29], [.72, 'Melee_Hook', .42], [1, 'Melee_Hook_Rec', .25]], { mix: MIXG, air: 1 });
+M('s_final', [[0, 'Punch_Cross', .05], [.38, 'Punch_Cross', .17], [.47, 'Punch_Cross', .29], [.78, 'Punch_Cross', .42], [1, 'Punch_Cross', .7]], { mix: MIXG, air: 1 });
+M('s_frost', [[0, 'Crouch_Idle_Loop', 0], [.53, 'Sword_Block', .25], [.58, 'Hit_Chest', .02], [1, 'Hit_Chest', .3]], { mix: MIXG, air: 1 });
+M('s_flash', [[0, 'Sword_Dash', .06], [.14, 'Sword_Dash', .21], [.26, 'Sword_Dash', .33], [.68, 'Sword_Dash', .5], [1, 'Sword_Dash', .95]], { mix: MIXG, air: 1 });

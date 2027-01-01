@@ -24,24 +24,32 @@ const Snd = {
   n(dur, f0, f1, vol, q = 1, type = 'bandpass', at = 0) {
     const ac = this.ac, t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = this.noise; f.type = type; f.Q.value = q;
-    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    f.frequency.setValueAtTime(f0 * this.pt, t); f.frequency.exponentialRampToValueAtTime(f1 * this.pt, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random() * .5); s.stop(t + dur);
   },
   o(dur, f0, f1, vol, type = 'sine', at = 0) {
     const ac = this.ac, t = ac.currentTime + at, s = ac.createOscillator(), g = ac.createGain();
-    s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    s.type = type; s.frequency.setValueAtTime(f0 * this.pt, t); s.frequency.exponentialRampToValueAtTime(f1 * this.pt, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     s.connect(g); g.connect(this.out); s.start(t); s.stop(t + dur);
   },
-  play(k) {
+  pt: 1,
+  play(k, pitch = 1) {
     if (!this.ac || !this.on) return;
-    const now = this.ac.currentTime; if (now - (this.last[k] || 0) < .045) return; this.last[k] = now;
+    const now = this.ac.currentTime; if (now - (this.last[k] || 0) < .045) return; this.last[k] = now; this.pt = pitch * (.95 + Math.random() * .1);
     switch (k) {
       case 'slash': this.n(.16, 2600, 700, .35, 1.2); break;
       case 'heavy': this.n(.28, 1500, 260, .5, .9); break;
       case 'hit': this.n(.09, 1800, 300, .6, .7); this.o(.12, 190, 55, .6); break;
       case 'bighit': this.n(.2, 900, 120, .8, .6); this.o(.28, 130, 34, .95); break;
+      // 命中声按武器分：刀是脆的割裂声，拳是闷响，箭是短促的扎入声；都垫一层低频
+      case 'cut': this.n(.05, 5200, 2600, .5, 1.6); this.n(.14, 2400, 420, .5, .8, 'bandpass', .012); this.o(.1, 170, 60, .55); break;
+      case 'cutbig': this.n(.07, 6000, 2200, .6, 1.2); this.n(.3, 1700, 150, .85, .6, 'bandpass', .015); this.o(.34, 125, 32, 1); this.o(.2, 1900, 1300, .07, 'triangle'); break;
+      case 'thud': this.n(.06, 1300, 260, .8, .7); this.o(.13, 230, 52, .85); break;
+      case 'thudbig': this.n(.16, 1000, 90, 1, .5); this.o(.32, 165, 30, 1); this.n(.05, 3400, 1500, .35, 1); break;
+      case 'stick': this.n(.035, 3600, 1800, .55, 2); this.o(.09, 320, 90, .5); break;
+      case 'slam': this.n(.3, 420, 50, .9, .5, 'lowpass'); this.o(.3, 100, 28, .9); break;
       case 'boom': this.n(.55, 700, 60, 1, .5, 'lowpass'); this.o(.6, 90, 26, 1); break;
       case 'arrow': this.n(.12, 4200, 1500, .3, 3); this.o(.07, 700, 260, .12, 'triangle'); break;
       case 'jump': this.n(.12, 500, 1100, .16, 1); break;
@@ -57,6 +65,7 @@ const Snd = {
       case 'lose': [392, 330, 262].forEach((f, i) => this.o(.5, f, f * .97, .2, 'triangle', i * .22)); break;
       case 'tap': this.n(.04, 1500, 900, .2, 2); break;
     }
+    this.pt = 1;
   },
   // 五声音阶鼓点配乐，战斗时更密
   music() {

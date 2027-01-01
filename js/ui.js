@@ -87,7 +87,7 @@ const UI = {
   buildTeam() { $('team').innerHTML = W.heroes.map((h, i) => `<button class="mem" data-m="${i}" style="--c:${h.look.col}" aria-label="切换到${h.D.n}"><canvas width="100" height="100"></canvas><span><small>${h.D.n}</small><div class="bar"><i></i></div></span></button>`).join(''); [...$('team').children].forEach((b, i) => face(b.querySelector('canvas'), W.heroes[i].h)); },
   syncLead() {
     this.lead = W.lead; const h = W.heroes[W.lead]; if (!h) return; $('btns').style.setProperty('--c', h.look.col); $('pad').style.setProperty('--c', h.look.col);
-    document.querySelectorAll('.sk').forEach((b, i) => { b.innerHTML = h.D.sk[i].g + '<em></em>'; b.title = h.D.sk[i].n + '：' + h.D.sk[i].d; b.setAttribute('aria-label', h.D.sk[i].n); b.v = null; });
+    document.querySelectorAll('.sk').forEach((b, i) => { b.innerHTML = `<img src="${iconURL(h.h, i)}" alt="" draggable="false"><em></em>`; b.title = h.D.sk[i].n + '：' + h.D.sk[i].d; b.setAttribute('aria-label', h.D.sk[i].n); b.v = null; });
   },
   hud(dt) {
     if ($('hud').hidden) return; if (this.lead !== W.lead) this.syncLead(); const h = W.heroes[W.lead]; if (!h) return;
@@ -96,7 +96,7 @@ const UI = {
     [...$('team').children].forEach((b, i) => { const f = W.heroes[i]; b.className = 'mem' + (i === W.lead ? ' on' : '') + (f.dead ? ' dead' : ''); b.querySelector('i').style.width = Math.max(0, f.hp / f.mhp * 100) + '%'; });
     $('coin').textContent = '金币 ' + W.coins; $('boss').hidden = !W.boss; if (W.boss) { const B = W.boss; $('bossn').textContent = B.D.n; $('bossh').style.width = Math.max(0, B.hp / B.mhp * 100) + '%'; $('bossp').style.width = (B.stunT > 0 ? 0 : 100 - B.poise / B.pmax * 100) + '%'; }
     if (W.tr) { const R = W.tr, d = Math.max(1, R.t1 - R.t0); $('prog').innerHTML = R.hits ? `总伤害 <b>${R.sum}</b>　每秒 <b>${Math.round(R.sum / d)}</b><br>命中 ${R.hits} 次　单次最高 ${R.max}` : '训练场'; } else $('prog').textContent = W.boss ? '' : W.mode === 'endless' ? `第 ${W.wave} 波` : `${W.stage / 4 + 1 | 0}-${W.stage % 4 + 1}　第 ${Math.max(1, W.seg + 1)} / ${W.total} 段`;
-    $('combo').hidden = W.combo < 3; $('combo').firstChild.textContent = W.combo; $('go').hidden = !(W.go && W.seg >= 0); $('auto').classList.toggle('on', W.auto);
+    $('combo').hidden = W.combo < 3; if (this.cb !== W.combo) { const e = $('combo').firstChild; e.textContent = W.combo; if (W.combo > (this.cb || 0) && W.combo > 2 && e.animate && RM === 1) e.animate([{ transform: `scale(${W.combo % 10 ? 1.35 : 1.8})` }, { transform: 'scale(1)' }], { duration: W.combo % 10 ? 150 : 300, easing: 'ease-out' }); this.cb = W.combo; } $('go').hidden = !(W.go && W.seg >= 0); $('auto').classList.toggle('on', W.auto);
     this.tutStep();
   },
   result(win) {
@@ -124,7 +124,7 @@ const UI = {
     $('hInfo').style.setProperty('--c', H.look.col);
     $('hInfo').innerHTML = `<h2>${H.n}</h2><span>${H.role}</span><p>${H.desc}</p><div class="stat"><span>攻击 <b>${Math.round(S.atk)}</b></span><span>生命 <b>${S.hp}</b></span><span>暴击 <b>${Math.round(S.crit * 100)}%</b></span><span>金币 <b>${D.coins}</b></span></div>
 <div class="row" style="margin:6px 0 10px">${ok ? `<button class="btn ${inT ? '' : 'hot'}" data-t="1" ${inT && D.team.length === 1 ? 'disabled' : ''}>${inT ? '已上阵，点此下阵' : D.team.length >= 3 ? '上阵（替换末位）' : '上阵'}</button>${inT && D.team[0] !== h ? '<button class="btn" data-t="2">设为队长</button>' : ''}` : `<button class="btn" disabled>通关 ${(U / 4 | 0) + 1}-${U % 4 + 1} 后加入</button>`}</div>
-${H.sk.map((s, i) => { const l = Save.sk(h, i), c = skCost(l); return `<div class="skr"><button class="ic" data-p="${i}" aria-label="演示${s.n}">${s.g}</button><div><b>${s.n}<small>${l} 级　冷却 ${s.cd} 秒</small></b><p>${s.d}</p></div><button class="up" data-u="${i}" ${!ok || l >= 10 || D.coins < c ? 'disabled' : ''}>${l >= 10 ? '满级' : '升级<br>' + c}</button></div>`; }).join('')}
+${H.sk.map((s, i) => { const l = Save.sk(h, i), c = skCost(l); return `<div class="skr"><button class="ic" data-p="${i}" aria-label="演示${s.n}"><img src="${iconURL(h, i)}" alt="" draggable="false"></button><div><b>${s.n}<small>${l} 级　冷却 ${s.cd} 秒</small></b><p>${s.d}</p></div><button class="up" data-u="${i}" ${!ok || l >= 10 || D.coins < c ? 'disabled' : ''}>${l >= 10 ? '满级' : '升级<br>' + c}</button></div>`; }).join('')}
 <h3>全队装备</h3>${Object.keys(SLOT).map(k => { const g = D.gear[k]; if (!g) return `<div class="skr"><button class="ic" disabled>${SLOT[k][0][0]}</button><div><b>${SLOT[k][0]}</b><p>还没有，击败巨影和 Boss 容易掉落</p></div><span></span></div>`; const c = gCost(g.e); return `<div class="skr" style="--c:${RAR[g.r][1]}"><button class="ic" disabled>${SLOT[k][0][0]}</button><div><b style="color:${RAR[g.r][1]}">${RAR[g.r][0]}${SLOT[k][0]}${g.e ? ' +' + g.e : ''}</b><p>${SLOT[k][1]} +${Math.round(g.b * (1 + g.e * .12) * (k === 'ch' ? .5 : 1))}%</p></div><button class="up" data-g="${k}" ${g.e >= 10 || D.coins < c ? 'disabled' : ''}>${g.e >= 10 ? '满级' : '强化<br>' + c}</button></div>`; }).join('')}`;
     sc.scrollTop = top;
   }

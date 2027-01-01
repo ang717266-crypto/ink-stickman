@@ -40,10 +40,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ab.sm{--r:calc(23px*var(--u));border-color:rgba(255,255,255,.6)!important}
 #jump{--x:-82px;--y:-140px}#dash{--x:-140px;--y:-82px}
 .sk[data-i="0"]{--x:-100px;--y:22px}.sk[data-i="1"]{--x:-95px;--y:-38px}.sk[data-i="2"]{--x:-47px;--y:-94px}.sk[data-i="3"]{--x:16px;--y:-108px;--r:calc(28px*var(--u))}
+.sk{border:0!important;background:none!important}.sk img,.skr .ic img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none}.sk.cd img{filter:grayscale(.75) brightness(.75)}
 .ab.press{transform:scale(.88);filter:brightness(1.5)}
 .ab::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(0,0,0,.72) calc(var(--p,0)*360deg),transparent 0)}
 .ab em{position:absolute;inset:0;display:grid;place-items:center;font:700 calc(18px*var(--u))/1 sans-serif;z-index:1}
-.ult.rdy{background:var(--c);color:#100a0e;animation:pulse .8s infinite alternate}
+.ult.rdy{animation:pulse .8s infinite alternate}
 @keyframes pulse{to{box-shadow:0 0 18px 4px var(--c)}}
 .scr{position:fixed;inset:0;display:flex;flex-direction:column}
 h1{font:400 clamp(50px,14vw,88px)/1 var(--brush);text-shadow:0 3px 0 rgba(0,0,0,.35)}
@@ -70,7 +71,7 @@ header{padding:22px 20px 0;text-align:center}
 #hInfo>p{font-size:15px;color:#dccfd0}
 .stat{display:flex;gap:16px;margin:6px 0;font-size:15px;flex-wrap:wrap}.stat b{font-size:19px;color:#fff}
 .skr{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.12)}
-.skr .ic{width:46px;height:46px;border-radius:50%;border:2px solid var(--c);font:400 25px/1 var(--brush)}
+.skr .ic{position:relative;width:54px;height:54px;border-radius:50%;border:0;background:none;padding:0}
 .skr p{font-size:14px;color:#cfc1c2;line-height:1.35}.skr b small{font-weight:400;color:#cfc1c2;font-size:13px;margin-left:4px}
 .up{min-width:76px;min-height:46px;border-radius:10px;background:var(--hot);font-size:14px;line-height:1.2}
 .up:disabled{background:rgba(255,255,255,.1);color:#a99}
