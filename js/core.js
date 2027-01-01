@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const Snd = {
   ac: null, on: true, noise: null, last: {}, beat: 0, next: 0, mood: 0, fight: false,
   init() {
-    if (this.ac) { if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); return; }
+    Bgm.tap(); if (this.ac) { if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); return; }
     try {
       const C = window.AudioContext || window.webkitAudioContext;
       const ac = this.ac = new C();
@@ -85,6 +85,25 @@ const Snd = {
       this.next += this.fight ? .125 : .2;
     }
   }
+};
+
+// ---------- 大厅音乐：循环播放 audio/lobby.mp3，没有这个文件时退回合成配乐 ----------
+const Bgm = {
+  el: null, bad: false, v: 0, wait: 0,
+  load() {
+    const url = 'audio/lobby.mp3', use = src => { const a = new Audio(); a.loop = true; a.preload = 'auto'; a.addEventListener('error', () => { this.bad = true; this.el = null; }); a.src = src; this.el = a; };
+    // 先整首取回再播，循环和拖动都不依赖服务器；直接双击打开网页时取不了，就改为直接引用
+    if (location.protocol === 'file:') return use(url);
+    fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => use(URL.createObjectURL(b))).catch(() => use(url));
+  },
+  // 浏览器要求先有点击才能出声，所以每次点击都会再试一次
+  tap() { this.wait = 0; },
+  step(on, dt) {
+    const a = this.el; if (!a) return; this.v = clamp(this.v + (on ? dt / 1.2 : -dt / .5), 0, 1);
+    if (on && a.paused && (this.wait -= dt) <= 0) { this.wait = 2; const p = a.play(); if (p) p.catch(() => { }); }
+    if (a.paused) this.v = 0; a.volume = this.v; if (!on && !a.paused && (this.v <= 0 || Math.abs(a.volume - this.v) > .01)) a.pause(); // iPhone 不让网页调音量，直接停
+  },
+  hush() { if (this.el) this.el.pause(); this.v = 0; this.wait = 0; }
 };
 
 // ---------- 存档（只存在这台设备的浏览器里） ----------

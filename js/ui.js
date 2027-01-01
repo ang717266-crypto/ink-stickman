@@ -199,7 +199,7 @@ function bindInput() {
   addEventListener('keyup', e => { K[e.code] = 0; ax(); if (e.code === 'KeyJ') Input.atk = 0; });
   addEventListener('blur', () => { for (const k in K) K[k] = 0; Input.mx = Input.atk = 0; });
   addEventListener('pointerdown', () => Snd.init(), true); addEventListener('touchend', () => Snd.init(), true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pause(); if (Snd.ac) Snd.ac.suspend(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pause(); if (Snd.ac) Snd.ac.suspend(); Bgm.hush(); } });
   for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
   cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); $('hud').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   // iOS 上阻止默认触摸后不会再产生 click，所以 HUD 按钮用 pointerup
@@ -230,6 +230,6 @@ function frame(t) {
   // 连续偏慢就降一档清晰度，优先保证流畅
   if (!$('hud').hidden && !W.paused && dt < .09) { slowN = dt > .024 ? slowN + 1 : Math.max(0, slowN - 2); if (slowN > 80 && quality > .6) { quality *= .8; slowN = 0; resize(); } }
   if (!W.paused) { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; stepWorld(1 / 60); } if (n > 4) acc = 0; }
-  if (W.mode === 'home') UI.place(); render(); UI.hud(dt); if (!W.paused) Snd.music();
+  if (W.mode === 'home') UI.place(); render(); UI.hud(dt); { const lobby = W.mode === 'home' || W.mode === 'show'; Bgm.step(lobby && Snd.on && !document.hidden, dt); if (!W.paused && (!lobby || Bgm.bad)) Snd.music(); }
 }
-cv = $('cv'); cx = cv.getContext('2d', { alpha: false }); Save.load(); Input.mode(matchMedia('(hover:hover) and (pointer:fine)').matches); resize(); new ResizeObserver(() => { sized = true; }).observe(cv); UI.ch = Math.min(2, nextStage() >> 2); bindInput(); UI.home(); requestAnimationFrame(frame);
+cv = $('cv'); cx = cv.getContext('2d', { alpha: false }); Save.load(); Input.mode(matchMedia('(hover:hover) and (pointer:fine)').matches); resize(); new ResizeObserver(() => { sized = true; }).observe(cv); UI.ch = Math.min(2, nextStage() >> 2); bindInput(); UI.home(); Bgm.load(); requestAnimationFrame(frame);
