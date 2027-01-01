@@ -14,15 +14,15 @@ function heroStat(id) {
 }
 function base(x, team, D) {
   const f = { id: uid++, x, y: 0, vx: 0, vy: 0, dir: team ? -1 : 1, team, D, look: D.look, s: D.s, act: null, hurtT: 0, stunT: 0, downT: 0, inv: 0, slowT: 0, flash: 0, air: 0, ph: 0, at: rnd(2), cur: pose({}), tgt: pose({}), j: {}, clip: '', combo: 0, comboT: 0, trail: [], dead: 0, jumps: 0, ctl: { mx: 0 }, lane: rnd(-3, 5), poise: 0, spawn: 0 };
-  solve(f.cur, WEAPON[D.look.wp].len, f.j); return f; // 出生当帧就要有骨骼，否则第一帧画不出来
+  solve(f.cur, WEAPON[D.look.wp].len, f.j, boneOf(D.look)); return f; // 出生当帧就要有骨骼，否则第一帧画不出来
 }
 function makeHero(id, x) {
   const D = HERO[id], s = heroStat(id), f = base(x, 0, D);
-  return Object.assign(f, { h: id, hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, cds: [0, 0, 0, D.sk[3].cd * .5], dashCd: 0, ai: rnd(.5), dir: 1 });
+  return Object.assign(f, { h: id, hp: s.hp, mhp: s.hp, atk: s.atk, crit: s.crit, def: D.def, cds: [0, 0, 0, D.sk[3].cd * .35], dashCd: 0, ai: rnd(.5), dir: 1 });
 }
 function spawn(k, x) {
   const D = FOE[k], p = W.pow, f = base(clamp(x, W.x0 + 30, W.x1 - 30), 1, D);
-  f.hp = f.mhp = Math.round(D.hp * p.hp * (D.boss ? .66 : 1)); f.atk = D.atk * p.atk * (D.boss ? 1 : W.stage ? 1.45 : 1); f.def = 0; f.k = k; f.spawn = D.boss ? 1.1 : .65; f.cdT = D.boss ? 1.3 : rnd(.15, .9); f.armor = D.armor;
+  f.hp = f.mhp = Math.round(D.hp * p.hp * (D.boss ? .66 : W.stage > 0 ? 1.25 : 1)); f.atk = D.atk * p.atk * (D.boss ? 1 : W.stage ? 1.65 : 1); f.def = 0; f.k = k; f.spawn = D.boss ? 1.1 : .65; f.cdT = D.boss ? 1.3 : rnd(.15, .9); f.armor = D.armor;
   if (D.fly) f.y = f.fy = 105 + rnd(30);
   const l = W.heroes[W.lead]; if (l) f.dir = Math.sign(l.x - f.x) || 1;
   W.foes.push(f); smoke(f.x, 18);
@@ -39,6 +39,7 @@ function startStage(i, team) {
   W.stage = i; W.heroes = team.map((h, k) => makeHero(h, 150 - k * 46));
   if (endless) { W.wave = 0; W.segs = [{ q: [], a: 0 }]; W.pow = { hp: .9, atk: .9 }; }
   else { W.segs = STAGE[i].w.map((q, k) => ({ q: q.slice(), a: 260 + k * 900 })); W.pow = { hp: (i ? 1.75 : 1.3) * Math.pow(1.2, i), atk: 1.25 * Math.pow(1.145, i) }; W.total = STAGE[i].w.length; }
+  if (i === 0 && Save.d.tut !== 2) { W.tut = { s: 0, t: 0 }; W.total = W.segs.length; }
   W.cam.x = 200; W.x0 = 0; W.x1 = endless ? 940 : 760; W.auto = !!Save.d.auto;
   banner(endless ? '无尽试炼' : STAGE[i].n, '#fff');
 }
@@ -86,6 +87,8 @@ function strike(f, b, o) {
   return n;
 }
 function damage(src, t, o, dir) {
+  // 完美闪避：在攻击命中的一瞬间闪开，时间变慢，技能冷却缩短
+  if (t.pd && t.inv > 0 && src.team && !t.dead && o.m && t === W.heroes[W.lead]) { t.pd = 0; W.slowT = .3; W.slow = .35; for (let i = 0; i < 4; i++) t.cds[i] = Math.max(0, t.cds[i] - 1.5); text(t.x, t.y + 112, '完美闪避', '#9ff0ff', 17, 1); Snd.play('ice'); W.perfect = (W.perfect || 0) + 1; }
   if (t.dead || t.inv > 0 || t.spawn > 0 || W.state !== 'play' || !o.m) return false;
   const mid = t.y + 46 * t.s, px = t.x - dir * 8 * t.s;
   // 盾兵：正面格挡，震地、虎啸等破盾技或背后攻击有效
@@ -94,17 +97,17 @@ function damage(src, t, o, dir) {
   if (o.sk) d *= o.sk; else if (src.act && src.act.sk) d *= src.act.sk;
   if (!t.team && W.heroes[W.lead] !== t) d *= .45; if (!src.team && W.heroes[W.lead] !== src) d *= .6;
   if (t.stunT > 0 && t.D.boss) d *= 1.35;
-  d = Math.max(1, Math.round(d)); t.hp -= d; if (!t.D.boss) t.flash = .1; else if (W.t - (t.lf || 0) > .2) { t.flash = .055; t.lf = W.t; } t.hpShow = 2.5;
+  d = Math.max(1, Math.round(d)); t.hp -= d; if (W.tut && W.tut.hold && t.team && !W.auto) t.hp = Math.max(1, t.hp); if (!t.D.boss) t.flash = .1; else if (W.t - (t.lf || 0) > .2) { t.flash = .055; t.lf = W.t; } t.hpShow = 2.5;
   if (!src.team) { W.combo++; W.comboT = 2.2; W.maxCombo = Math.max(W.maxCombo, W.combo); }
-  text(t.x + rnd(-10, 10), mid + 34 * t.s, d, t.team ? (crit ? '#ffd34a' : '#fff') : '#ff6b5e', crit ? 25 : o.m > 2 ? 21 : 15, crit);
+  hitText(t, d, crit, o.m > 2);
   const big = o.m >= 1.8 || crit; Snd.play(big ? 'bighit' : t.team ? 'hit' : 'hurt');
-  sparks(px, mid + rnd(-12, 12), t.team ? src.look.col : '#ff5040', big ? 12 : 6, big ? 460 : 300); P({ k: 'pop', x: px, y: mid, r: big ? 34 : 20, col: '#fff', life: .1 }); ink(px, mid, big ? 5 : 2, 180, dir);
+  sparks(px, mid + rnd(-12, 12), t.team ? src.look.col : '#ff5040', big ? 12 : 6, big ? 460 : 300); P({ k: 'pop', x: px, y: mid, r: big ? 28 : 17, col: '#fff', life: .1 }); ink(px, mid, big ? 5 : 2, 180, dir);
   const lead = W.heroes[W.lead]; if (src === lead || t === lead || o.stop > .05) { W.stop = Math.max(W.stop, o.stop || (big ? .065 : .038)); shake(big ? 6 : t === lead ? 4 : 2); }
   if (o.slow) t.slowT = o.slow;
   if (t.hp <= 0) { kill(t, dir, o); return true; }
   // 敌人出手前一刻不会被轻击打断：要么闪，要么用技能打断
   const ar = (t.team && t.act && t.act.d.tele && t.act.t > t.act.d.tele * .55 && o.m < 1.5 && !o.up && !o.stun) || t.armor || (t.act && t.act.d.armor);
-  if (t.D.boss && !t.stunT) { t.poise += d * (o.poise || 1); if (t.poise >= t.pmax) { t.poise = 0; t.stunT = 3.2; t.act = null; t.y = 0; t.vy = 0; text(t.x, mid + 60, '破防！', '#ffd34a', 34, 1); Snd.play('boom'); W.slowT = .35; W.slow = .3; shake(12); } }
+  if (t.D.boss && !t.stunT) { t.poise += d * (o.poise || 1); if (t.poise >= t.pmax) { t.poise = 0; t.stunT = 3.2; t.act = null; t.y = 0; t.vy = 0; text(t.x, mid + 60, '破防！', '#ffd34a', 24, 1); Snd.play('boom'); W.slowT = .35; W.slow = .3; shake(12); } }
   if (ar) { if (o.stun && !t.D.boss && o.brk) t.stunT = o.stun * .6; return true; }
   if (t.act) t.act = null;
   t.dir = -dir; t.vx = dir * (o.kb || 60); t.hurtT = t.team ? .36 : .24; t.hv = Math.random() < .5; t.ht0 = 0; if (big) t.sqv = -2;
@@ -113,6 +116,12 @@ function damage(src, t, o, dir) {
   if (o.stun && !(o.stun < .35 && t.stunT)) t.stunT = Math.max(t.stunT, o.stun * (t.team ? 1 : .6));
   if (!t.team) t.inv = .28;
   return true;
+}
+// 伤害数字：小字号，飘在头顶外侧；短时间内的连续命中合并成一个数字，不挡住角色
+function hitText(t, d, crit, heavy) {
+  const q = t.dn; if (q && q.t < .32 && W.parts.includes(q)) { q.sum += d; if (crit && t.team && !q.crit) { q.crit = 1; q.col = '#ffd34a'; q.r = 16; q.life = .7; } q.s = '' + q.sum; q.t = Math.min(q.t, .09); return; }
+  const side = -t.dir;
+  text(t.x + side * rnd(8, 20) * t.s, t.y + 98 * t.s + rnd(0, 8), d, t.team ? (crit ? '#ffd34a' : '#fff') : '#ff6b5e', crit ? 16 : heavy ? 14 : 11, crit); const p = W.parts[W.parts.length - 1]; if (p && p.k === 'text') { p.sum = d; p.vy = 46; p.life = crit ? .7 : .5; t.dn = p; }
 }
 const text = (x, y, s, col, r, crit) => P({ k: 'text', x, y, vy: 80, s: '' + s, col, r, life: crit ? .85 : .65, crit });
 function kill(t, dir, o) {
@@ -155,7 +164,7 @@ function trySkill(f, i) {
 }
 function tryDash(f) {
   if (f.dashCd > 0 || f.stunT > 0 || f.downT > 0 || (f.act && f.act.sk)) return; if (f.ctl.mx) f.dir = Math.sign(f.ctl.mx);
-  f.act = null; f.hurtT = 0; f.dashT = .24; f.inv = Math.max(f.inv, .3); f.dashCd = .75; f.air = 0; Snd.play('dash'); dust(f.x, 5);
+  f.act = null; f.hurtT = 0; f.dashT = .24; f.pd = 1; W.dashes = (W.dashes || 0) + 1; f.inv = Math.max(f.inv, .3); f.dashCd = .75; f.air = 0; Snd.play('dash'); dust(f.x, 5);
 }
 function tryJump(f) {
   if (f.stunT > 0 || f.downT > 0 || f.hurtT > 0 || f.jumps >= 2 || (f.act && f.act.sk)) return; f.act = null; f.vy = f.jumps ? 430 : 480; f.y = Math.max(f.y, 1); f.jumps++; f.sqv = 2.4; Snd.play('jump'); dust(f.x, 4); if (f.jumps === 2) { f.flip = .38; P({ k: 'shock', x: f.x, y: f.y, r: 34, col: f.look.col, life: .25 }); }
@@ -164,7 +173,7 @@ function tryAttack(f) {
   if (f.stunT > 0 || f.downT > 0 || f.hurtT > 0 || f.dashT > 0 || f.act) return;
   if (f.ctl.mx) f.dir = Math.sign(f.ctl.mx); else { const t = nearest(f, f.D.rng + 60); if (t) f.dir = Math.sign(t.x - f.x) || f.dir; }
   if (f.y > 2) { start(f, f.D.air); if (f.D.air.float) f.vy = Math.max(f.vy, 90); return; }
-  const c = f.D.combo; if (f.comboT <= 0 || f.combo >= c.length) f.combo = 0; start(f, c[f.combo++]); f.comboT = 1;
+  if (!f.set || f.comboT <= 0 || f.combo >= f.set.length) { f.combo = 0; f.alt = !f.alt; f.set = f.alt ? f.D.combo : f.D.combo2 || f.D.combo; } const c = f.set; start(f, c[f.combo++]); f.comboT = 1;
 }
 
 function stepFighter(f, dt) {
@@ -226,8 +235,8 @@ function anim(f, dt) {
   else if (A) {
     const d = A.d; bd = .075;
     if (A.m) { key = A.m[0] + A.m[1]; setClip(f, A.m[0]); sample(C[A.m[0]], clamp((A.t - A.m[1]) / (A.m[2] - A.m[1]), 0, 1), T); }
-    else if (d.flurry && A.t > .22 && A.t < 1.45) { const q = A.t * 9; key = q % 2 < 1 ? 'p1' : 'p2'; setClip(f, key); sample(C[key], .22 + (q % 1) * .5, T); T.x += Math.sin(q * 3) * 2; bd = .05; }
-    else { const e = d.flurry && A.t >= 1.45; key = e ? 'roar' : d.clip; setClip(f, key); sample(C[key], e ? clamp((A.t - 1.45) / .4 + .42, 0, 1) : clamp(A.t / d.dur, 0, 1), T); }
+    else if (d.flurry && A.t > .24 && A.t < 1.45) { const q = A.t * 9; key = q % 2 < 1 ? 'p1' : 'p2'; setClip(f, key); sample(C[key], .22 + (q % 1) * .5, T); T.x += Math.sin(q * 3) * 2; bd = .05; }
+    else { const e = d.flurry && A.t >= 1.45; key = e ? 'roar' : d.clip; setClip(f, key); sample(C[key], e ? clamp((A.t - 1.45) / .4 + .42, 0, 1) : clamp(A.t / (d.flurry ? .24 : d.dur), 0, 1), T); }
     if (d.spin) { const q = A.t * 24; T.lF = .5 + .35 * Math.cos(q); T.lB = -.45 - .35 * Math.cos(q); T.kF = .8 + .4 * Math.sin(q); T.to = .18 + .1 * Math.sin(q); T.y = 2 + 2 * Math.sin(q * .5); }
     key += '#' + A.i0;
   }
@@ -249,12 +258,18 @@ function anim(f, dt) {
   f.sway = clamp(f.ln * 2.5 + f.vy / 500 - Math.abs(f.vx) / 420 + Math.sin(f.at * 3) * .08, -1.3, 1.2);
   // 压缩与拉伸
   f.sqv = (f.sqv || 0) + (-420 * (f.sq || 0) - 24 * (f.sqv || 0)) * dt; f.sq = clamp((f.sq || 0) + f.sqv * dt, -.16, .14);
-  const j = solve(cur, WEAPON[wp].len, f.j);
+  const j = solve(cur, WEAPON[wp].len, f.j, boneOf(f.look));
   // 刀尖不插进地里（震地除外）
   if (f.y < 3 && j.tip.y > -1 && !cur.rot && key.indexOf('stab') !== 0 && wp !== 'fist' && wp !== 'bow' && wp !== 'ebow') { const L = WEAPON[wp].len, q = clamp((-2 - j.hF.y) / L, -1, 1), s = Math.sin(cur.w) < 0 ? -1 : 1; cur.w = Math.acos(q) * s; j.tip.x = j.hF.x + L * Math.sin(cur.w); j.tip.y = j.hF.y + L * q; j.mid.x = j.hF.x + L * .35 * Math.sin(cur.w); j.mid.y = j.hF.y + L * .35 * q; }
   plant(f, dt);
-  if (A && A.d.trail) { const g = n => { const o = j[n]; return [f.x + f.dir * f.s * o.x, f.y - f.s * o.y]; }; const q = [...g('tip'), ...g('mid')], l = f.lt; f.lt = q; if (l && Math.hypot(q[0] - l[0], q[1] - l[1]) > 6.5 * f.s) { f.trail.push(q); if (f.trail.length > 9) f.trail.shift(); } else if (f.trail.length) f.trail.shift(); } // 只有挥动够快才有刀光，蓄力时没有 else if (f.trail.length) f.trail.shift();
-  if (!f.team || f.D.scarf) stepScarf(f, f.x + f.dir * f.s * (j.sh.x - 1), -(f.y - f.s * (j.sh.y - 2)), dt);
+  // 刀光：按刀身转过的角度补点，快挥时也是圆弧；只有挥动够快才有，蓄力时没有
+  const tr = f.trail; while (tr.length && f.ct - tr[0][4] > .1) tr.shift();
+  if (A && A.d.trail) {
+    const H = j.hF, L = Math.hypot(j.tip.x - H.x, j.tip.y - H.y), n = [f.x + f.dir * f.s * H.x, f.y - f.s * H.y, Math.atan2(-(j.tip.y - H.y), (j.tip.x - H.x) * f.dir), L * f.s], l = f.lt; f.lt = n;
+    if (l && f.ltA === A) { let da = (n[2] - l[2]) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (Math.abs(da) * n[3] + Math.hypot(n[0] - l[0], n[1] - l[1]) * .5 > 6.5 * f.s) { const N = clamp(Math.ceil(Math.abs(da) / .28), 1, 10); for (let i = 1; i <= N; i++) { const u = i / N, a = l[2] + da * u, x = lerp(l[0], n[0], u), y = lerp(l[1], n[1], u); tr.push([x + Math.cos(a) * n[3], y + Math.sin(a) * n[3], x + Math.cos(a) * n[3] * .35, y + Math.sin(a) * n[3] * .35, f.ct - dt * (1 - u)]); } } }
+    f.ltA = A;
+  }
+  if (!f.team || f.D.scarf) { const at = (f.look.sc || SC0).at, o = at === 'head' ? [j.head.x - 7, j.head.y - 3] : at === 'hip' ? [j.hip.x - 3, j.hip.y - 2] : [j.sh.x - 1, j.sh.y - 2]; stepScarf(f, f.x + f.dir * f.s * o[0], -(f.y - f.s * o[1]), dt); }
 }
 // 踩实地面：站立和出招时脚钉在原地，重心移动太多才迈一小步，不再滑步
 function plant(f, dt) {

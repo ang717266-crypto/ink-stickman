@@ -9,7 +9,7 @@ const Input = {
     const b = this.buf; let done = 0;
     if (b === 'jump') { const j = f.jumps; tryJump(f); done = f.jumps !== j; }
     else if (b === 'dash') { tryDash(f); done = f.dashT > 0; }
-    else if (b && b[0] === 's') { done = trySkill(f, +b[1]); if (done && Save.d.tut === false) UI.tut('skill'); }
+    else if (b && b[0] === 's') { done = trySkill(f, +b[1]); }
     else if (b === 'atk') { const a = f.act; tryAttack(f); done = f.act !== a; }
     if (done) this.buf = null; if (this.atk && !this.buf) tryAttack(f);
   }
@@ -23,7 +23,7 @@ const xpNeed = l => Math.round(90 * Math.pow(1.28, l - 1));
 const skCost = l => Math.round(80 * Math.pow(1.42, l - 1)), gCost = e => Math.round(70 * Math.pow(1.5, e));
 
 const UI = {
-  ch: 0, hero: 'yue', hudT: 0, tutStep: 0,
+  ch: 0, hero: 'yue', hudT: 0, hint: null,
   show(id) { for (const s of ['home', 'heroes', 'modal', 'hud']) $(s).hidden = s !== id; },
   home() {
     this.show('home'); Snd.fight = false; const n = nextStage(); this.ch = this.ch ?? 0;
@@ -37,10 +37,43 @@ const UI = {
   },
   begin(i) {
     const team = Save.d.team.filter(unlocked); startStage(i, team.length ? team : ['yue']); this.show('hud'); Snd.fight = true; Snd.mood = W.theme; this.buildTeam(); this.syncLead(true); $('tip').hidden = true;
-    this.tutStep = Save.d.tut ? 9 : 0; if (!Save.d.tut) this.tip(Input.kb ? '按 A D 移动，按住 J 或鼠标左键自动连招' : '按住左下方的箭头移动，按住“攻”会自动连招');
+    this.tip(''); this.hint = undefined; this.mark(null);
   },
   tip(t) { $('tip').textContent = t; $('tip').hidden = !t; },
-  tut(k) { if (k === 'skill' && this.tutStep === 2) { this.tutStep = 3; this.tip(Input.kb ? '敌人头上亮红光就是要出手，按 L 或鼠标右键闪避' : '敌人头上亮红光就是要出手，点“闪”可以无敌穿过'); setTimeout(() => this.tutStep === 3 && this.tip(Input.kb ? '按 1 2 3 可以随时换人操作' : '点左上角头像，可以随时换人操作'), 6500); setTimeout(() => { if (this.tutStep === 3) { this.tutStep = 9; this.tip(''); Save.d.tut = true; Save.save(); } }, 12000); } },
+  // 新手关教学：每段只教一件事，做到了才进入下一步；对应按钮会发光
+  tutStep() {
+    const T = W.tut, k = Input.kb, h = W.heroes[W.lead]; if (!T || !h || W.state !== 'play') { if (!T && this.hint) this.mark(null); return; }
+    const say = (t, b) => { if (W.auto) t = '', b = null; this.tip(t); this.mark(b); }, go = s => { T.s = s; T.t = 0; T.hold = 0; T.a = null; }; T.t += .08;
+    const live = W.foes.some(f => !f.spawn || f.spawn <= 0), S = W.seg;
+    if (T.s < 6 && S === 3) go(6); else if (T.s < 3 && S === 1) go(3); else if (T.s < 4 && S === 2) go(4);
+    if (T.s === 0) { say(k ? '按 D 键往右走' : '按住左下角的右箭头往右走', '#pad'); if (S >= 0) go(1); }
+    else if (T.s === 1) { say(k ? '按住 J 或鼠标左键，打出一整套连招' : '按住“攻”，打出一整套连招', '#atk'); T.hold = T.t < 15; if (W.maxCombo >= 4) go(2); }
+    else if (T.s === 2) { if (T.t < 2.5) say('很好，解决剩下的敌人', null); else say('', null); }
+    else if (T.s === 3) {
+      if (T.a === null) T.a = W.dashes || 0; T.hold = T.t < 25; const tl = W.foes.some(f => f.act && f.act.d.tele && f.act.t < f.act.d.tele);
+      say(k ? '敌人头上出现红色感叹号时，按 L 或鼠标右键闪开' : '敌人头上出现红色感叹号时，点“闪”躲开', '#dash'); if (tl && !W.slowT) { W.slowT = .1; W.slow = .45; }
+      if ((W.dashes || 0) > T.a) { go(3.5); }
+    }
+    else if (T.s === 3.5) { if (T.t < 3) say('闪避时不会受伤，闪得越准，技能好得越快', null); else say('', null); }
+    else if (T.s === 4) { T.hold = T.t < 25; if (!T.a) { T.a = 1; for (const q of W.heroes) q.cds = [0, 0, 0, 0]; } say(k ? '按 U 放技能，挑飞或打退一群敌人' : '点发光的技能按钮，打退一群敌人', '.sk[data-i="0"]'); if (live && h.act && h.act.sk) go(h.act.d.ult ? 5.5 : 5); }
+    else if (T.s === 5) { T.hold = T.t < 25; if (!T.a) { T.a = 1; for (const q of W.heroes) q.cds[3] = 0; } say(k ? '大招准备好了，按 P 清场' : '大招准备好了，点最亮的按钮清场', '.sk[data-i="3"]'); if (h.act && h.act.d.ult) go(5.5); }
+    else if (T.s === 5.5) say('', null);
+    else if (T.s === 6) { if (!T.a) { T.a = 1; for (const q of W.heroes) { q.cds = [0, 0, 0, 0]; if (!q.dead) q.hp = q.mhp; } } const B = W.boss; say(T.t < 1.2 ? '' : T.t < 7 ? '地面出现红圈就闪开，趁它收招时反击' : T.t < 13 ? '黄条打空后 Boss 会倒地，这时放大招最疼' : T.t < 19 ? (k ? '按 1 2 换另一名英雄上场' : '点左上角头像，换另一名英雄上场') : '', T.t >= 13 && T.t < 19 ? '.mem[data-m="1"]' : null); if (!B && T.t > 4) say('', null); }
+  },
+  mark(q) { if (this.hint === q) return; document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint')); this.hint = q; if (q) { const e = document.querySelector(q); if (e) e.classList.add('hint'); } },
+  // 存档导出和导入：整份进度变成一段文字，换设备时粘贴回来
+  saveBox(msg = '', bad) {
+    $('modal').hidden = false; this.pend = null;
+    $('box').innerHTML = `<h2>存档</h2><p>进度只存在这台设备的浏览器里。复制下面的存档码保存好，换手机或电脑时粘贴进来就能接着玩。</p><textarea id="sv" spellcheck="false" autocomplete="off" aria-label="存档码">${Save.pack()}</textarea><p id="svm" class="${bad ? 'bad' : ''}">${esc(msg)}</p><div class="row"><button class="btn" data-v="close">关闭</button><button class="btn" data-v="clear">粘贴新码</button><button class="btn hot" data-v="copy">复制存档码</button></div>`;
+  },
+  saveAct(v) {
+    const t = $('sv'), m = $('svm'), say = (s, bad) => { m.textContent = s; m.className = bad ? 'bad' : ''; }, hot = (a, s) => { const b = $('box').querySelector('.hot'); b.dataset.v = a; b.textContent = s; };
+    if (v === 'close') { $('modal').hidden = true; UI.home(); }
+    if (v === 'copy') { const ok = () => say('已复制，粘贴到备忘录或聊天里保存。'), old = () => { t.focus(); t.select(); try { t.setSelectionRange(0, 99999); } catch (_) { } let r = 0; try { r = document.execCommand('copy'); } catch (_) { } r ? ok() : say('没能自动复制，请长按上面的文字手动复制。', 1); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(ok, old); else old(); }
+    if (v === 'clear') { t.value = ''; t.placeholder = '把存档码粘贴到这里'; t.focus(); say(''); hot('read', '读取'); }
+    if (v === 'read') { const d = Save.unpack(t.value); if (!d) return say('存档码不完整或不正确，当前进度没有改动。', 1); this.pend = d; const n = Object.keys(d.stars).length; say(`读到：队伍 ${d.lv} 级，已通 ${n} 关，金币 ${d.coins}。导入会覆盖当前进度。`); hot('apply', '确认导入'); }
+    if (v === 'apply' && this.pend) { Save.d = this.pend; Save.save(); this.ch = Math.min(2, nextStage() >> 2); this.saveBox('导入成功。'); }
+  },
   buildTeam() { $('team').innerHTML = W.heroes.map((h, i) => `<button class="mem" data-m="${i}" style="--c:${h.look.col}" aria-label="切换到${h.D.n}"><canvas width="100" height="100"></canvas><span><small>${h.D.n}</small><div class="bar"><i></i></div></span></button>`).join(''); [...$('team').children].forEach((b, i) => face(b.querySelector('canvas'), W.heroes[i].h)); },
   syncLead() {
     this.lead = W.lead; const h = W.heroes[W.lead]; if (!h) return; $('btns').style.setProperty('--c', h.look.col); $('pad').style.setProperty('--c', h.look.col);
@@ -54,12 +87,12 @@ const UI = {
     $('coin').textContent = '金币 ' + W.coins; $('boss').hidden = !W.boss; if (W.boss) { const B = W.boss; $('bossn').textContent = B.D.n; $('bossh').style.width = Math.max(0, B.hp / B.mhp * 100) + '%'; $('bossp').style.width = (B.stunT > 0 ? 0 : 100 - B.poise / B.pmax * 100) + '%'; }
     $('prog').textContent = W.boss ? '' : W.mode === 'endless' ? `第 ${W.wave} 波` : `${W.stage / 4 + 1 | 0}-${W.stage % 4 + 1}　第 ${Math.max(1, W.seg + 1)} / ${W.total} 段`;
     $('combo').hidden = W.combo < 3; $('combo').firstChild.textContent = W.combo; $('go').hidden = !(W.go && W.seg >= 0); $('auto').classList.toggle('on', W.auto);
-    if (this.tutStep === 0 && W.seg >= 0) { this.tutStep = 1; this.tip(Input.kb ? '按住 J 或鼠标左键打出连击' : '按住“攻”打出四连击'); }
-    if (this.tutStep === 1 && W.maxCombo >= 5) { this.tutStep = 2; this.tip(Input.kb ? '按 U I O 放技能，P 是大招' : '试试周围带字的技能按钮，最上面的是大招'); }
+    this.tutStep();
   },
   result(win) {
     if (W.ended) return; W.ended = 1; const D = Save.d, i = W.stage, end = W.mode === 'endless', list = []; let st = 0;
     let coins = W.coins, xp = end ? W.wave * 26 : win ? 70 + i * 34 : 20 + i * 8;
+    if (win && i === 0) D.tut = 2;
     if (win) { st = 1 + (W.downs === 0 ? 1 : 0) + (W.time < 120 + (i % 4 === 3 ? 30 : 0) ? 1 : 0); if (!D.stars[i]) coins += 100 + i * 40; const before = HORDER.filter(unlocked); D.stars[i] = Math.max(D.stars[i] || 0, st); for (const h of HORDER) if (unlocked(h) && !before.includes(h)) { list.push(`<li style="color:${HERO[h].look.col}">新英雄加入：${HERO[h].n}（${HERO[h].role}）</li>`); if (D.team.length < 3) D.team.push(h); } }
     if (end) D.endless = Math.max(D.endless, W.wave - 1);
     D.coins += coins; D.xp += xp; let up = 0; while (D.xp >= xpNeed(D.lv) && D.lv < 40) { D.xp -= xpNeed(D.lv); D.lv++; up++; }
@@ -68,7 +101,7 @@ const UI = {
     Save.save(); $('modal').hidden = false; $('hud').hidden = true; Snd.fight = false;
     $('box').innerHTML = `<h2 style="color:${win ? '#ffd34a' : '#ff6b5e'}">${win ? '胜利' : end ? '第 ' + W.wave + ' 波' : '败北'}</h2>${win ? stars(st) : ''}<p>击败 ${W.kills}　最高 ${W.maxCombo} 连击　用时 ${Math.round(W.time)} 秒</p><p>金币 +${coins}　经验 +${xp}</p>${win && st < 3 ? '<p>三星条件：无人倒下，并在限时内通关</p>' : ''}${!win && !end ? '<p>去升级技能或强化装备，会轻松很多。</p>' : ''}<ul>${list.join('')}</ul><div class="row"><button class="btn" data-a="home">回主页</button><button class="btn" data-a="hero">升级</button>${win && i < 11 ? '<button class="btn hot" data-a="next">下一关</button>' : '<button class="btn hot" data-a="again">再来</button>'}</div>`;
   },
-  pause() { if (W.state !== 'play' || $('hud').hidden) return; W.paused = 1; $('modal').hidden = false; $('box').innerHTML = `<h2>暂停</h2><p>${Input.kb ? 'A D 移动　J / 左键 攻击　K / 空格 跳<br>L / 右键 闪避　U I O 技能　P 大招<br>1 2 3 换人　T 自动　Esc 继续' : '箭头移动，按住“攻”连招，点头像换人。空中可以再跳一次。'}</p><div class="row"><button class="btn" data-a="home">退出</button><button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button><button class="btn hot" data-a="resume">继续</button></div>`; },
+  pause() { if (W.state !== 'play' || $('hud').hidden) return; W.paused = 1; $('modal').hidden = false; $('box').innerHTML = `<h2>暂停</h2><p>${Input.kb ? 'A D 移动　J / 左键 攻击　K / 空格 跳<br>L / 右键 闪避　U I O 技能　P 大招<br>1 2 3 换人　T 自动　Esc 继续' : '箭头移动，按住“攻”连招，点头像换人。空中可以再跳一次。'}</p><div class="row"><button class="btn" data-a="home">退出</button>${W.tut ? '<button class="btn" data-a="skip">跳过教学</button>' : ''}<button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button><button class="btn hot" data-a="resume">继续</button></div>`; },
   heroes(h = this.hero) {
     this.hero = h; this.show('heroes'); const H = HERO[h], ok = unlocked(h), D = Save.d, land = VW > VH;
     newWorld('show', HORDER.indexOf(h) % 3); W.cam.z = land ? 1.15 : 1.25; W.cam.x = land ? 265 : 262; W.x1 = 620; W.heroes = [makeHero(h, 200)]; W.heroes[0].cds = [0, 0, 0, 0]; const e = spawn('g', 325); e.spawn = 0; e.home = 325; e.mhp = e.hp = 1e9;
@@ -86,7 +119,7 @@ ${H.sk.map((s, i) => { const l = Save.sk(h, i), c = skCost(l); return `<div clas
     sc.scrollTop = top;
   }
 };
-function face(c, h) { const g = c.getContext('2d'), H = HERO[h], p = sample(C[{ yue: 'idle_gsword', yu: 'idle_bow', quan: 'idle_fist', ye: 'idle_dagger' }[h]], 0, {}); p.w = .2; p.aF = .2; p.eF = .3; const j = solve(p, 20, {}); g.translate(50 - j.head.x * 2.7, 52 - j.head.y * 2.7); g.scale(2.7, 2.7); drawBody(g, j, p, H.look); }
+function face(c, h) { const g = c.getContext('2d'), H = HERO[h], p = sample(C[{ yue: 'idle_gsword', yu: 'idle_bow', quan: 'idle_fist', ye: 'idle_dagger' }[h]], 0, {}); p.w = .2; p.aF = .2; p.eF = .3; const j = solve(p, 20, {}, boneOf(H.look)); g.translate(50 - j.head.x * 2.7, 52 - j.head.y * 2.7); g.scale(2.7, 2.7); drawBody(g, j, p, H.look); }
 
 // ---------- 事件 ----------
 function bindInput() {
@@ -101,7 +134,7 @@ function bindInput() {
   const KM = { KeyJ: 'atk', KeyK: 'jump', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyL: 'dash', ShiftLeft: 'dash', KeyU: 's0', KeyI: 's1', KeyO: 's2', KeyP: 's3' }, K = Input.keys;
   const ax = () => { Input.mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); };
   addEventListener('keydown', e => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true);
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA') return;
     if (!$('modal').hidden) { const q = s => $('box').querySelector(s); if (e.code === 'Escape' && q('[data-a="resume"]')) q('[data-a="resume"]').click(); else if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); q('.hot').click(); } return; }
     if (!$('heroes').hidden && e.code === 'Escape') { $('hBack').click(); return; }
     if ($('hud').hidden) return; if (e.code === 'KeyT') toggleAuto(); Snd.init(); K[e.code] = 1; ax(); if (KM[e.code]) { e.preventDefault(); Input.press(KM[e.code]); } if (/^Digit[123]$/.test(e.code)) switchTo(+e.code[5] - 1); if (e.code === 'Escape') UI.pause(); });
@@ -109,7 +142,7 @@ function bindInput() {
   addEventListener('blur', () => { for (const k in K) K[k] = 0; Input.mx = Input.atk = 0; });
   addEventListener('pointerdown', () => Snd.init(), true); addEventListener('touchend', () => Snd.init(), true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pause(); if (Snd.ac) Snd.ac.suspend(); } });
-  for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
+  for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
   cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); $('hud').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   // iOS 上阻止默认触摸后不会再产生 click，所以 HUD 按钮用 pointerup
   $('pause').addEventListener('pointerup', () => UI.pause()); $('auto').addEventListener('pointerup', toggleAuto);
@@ -122,12 +155,13 @@ function bindInput() {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, D = Save.d; if (!b.closest('#hud')) Snd.play('tap');
     if (d.c) { UI.ch = +d.c; UI.home(); } else if (d.s) UI.begin(+d.s);
     else if (b.id === 'bHero') UI.heroes(D.team[0]); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bSnd') { Snd.toggle(); b.textContent = Snd.on ? '音效开' : '音效关'; }
+    else if (b.id === 'bSave') UI.saveBox(); else if (d.v) UI.saveAct(d.v);
     else if (b.id === 'hBack') UI.home(); else if (b.id === 'hBone') { showBones = !showBones; b.textContent = showBones ? '看剪影' : '看骨骼'; }
     else if (d.h) UI.heroes(d.h); else if (d.p) { const f = W.heroes[0]; if (!f.act) { f.x = 200; f.dir = 1; } trySkill(f, +d.p); }
     else if (d.u) { const h = UI.hero, i = +d.u, l = Save.sk(h, i), c = skCost(l); if (D.coins >= c && l < 10) { D.coins -= c; (D.sk[h] = D.sk[h] || [1, 1, 1, 1])[i]++; Save.save(); Snd.play('up'); UI.heroInfo(); trySkill(W.heroes[0], i); } }
     else if (d.g) { const g = D.gear[d.g], c = gCost(g.e); if (D.coins >= c && g.e < 10) { D.coins -= c; g.e++; Save.save(); Snd.play('up'); UI.heroInfo(); } }
     else if (d.t) { const h = UI.hero, k = D.team.indexOf(h); if (d.t === '2') { D.team.splice(k, 1); D.team.unshift(h); } else if (k >= 0) { if (D.team.length > 1) D.team.splice(k, 1); } else { if (D.team.length >= 3) D.team.pop(); D.team.push(h); } Save.save(); UI.heroInfo(); }
-    else if (d.a) { $('modal').hidden = true; const i = W.stage; if (d.a === 'home') { if (i >= 0) UI.ch = Math.min(2, W.state === 'win' && i % 4 === 3 && i < 11 ? (i >> 2) + 1 : i >> 2); UI.home(); } if (d.a === 'hero') UI.heroes(D.team[0]); if (d.a === 'next') UI.begin(i + 1); if (d.a === 'again') UI.begin(i); if (d.a === 'resume') W.paused = 0; if (d.a === 'snd') { Snd.toggle(); W.paused = 0; UI.pause(); } }
+    else if (d.a) { $('modal').hidden = true; const i = W.stage; if (d.a === 'home') { if (i >= 0) UI.ch = Math.min(2, W.state === 'win' && i % 4 === 3 && i < 11 ? (i >> 2) + 1 : i >> 2); UI.home(); } if (d.a === 'hero') UI.heroes(D.team[0]); if (d.a === 'next') UI.begin(i + 1); if (d.a === 'again') UI.begin(i); if (d.a === 'resume') W.paused = 0; if (d.a === 'skip') { W.tut = null; Save.d.tut = 2; Save.save(); UI.tip(''); W.paused = 0; } if (d.a === 'snd') { Snd.toggle(); W.paused = 0; UI.pause(); } }
   });
 }
 

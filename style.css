@@ -115,3 +115,12 @@ header{padding:22px 20px 0;text-align:center}
   #box{padding:30px}#box .row{bottom:-30px;padding-bottom:30px;margin-bottom:-30px}#tip{font-size:19px}
 }
 @media(orientation:landscape) and (max-width:700px){#home .panel{width:55vw;padding:10px}#home header{width:45vw}#stages{gap:5px}#stages button{padding:8px 1px;font-size:13px}#home .btn{padding:0 2px;font-size:14px}#home .btn.sq{flex-basis:62px}}
+
+/* 教学高亮 */
+@keyframes hint{0%,100%{box-shadow:0 0 0 3px #fff,0 0 12px 4px #ffd34a}50%{box-shadow:0 0 0 5px #ffd34a,0 0 26px 12px #ffd34a}}
+.hint{animation:hint .9s infinite!important;z-index:3}
+/* 存档码 */
+#sv{width:100%;height:110px;resize:none;background:#0d070b;color:#f4e9e2;border:1px solid #6b5560;border-radius:10px;padding:10px;font:16px/1.35 ui-monospace,Menlo,monospace;word-break:break-all;-webkit-user-select:text;user-select:text;touch-action:auto!important}
+#svm{min-height:22px;color:#8ff0b0}#svm.bad{color:#ff8a7a}
+@media(orientation:landscape) and (max-height:480px){#sv{height:72px}}
+@media(orientation:portrait){#home .panel>.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}#home .panel>.row .btn{width:auto;min-width:0}}

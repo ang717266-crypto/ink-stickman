@@ -85,5 +85,18 @@ const Save = {
   fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false }),
   load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } },
+  // 存档码：INK1.内容.校验
+  sum: s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); },
+  pack() { const s = btoa(unescape(encodeURIComponent(JSON.stringify(this.d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return 'INK1.' + s + '.' + this.sum(s); },
+  // 只接受认识的字段和合理的数值，坏码不会弄坏游戏
+  unpack(t) {
+    const m = String(t).replace(/\s+/g, '').match(/INK1\.([\w-]+)\.(\w+)/); if (!m || this.sum(m[1]) !== m[2]) return null; let q; try { q = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return null; } if (!q || typeof q !== 'object') return null;
+    const d = this.fresh(), n = (v, a, b) => Number.isFinite(v) ? clamp(Math.round(v), a, b) : a, H = ['yue', 'yu', 'quan', 'ye'];
+    for (let i = 0; i < 12; i++) { const v = n((q.stars || {})[i], 0, 3); if (v) d.stars[i] = v; } d.coins = n(q.coins, 0, 9999999); d.lv = n(q.lv, 1, 40); d.xp = n(q.xp, 0, 9999999); d.endless = n(q.endless, 0, 9999); d.tut = q.tut === 2 ? 2 : !!q.tut; d.auto = !!q.auto;
+    for (const h of H) if (Array.isArray((q.sk || {})[h])) d.sk[h] = [0, 1, 2, 3].map(i => n(q.sk[h][i], 1, 10));
+    if (Array.isArray(q.team)) { const t = [...new Set(q.team.filter(h => H.includes(h)))].slice(0, 3); if (t.length) d.team = t; }
+    for (const s of ['wp', 'ar', 'ch']) { const g = (q.gear || {})[s]; if (g) d.gear[s] = { s, r: n(g.r, 0, 4), e: n(g.e, 0, 10), b: n(g.b, 1, 999) }; }
+    return d;
+  },
   sk(h, i) { return (this.d.sk[h] || [1, 1, 1, 1])[i]; }
 };
