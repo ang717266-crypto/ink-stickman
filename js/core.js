@@ -89,15 +89,15 @@ const Snd = {
 
 // ---------- 大厅音乐 ----------
 // 歌单：加新歌就把 mp3 放进 audio/ 再加一行；没有 src 的是游戏原来的实时合成配乐
-const SONGS = [{ n: '末日星域', src: 'audio/lobby.mp3' }, { n: '墨影鼓韵' }];
+const SONGS = [{ n: '月下墨影', src: 'audio/yuexia.mp3' }, { n: '竹影清风', src: 'audio/zhuying.mp3' }, { n: '末日星域', src: 'audio/lobby.mp3' }, { n: '墨影鼓韵' }]; // 前两首和战斗曲由 tools/music.py 写谱合成
 const BGM_MODE = { all: '列表循环', rand: '随机播放', one: '单曲循环' };
 const Bgm = {
   i: 0, mode: 'all', bag: [], el: null, cur: -1, want: false, v: 0, wait: 0, t: 0, ok: false, arm: false, bad: {},
   load() {
-    try { const q = JSON.parse(localStorage.getItem('ink-stickman-bgm') || '{}'); if (SONGS[q.i]) this.i = q.i; this.mode = BGM_MODE[q.mode] ? q.mode : q.one ? 'one' : 'all'; } catch (e) { }
+    try { const q = JSON.parse(localStorage.getItem('ink-stickman-bgm') || '{}'); const k = SONGS.findIndex(s => s.n === q.n); if (k >= 0) this.i = k; /* 按歌名记，歌单改了也不会对错号 */ this.mode = BGM_MODE[q.mode] ? q.mode : q.one ? 'one' : 'all'; } catch (e) { }
     const a = this.el = new Audio(); a.preload = 'auto';
     a.addEventListener('ended', () => this.next(true));
-    a.addEventListener('error', () => { if (this.cur < 0 || !a.getAttribute('src')) return; this.bad[this.cur] = true; const k = this.cur; this.cur = -1; if (k === this.i) this.i = SONGS.findIndex((s, n) => !this.bad[n]); UI.bgmBar(); });
+    a.addEventListener('error', () => { if (this.cur < 0 || !a.getAttribute('src')) return; this.bad[this.cur] = true; const k = this.cur; this.cur = -1; if (k === this.i) { const L = this.list(); this.i = L.find(n => n > k) ?? L[0]; this.cue(); } UI.bgmBar(); });
     this.cue();
   },
   synth() { return !SONGS[this.i].src; },
@@ -117,7 +117,7 @@ const Bgm = {
     return this.bag.length ? this.bag.pop() : this.i;
   },
   setMode(m) { this.mode = m; this.bag = []; this.keep(); UI.bgmBar(); },
-  keep() { try { localStorage.setItem('ink-stickman-bgm', JSON.stringify({ i: this.i, mode: this.mode })); } catch (e) { } },
+  keep() { try { localStorage.setItem('ink-stickman-bgm', JSON.stringify({ n: SONGS[this.i].n, mode: this.mode })); } catch (e) { } },
   // 浏览器只让点击触发出声：第一次点击时先静音放一下，之后自动换歌才不会被拦
   tap() {
     this.wait = 0; const a = this.el; if (!a || this.cur < 0 || this.arm || !a.paused) return; const go = this.want && !this.synth(); if (this.ok && !go) return;
@@ -135,6 +135,27 @@ const Bgm = {
   hush() { if (this.el) this.el.pause(); this.v = 0; this.wait = 0; }
 };
 
+// ---------- 战斗音乐 ----------
+// 普通战斗按章节轮换两首，Boss 出场换成专用的一首。曲子首尾各多录了 0.1 秒，循环点避开 mp3 的空白，听不出接缝
+// 取不到文件（比如直接双击打开网页）时，退回 Snd.music 的实时合成配乐
+const FSONG = { pozhen: 32 * 240 / 138, zhuiying: 32 * 240 / 148, yingwang: 32 * 240 / 156 };
+const Fm = {
+  raw: {}, buf: {}, bad: {}, cur: '', node: null, g: null, v: 0,
+  name: () => W.boss && !W.boss.dead ? 'yingwang' : ['pozhen', 'zhuiying'][(W.mode === 'endless' ? W.wave / 5 | 0 : Math.max(0, W.stage) >> 2) % 2],
+  async load(k, dec) {
+    if (this.bad[k] || this.buf[k] && this.buf[k] !== 1 || this.buf[k] === 1 && dec) return;
+    try { if (!this.raw[k]) this.raw[k] = fetch(`audio/${k}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }); const a = await this.raw[k]; if (!dec || this.buf[k]) return; this.buf[k] = 1; this.buf[k] = await new Promise((ok, no) => { const p = Snd.ac.decodeAudioData(a.slice(0), ok, no); if (p && p.catch) p.catch(no); }); } catch (e) { this.bad[k] = 1; delete this.buf[k]; delete this.raw[k]; }
+  },
+  stop(d = .5) { if (!this.node) return; const t = Snd.ac.currentTime, g = this.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(this.v, t); g.linearRampToValueAtTime(0, t + d); this.node.stop(t + d + .05); this.node = null; this.cur = ''; this.v = 0; },
+  // 每帧调用。on 是不是在战斗画面，low 是暂停或结算时小声放。返回 true 表示要用实时合成顶上
+  step(on, low, dt) {
+    const ac = Snd.ac; if (!ac || ac.state !== 'running') return false; if (!on || !Snd.on || document.hidden) { this.stop(on ? .08 : .6); return false; }
+    const k = this.name(); if (this.bad[k]) { this.stop(); return true; }
+    if (this.cur !== k) { const b = this.buf[k]; if (!b) this.load(k, 1); else if (b !== 1) { this.stop(.35); const s = this.node = ac.createBufferSource(), g = this.g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .1; s.loopEnd = .1 + FSONG[k]; g.gain.value = 0; s.connect(g); g.connect(ac.destination); s.start(0, .1); this.cur = k; for (const q in this.buf) if (q !== k && q !== 'yingwang' && this.buf[q] !== 1) delete this.buf[q]; /* 解开的曲子占内存，只留正在用的和 Boss 的 */ if (k !== 'yingwang') this.load('yingwang', 1); } }
+    if (this.node) { const to = low ? .12 : .38; this.v += clamp(to - this.v, -dt * .8, dt * .5); this.g.gain.setTargetAtTime(this.v, ac.currentTime, .02); } return false;
+  }
+};
+
 // ---------- 存档（只存在这台设备的浏览器里） ----------
 let KEY = 'ink-stickman-save-v1'; // 登录后换成账号自己的那份，见 account.js
 const PADS = ['pad', 'atk', 'jump', 'dash', 's0', 's1', 's2', 's3'], KSIZE = [.6, 1.8]; // 手机按键：位置按屏幕比例存，横竖屏各一份
@@ -142,8 +163,8 @@ const PADS = ['pad', 'atk', 'jump', 'dash', 's0', 's1', 's2', 's3'], KSIZE = [.6
 const SKMAX = 10, skUp = l => l < 2 ? 0 : l < 5 ? 3 : l < 8 ? 4 : 5, skMul = l => { let m = 1; for (let i = 2; i <= l; i++) m *= 1 + skUp(i) / 100; return m; };
 const Save = {
   d: null,
-  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {}, tal: {}, bag: [], keys: {} }),
-  load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } const s = this.d.skin; if (s && (s.chen === 'xuan' || s.chen === 'jin')) { if (!s.sheng) s.sheng = s.chen; delete s.chen; } /* 这两款移给凌霄了，穿着的跟过去 */ },
+  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null, hd: null, br: null, bt: null }, endless: 0, tut: false, skin: {}, tal: {}, bag: [], keys: {} }),
+  load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } try { Gear.fix(this.d); } catch (e) { } const s = this.d.skin; if (s && (s.chen === 'xuan' || s.chen === 'jin')) { if (!s.sheng) s.sheng = s.chen; delete s.chen; } /* 这两款移给凌霄了，穿着的跟过去 */ },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } Acc.touch(); },
   // 存档码：INK1.内容.校验。钻石、碎片、保底、抽奖记录和皮肤在 Wal 里，不进存档码
   sum: s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); },
@@ -158,7 +179,7 @@ const Save = {
     if (Array.isArray(q.team)) { const t = [...new Set(q.team.filter(h => H.includes(h)))].slice(0, 3); if (t.length) d.team = t; }
     { const a = KB.clean(q.kb); if (a) d.kb = a; }
     for (const o of ['p', 'l']) for (const k of PADS) { const v = ((q.keys || {})[o] || {})[k]; if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) (d.keys[o] = d.keys[o] || {})[k] = [clamp(v[0], 0, 1), clamp(v[1], 0, 1), clamp(v[2], ...KSIZE)]; }
-    for (const s of ['wp', 'ar', 'ch']) { const g = (q.gear || {})[s]; if (g) d.gear[s] = Gear.clean(g, s); }
+    for (const s in SLOT) { const g = (q.gear || {})[s]; if (g) d.gear[s] = Gear.clean(g, s); }
     if (Array.isArray(q.bag)) d.bag = q.bag.slice(0, BAGMAX).map(g => g && Gear.clean({ ...g, e: 0 }, g.s)).filter(Boolean);
     return d;
   },

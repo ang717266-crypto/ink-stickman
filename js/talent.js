@@ -37,7 +37,7 @@ const Tal = {
   // 存档码里的天赋：点数超了、跳过前置的，一律当作没点，把点数还给玩家
   clean(h, a, lv) { if (!Array.isArray(a) || a.length !== 12 || !a.every((v, i) => Number.isInteger(v) && v >= 0 && v <= talDef(h, i).max) || Tal.used(a) > talPts(lv) || a.some((v, i) => v && Tal.need(a, i))) return null; return a.slice(); },
   // 这个英雄身上天赋和装备附加属性加起来的效果
-  val(h) { const a = Tal.get(h), G = Gear.af; return { atk: a[0] * .02, crit: a[1] * .02, cdm: a[2] * .06 + G('cdm'), exe: a[3], hp: a[4] * .03, red: Math.min(.4, a[5] * .02 + G('red')), leech: a[6] * .006 + G('leech'), undy: a[7], sk: a[8] * .02 + G('sk'), cdr: Math.min(.3, a[9] * .02 + G('cdr')), flow: a[10] * .02, u: a[11] ? h : '' }; },
+  val(h) { const a = Tal.get(h), G = k => Gear.af(k); return { atk: a[0] * .02 + G('atk'), crit: a[1] * .02 + G('crit'), cdm: a[2] * .06 + G('cdm'), exe: a[3], hp: a[4] * .03 + G('hp'), red: Math.min(.4, a[5] * .02 + G('red')), leech: a[6] * .006 + G('leech'), undy: a[7], sk: a[8] * .02 + G('sk'), cdr: Math.min(.3, a[9] * .02 + G('cdr')), flow: a[10] * .02, u: a[11] ? h : '' }; },
   // 伤害倍率：src 打 t。normal 表示这一下是普攻
   mul(src, t, dir, normal) {
     const T = src.tal; if (!T) return 1; let k = 1; if (T.exe && t.hp < t.mhp * .3) k *= 1.25;
