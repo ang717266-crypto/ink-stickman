@@ -96,10 +96,11 @@ function strike(f, b, o) {
   }
   return n;
 }
+// 霸体：armor 写 1 是整招都有，写 [开始, 结束] 是只在这段时间有
+const armored = A => !!A && !!A.d.armor && (A.d.armor === 1 || A.t >= A.d.armor[0] && A.t < A.d.armor[1]);
 function damage(src, t, o, dir) {
   // 完美闪避：在攻击命中的一瞬间闪开，时间变慢，技能冷却缩短
   if (t.pd && t.inv > 0 && src.team && !t.dead && o.m) perfect(t);
-  if (t.act && t.act.d.parry && src.team && o.m && !t.dead && t.act.t > t.act.d.parry[0] && t.act.t < t.act.d.parry[1]) { parry(t, src); return false; } // 镜心
   if (t.act && t.act.d.inv) return false; // 标了 inv 的招式出手期间不受伤
   if (t.dead || (t.inv > 0 && !(o.thru && t.team)) /* thru：天罚的持续剑气不受敌人起身保护影响 */ || t.spawn > 0 || W.state !== 'play' || !o.m) return false;
   const mid = t.y + 46 * t.s, px = t.x - dir * 8 * t.s;
@@ -120,7 +121,7 @@ function damage(src, t, o, dir) {
   if (o.slow) t.slowT = src.tal && src.tal.u === 'yu' ? Math.max(o.slow, 4) : o.slow;
   if (t.hp <= 0) { kill(t, dir, o); return true; }
   // 敌人出手前一刻不会被轻击打断：要么闪，要么用技能打断
-  const ar = (t.team && t.act && t.act.d.tele && t.act.t > t.act.d.tele * .55 && o.m < 1.5 && !o.up && !o.stun) || t.armor || (t.act && t.act.d.armor);
+  const ar = (t.team && t.act && t.act.d.tele && t.act.t > t.act.d.tele * .55 && o.m < 1.5 && !o.up && !o.stun) || t.armor || armored(t.act);
   if (t.D.boss && !t.stunT) { t.poise += d * (o.poise || 1); if (t.poise >= t.pmax) { t.poise = 0; t.stunT = 3.2; t.act = null; t.y = 0; t.vy = 0; text(t.x, mid + 60, '破防！', '#ffd34a', 24, 1); Snd.play('boom'); W.slowT = .35; W.slow = .3; shake(12); } }
   if (ar) { if (o.stun && !t.D.boss && o.brk) t.stunT = o.stun * .6; return true; }
   if (t.act) t.act = null;
@@ -233,6 +234,7 @@ function stepFighter(f, dt) {
     if (d.free && ctl.mx) { f.vx = ctl.mx * 190; }
     if (d.leap && A.t > d.leap[0] && A.t < d.leap[1]) { const t = nearest(f); if (A.tx === undefined) A.tx = clamp(t ? t.x : f.x, W.x0 + 50, W.x1 - 50); f.vx = (A.tx - f.x) * 4; f.y = Math.sin((A.t - d.leap[0]) / (d.leap[1] - d.leap[0]) * Math.PI) * 210; f.vy = 0; }
     if (d.trailBody) { f.gT = (f.gT || 0) - dt; if (f.gT <= 0 && Math.abs(f.vx) > 250) { ghost(f); f.gT = .035; } }
+    if (d.dashTo && A.dx !== undefined && A.t > d.dashTo[0] && A.t <= d.dashTo[1]) { f.vx = (A.dx - f.x) / Math.max(dt, d.dashTo[1] - A.t + dt); f.gT = (f.gT || 0) - dt; if (f.gT <= 0 && Math.abs(f.vx) > 250) { d.gh(f); f.gT = .03; } } // 定点冲刺：匀速到落点，正好停住
     if (d.echo && !f.team) { f.gE = (f.gE || 0) - dt; const mv = Math.abs(f.cur.y - (f.ey || 0)) + Math.abs(f.cur.rot - (f.er || 0)) * 16 + Math.abs(f.cur.w - (f.ew || 0)) * 8; if (f.gE <= 0) { if (mv > 7 && !f.dp) P({ k: 'ghost', x: f.x, y: f.y, dir: f.dir, s: f.s, p: Object.assign({}, f.cur), look: f.look, life: .2, a: .3 }); f.ey = f.cur.y; f.er = f.cur.rot; f.ew = f.cur.w; f.gE = .045; } }
     while (A.i < d.ev.length && A.t >= d.ev[A.i][0]) { d.ev[A.i++][1](f); if (f.dead || f.act !== A) break; }
     if (f.act === A) {
@@ -374,8 +376,8 @@ function aiHero(f, idx, dt) {
   for (const s of W.shots) if (s.team !== f.team && s.y < 40 && Math.abs(s.x - f.x) < 80 && (f.x - s.x) * s.vx > 0 && Math.random() < .09) tryJump(f);
   if (f.ai <= 0 && !f.act) {
     f.ai = rnd(.25, .7); const near = foes(f).filter(e => Math.abs(e.x - f.x) < 200).length;
-    const R = { yue: [90, 150, 80, 250], yu: [420, 150, 80, 300], quan: [60, 170, 200, 110], ye: [190, 260, 300, 300], chen: [130, 120, 340, 260] }[f.h];
-    for (const i of [3, 2, 1, 0]) if (f.cds[i] <= 0 && d < R[i] && low(t) < 90 && (i < 3 || near >= 3 || big || t.D.elite) && (isLead || Math.random() < .6) && (!f.D.sk[i].parry || t.act && t.act.d.ev.length && t.act.i < t.act.d.ev.length)) { c.mx = 0; f.dir = dir; trySkill(f, i); return; }
+    const R = { yue: [90, 150, 80, 250], yu: [420, 150, 80, 300], quan: [60, 170, 200, 110], ye: [190, 260, 300, 300], chen: [150, 999, 240, 460] }[f.h];
+    for (const i of [3, 2, 1, 0]) if (f.cds[i] <= 0 && d < R[i] && low(t) < 90 && (i < 3 || near >= 3 || big || t.D.elite) && (isLead || Math.random() < .6) && (!f.D.sk[i].heal || f.hp < f.mhp * .7)) { c.mx = 0; f.dir = dir; trySkill(f, i); return; }
   }
   if (!isLead && Math.abs(f.x - lead.x) > 420) { c.mx = Math.sign(lead.x - f.x); return; }
   const reach = f.D.rng + 12 * t.s;
@@ -472,7 +474,7 @@ function stepWorld(dt) {
   for (const s of W.shots) {
     s.t += dt; if (s.back && s.t > s.life * .42) { const sx = s.src.x - s.x; if (!s.ret) { s.ret = 1; s.hit.clear(); } s.vx += Math.sign(sx) * 3600 * dt; s.vx = clamp(s.vx, -720, 720); s.vy += (s.src.y + 46 - s.y) * dt * 30; s.vy *= .9; if (Math.abs(sx) < 24 && s.t > s.life * .6) s.t = 99; }
     s.x += s.vx * dt; s.y += s.vy * dt; if (s.y < 0 && !s.back) { s.y = 0; s.t = 99; if (s.boom) { P({ k: 'fx', fn: 'splash', x: s.x, y: 0, dir: 1, r: 46, tm: s.src.look && s.src.look.fxs, col: s.col, seed: Math.random() * 99 | 0, life: .3 }); ink(s.x, 4, 3, 220); for (const t of foes(s)) if (Math.abs(t.x - s.x) < 42 && low(t) < 60 && !s.hit.has(t)) damage(s.src, t, s, s.dir); } }
-    if (!s.ghost) for (const t of foes(s)) if (!s.hit.has(t) && Math.abs(t.x - s.x) < s.w + 13 * t.s && s.y + s.h > low(t) && s.y - s.h < t.y + 84 * t.s) { s.hit.add(t); damage(s.src, t, s, Math.sign(s.vx) || s.dir); if (--s.pierce <= 0) { s.t = 99; break; } }
+    if (!s.ghost) for (const t of foes(s)) if (!s.hit.has(t) && Math.abs(t.x - s.x) < s.w + 13 * t.s && s.y + s.h > low(t) && s.y - s.h < t.y + 84 * t.s) { s.hit.add(t); const ok = damage(s.src, t, s, Math.sign(s.vx) || s.dir); if (ok && s.onHit) s.onHit(t); if (!ok && s.sure) { s.hit.delete(t); continue; } if (--s.pierce <= 0) { s.t = 99; break; } }
     if (s.kind === 'fire' || s.kind === 'ice') P({ k: 'glow', x: s.x, y: s.y + rnd(-8, 8), vx: rnd(-20, 20), vy: rnd(-20, 30), col: s.col, life: .25, r: s.kind === 'ice' ? 13 : 16 });
     if (s.kind === 'ice' && Math.abs(s.x - (s.fx ?? s.x - 60)) > 44) { s.fx = s.x; P({ k: 'fx', fn: 'frost', tm: s.src.look && s.src.look.fxs, x: s.x - s.dir * 20, y: 0, dir: s.dir, col: s.col, seed: Math.random() * 99 | 0, life: 1, back: 1 }); }
     if (s.kind === 'wave') P({ k: 'ink', x: s.x, y: 2, vx: rnd(-30, 30), vy: rnd(160, 330), g: 1100, life: .4, r: rnd(2, 5) });

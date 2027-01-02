@@ -22,7 +22,7 @@ const TALU = {
   yu: { n: '寒羽', max: 1, d: () => '霜穿减速延长到 4 秒，对被减速的敌人伤害 +25%' },
   quan: { n: '燃血', max: 1, d: () => '自己生命低于 50% 时，伤害 +25%' },
   ye: { n: '影袭', max: 1, d: () => '从背后打中敌人时，伤害 +25%' },
-  chen: { n: '剑心', max: 1, d: () => '镜心成功反击时，所有技能冷却减少 2.5 秒' } };
+  chen: { n: '剑心', max: 1, d: () => '归元剑心完整放完后，其他技能冷却减少 2.5 秒' } };
 const TALG = [0, 3, 6, 10], talPts = lv => Math.floor(lv / 3), talDef = (h, i) => i === 11 ? TALU[h] : TALB[i >> 2].t[i & 3];
 const Tal = {
   get: h => Save.d.tal && Save.d.tal[h] || Array(12).fill(0),

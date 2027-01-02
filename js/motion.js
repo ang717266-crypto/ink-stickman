@@ -190,4 +190,3 @@ const MIXC = { arms: 1, x: 1, y: 1, rot: 1, to: .88, hd: 1, legs: .85, g: 1, s: 
 M('c1', [[0, 'Sword_Regular_B', .02], [.24, 'Sword_Regular_B', .17], [.4, 'Sword_Regular_B', .262], [.66, 'Sword_Regular_B', .38], [1, 'Sword_Regular_B_Rec', .2]], { mix: MIXC });
 M('c2', [[0, 'Sword_Regular_A', .08], [.22, 'Sword_Regular_A', .17], [.4, 'Sword_Regular_A', .26], [.66, 'Sword_Regular_A', .36], [1, 'Sword_Regular_A_Rec', .2]], { mix: MIXC });
 M('c3', [[0, 'Sword_Dash', .1], [.24, 'Sword_Dash', .22], [.395, 'Sword_Dash', .33], [.7, 'Sword_Dash', .4], [1, 'Sword_Dash', .9]], { mix: MIXC });
-M('s_cloud', [[0, 'Sword_Regular_A', .08], [.12, 'Sword_Regular_A', .17], [.28, 'Sword_Regular_A', .26], [.44, 'Sword_Regular_A', .36], [.6, 'Sword_Regular_C', .67], [.8, 'Sword_Regular_C', .9], [1, 'Sword_Regular_C', 1.2]], { mix: MIXC });
