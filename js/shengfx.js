@@ -33,66 +33,114 @@ function lingFront(c, j, p, at, B, solid, arm, ink) {
 }
 
 // ---------- 剑光与附身效果 ----------
-// 笔触：橙色描边，里面一层比一层亮，最里面接近白
-function lslash(c, pts, w, a = 1, cold) { if (pts.length < 5 || a <= .01) return; const G = c.globalAlpha; c.globalAlpha = G * a; lune(c, pts, w + 3.4, cold ? '#4b4440' : LG.line); lune(c, pts, w, cold ? '#b9b4ac' : LG.md); lune(c, pts, w * .64, cold ? '#efece4' : LG.hi); lune(c, pts, w * .32, '#ffffff'); c.globalAlpha = G; }
-function gline(c, pts, w, a = 1) { if (pts.length < 4 || a <= .01) return; const W2 = m => v => w * m * Math.pow(Math.sin(clamp(v, .01, .99) * Math.PI), .55); streak(c, pts, v => W2(1)(v) + Math.min(2.6, 1 + w * .2), LG.line, a * .9); streak(c, pts, W2(1), LG.md, a); streak(c, pts, W2(.62), LG.hi, a); streak(c, pts, W2(.28), '#ffffff', a); }
-// 飞散的金色碎叶，设计图里剑光旁边那种小菱形
-function leaves(c, n, r, u, seed, up = .8) { const G = c.globalAlpha; for (let i = 0; i < n; i++) { const t = hash(i, seed) * TAU, d = r * (.35 + .75 * hash(i, seed + 1)) * (.5 + .6 * out3(u * 1.6)), z = (3.4 + 4.4 * hash(i, seed + 2)) * (1 - u * .6); c.save(); c.translate(Math.cos(t) * d, Math.sin(t) * d * up + 26 * u * u); c.rotate(t * 2 + u * 3); c.globalAlpha = G * Math.min(1, (1 - u) * 2.2); c.fillStyle = LG.line; poly(c, -z - 1, 0, 0, -z * .42 - 1, z + 1, 0, 0, z * .42 + 1); c.fillStyle = i % 3 ? LG.lt : LG.md; poly(c, -z, 0, 0, -z * .42, z, 0, 0, z * .42); c.restore(); } c.globalAlpha = G; }
-function shengTrail(line, f, sk) { if (enchOn(f) || sk) { line(.2, .95, sk ? 13 : 10, .55, LG.dk); line(.13, .9, sk ? 9 : 7.5, .9, LG.md); line(.08, .86, sk ? 5.4 : 4.4, 1, LG.hi); line(.03, .8, 1.8, 1, '#ffffff'); } else { line(.18, .94, 8, .42, INK); line(.11, .88, 5, .85, '#c9c3b8'); line(.06, .82, 2.6, 1, '#fffdf4'); line(.02, .6, 1, .9, LG.md); } }
-// 身后：提速时的灰白疾风
+// 原皮是墨底橙金，玄龙是墨紫，金龙是鎏金。b 是花瓣根部的颜色，cw 是提速的风
+const LGK = { '': { ...LG, ink: INK, b: LG.wine, cw: ['#a7a29a', '#f6f3ec', '#5b5550'], dust: [LG.lt, LG.md, LG.wine, LG.dk, LG.hi] }, xuan: { ...DRG.xuan, b: '#8c2038', cw: ['#8a66cc', '#ece2ff', '#38284f'] }, jin: { ...DRG.jin, b: '#a8500c', cw: ['#e6b64a', '#fffbe8', '#8f560c'] } };
+const lk = tm => LGK[tm] || LGK[''], lf = f => lk(f.look.fxs);
+// 一笔重剑光：外面一层带飞白的浓墨，里面从本色到白芯。cold 是没附魔时的银白
+function lslash(c, pts, w, K, a = 1, cold = 0, seed = 3) {
+  if (pts.length < 6 || a <= .01) return; const G = c.globalAlpha; c.globalAlpha = G * a * .8; for (const [m, v, z] of [[1.07, .2, 0], [1.13, .1, 4], [.9, .16, 7]]) { const q = pts.slice(z, pts.length - (z >> 1)); if (q.length > 5) brush(c, q.map(([x, y]) => [x * m, y * m]), w * v + 1.2, z === 7 ? K.md : K.ink, seed + z, { dry: 5, peak: .7 }); } c.globalAlpha = G * a; lune(c, pts, w * 1.25 + 2, K.ink); lune(c, pts, w * 1.04 + 1, cold ? '#5a524c' : K.line); lune(c, pts, w * .9, cold ? '#b5aca2' : K.md); lune(c, pts, w * .6, cold ? '#efe9df' : K.hi); lune(c, pts, w * .3, K.wh); if (cold) { c.globalAlpha = G * a * .9; lune(c, pts.slice(pts.length * .55 | 0), w * .2, K.md); } c.globalAlpha = G;
+}
+// 飞散的碎片：原皮是花瓣和火星，龙皮肤是龙鳞
+function bits(c, tm, n, r, u, seed, up = .8) {
+  const K = lk(tm), G = c.globalAlpha; for (let i = 0; i < n; i++) { const t = hash(i, seed) * TAU, d = r * (.35 + .8 * hash(i, seed + 1)) * (.45 + .65 * out3(u * 1.6)), z = (4 + 5 * hash(i, seed + 2)) * (1 - u * .5); c.save(); c.translate(Math.cos(t) * d, Math.sin(t) * d * up + 34 * u * u); c.rotate(t * 2 + u * (2 + 3 * hash(i, seed + 3))); c.globalAlpha = G * Math.min(1, (1 - u) * 2.2); for (const [m, col] of [[1.35, K.line], [1, K.dust[i % 5]]]) { c.fillStyle = col; c.beginPath(); if (tm) scalePath(c, 0, -z * .5 * m, z * .5 * m, z * 1.2 * m); else { c.moveTo(-z * m, 0); c.quadraticCurveTo(-z * .1, -z * .8 * m, z * m, 0); c.quadraticCurveTo(-z * .1, z * .35 * m, -z * m, 0); } c.fill(); } c.restore(); } c.globalAlpha = G;
+}
+function shengTrail(line, f, sk) { const K = lf(f); if (enchOn(f) || sk) { line(.24, .95, sk ? 15 : 12, .6, K.ink); line(.15, .9, sk ? 10 : 8.5, .95, K.md); line(.08, .86, sk ? 6 : 5, 1, K.hi); line(.03, .8, 2, 1, '#ffffff'); } else { line(.2, .94, 9, .55, INK); line(.12, .88, 5.6, .9, '#c9c0b4'); line(.06, .82, 3, 1, '#fffdf4'); line(.02, .6, 1.2, .9, K.md); } }
+// 附魔的剑：剑身外裹着一层往剑尖窜的火，计数越高烧得越长
+function enchBlade(c, f) {
+  const K = lf(f), G = c.globalAlpha, t = f.at, left = f.ench - W.t, a = Math.min(1, (ENCH - left) * 6, left * 2.5) * (left < 1.5 ? .7 + .3 * Math.sin(t * 22) : 1), H = f.j.hF, T = f.j.tip, dx = T.x - H.x, dy = T.y - H.y, L = Math.hypot(dx, dy) || 1, n = f.dn || 0, hot = n / 3; if (a <= 0) return;
+  c.save(); c.translate(H.x, H.y); c.rotate(Math.atan2(dy, dx)); const e = L + 6 + 7 * n;
+  c.globalAlpha = G * a * (.5 + .3 * hot); c.drawImage(wash(K.md), -6, -17 - 6 * hot, e + 22, 34 + 12 * hot); c.globalAlpha = G * a;
+  for (const [m, col] of [[1, K.ink], [.78, K.dk], [.5, K.md]]) for (let i = 0; i < 11; i++) { const v = i / 10, x = 7 + v * (e - 16), s = i % 2 ? 1 : -1, q = Math.sin(t * 21 + i * 1.9), l = (11 + 9 * hash(i, 4) + 4 * q) * (1 + .5 * hot) * m, h = (6.5 + 3.5 * hash(i, 7) + 1.6 * q) * (1 + .5 * hot) * m; sweep(c, [x - 4, 0], [x + l * .5, s * h * 1.1], [x + l * 1.25, s * h * .75 + q], 7.5 * m, col, .9, .3); }
+  const B = (w, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(5, -w); c.lineTo(e - 9, -w * .85); c.lineTo(e + 2 + w, 0); c.lineTo(e - 9, w * .85); c.lineTo(5, w); c.closePath(); c.fill(); }; B(3.4, K.md); B(2.4, K.hi); B(1.2, '#ffffff');
+  for (let i = 0; i < 6 + n * 2; i++) { const q = (hash(i, 2) + t * (1.2 + hash(i, 4))) % 1, x = 12 + hash(i, 7) * (e - 10) + 10 * q, y = (hash(i, 8) > .5 ? 1 : -1) * (4 + 15 * q), z = 3 * (1 - q); c.globalAlpha = G * a * (1 - q); c.fillStyle = K.dust[i % 5]; poly(c, x - z, y, x, y - z * .6, x + z, y, x, y + z * .6); }
+  c.restore(); c.globalAlpha = G;
+}
+// 身后：提速的风；第四剑准备好时，身后站着一个半透明的剑影
 function shengBack(c, f) {
-  if (!galeOn(f) || W.mode === 'home') return; const t = f.at, a = Math.min(1, (f.gale - W.t) * 2, (GALE - f.gale + W.t) * 5), v = clamp(Math.abs(f.vx) / 240, 0, 1), G = c.globalAlpha;
-  for (let i = 0; i < 6; i++) { const q = (hash(i, 3) + t * (1.5 + .5 * hash(i, 6))) % 1, y = -12 - i * 14, L = (34 + 40 * hash(i, 5)) * (.55 + .75 * v), x = 8 - q * 44; c.globalAlpha = G * a * Math.sin(q * Math.PI) * (.5 + .35 * v); streak(c, linePts(x, y, x - L, y + 4, 3, 10), u => (1 - u) * (i % 2 ? 6 : 9) + .4, i % 2 ? '#f6f3ec' : '#a7a29a'); streak(c, linePts(x, y + 1, x - L * .7, y + 4, 3, 8), u => (1 - u) * 1.6 + .2, '#5b5550'); }
-  c.globalAlpha = G * a; halo(c, -9, 30, 6.5, t * 9, 4.4, '#8d877f', 0); halo(c, -9, 30, 6.5, t * 9, 2.2, '#fbf8f0', 0); c.globalAlpha = G;
+  if (W.mode === 'home') return; const K = lf(f), G = c.globalAlpha, t = f.at;
+  if (galeOn(f)) { const a = Math.min(1, (f.gale - W.t) * 2, (GALE - f.gale + W.t) * 5), v = clamp(Math.abs(f.vx) / 240, 0, 1);
+    for (let i = 0; i < 8; i++) { const q = (hash(i, 3) + t * (1.6 + .6 * hash(i, 6))) % 1, y = -8 - i * 11, L = (46 + 56 * hash(i, 5)) * (.6 + .9 * v), x = 14 - q * 54; c.globalAlpha = G * a * Math.sin(q * Math.PI) * (.55 + .4 * v); const p = linePts(x, y, x - L, y + 4, 4, 12); streak(c, p, u => (1 - u) * (i % 2 ? 7 : 11) + .4, K.cw[i % 2]); streak(c, p, u => (1 - u) * (i % 2 ? 2 : 3) + .2, i % 2 ? K.cw[2] : '#ffffff'); }
+    for (let i = 0; i < 4; i++) { const s = t * 11 + i * TAU / 4; c.globalAlpha = G * a * .9; c.save(); c.translate(0, -3); c.scale(1, .24); lune(c, arcPts(0, 0, 34 + 4 * (i % 2), 34 + 4 * (i % 2), s, s + 1.25, 14), 11, K.cw[2]); lune(c, arcPts(0, 0, 34 + 4 * (i % 2), 34 + 4 * (i % 2), s, s + 1.2, 14), 7, K.cw[1]); c.restore(); } c.globalAlpha = G; }
+  if (!enchOn(f)) return;
+  if ((f.dn || 0) >= 3 && !(f.act && f.act.sk) && !f.dp) { const q = .5 + .5 * Math.sin(t * 9); for (const [d, o] of [[-15, .2], [-8, .34]]) { c.save(); c.translate(d - 2 * q, -1); c.globalAlpha = G * o; drawBody(c, f.j, f.cur, f.look, { solid: K.md }); c.restore(); } c.globalAlpha = G; }
+  if (slung(f.j)) enchBlade(c, f);
 }
-// 身前：附魔的剑身、绕剑的流光和计数，提速的脚下风环
-function shengFront(c, f) {
-  const G = c.globalAlpha, t = f.at; if (galeOn(f) && W.mode !== 'home') { const a = Math.min(1, (f.gale - W.t) * 2, (GALE - f.gale + W.t) * 5); c.globalAlpha = G * a; halo(c, -9, 30, 6.5, t * 9, 4.4, '#8d877f', 1); halo(c, -9, 30, 6.5, t * 9, 2.2, '#fbf8f0', 1); c.globalAlpha = G; }
-  if (!enchOn(f)) return; const left = f.ench - W.t, a = Math.min(1, (ENCH - left) * 6, left * 2.5) * (left < 1.5 ? .72 + .28 * Math.sin(t * 22) : 1), H = f.j.hF, T = f.j.tip, dx = T.x - H.x, dy = T.y - H.y, L = Math.hypot(dx, dy) || 1, n = f.dn || 0, hot = n >= 3 ? 1 : 0;
-  c.save(); c.translate(H.x, H.y); c.rotate(Math.atan2(dy, dx)); const e = L + 4, pu = 1 + .12 * Math.sin(t * 17);
-  c.globalAlpha = G * a * (.55 + .25 * hot); c.drawImage(wash(LG.md), -4, -13 * pu - 5 * hot, e + 16, 26 * pu + 10 * hot);
-  const B = (w, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(5, -w); c.lineTo(e - 7, -w * .85); c.lineTo(e + 1.5 + w, 0); c.lineTo(e - 7, w * .85); c.lineTo(5, w); c.closePath(); c.fill(); };
-  c.globalAlpha = G * a; B(3.3 + hot, LG.dk); B(2.5 + hot * .8, LG.md); B(1.7, LG.hi); B(.8, '#ffffff');
-  // 两条流光绕着剑身往剑尖爬
-  for (const m of [0, 1]) { const q = []; for (let i = 0; i <= 26; i++) { const v = i / 26, z = v * 9 - t * 9 + m * Math.PI; q.push([6 + v * (e - 4), Math.sin(z) * (5.5 + 2 * hot) * Math.sin(Math.min(1, v * 1.15 + .12) * Math.PI), Math.cos(z)]); } let g = []; for (const s of [...q, null]) { if (s && s[2] > -.15) { g.push(s); continue; } if (g.length > 3) { streak(c, g, u => 2.9 * Math.sin(clamp(u, .03, .97) * Math.PI) + .3, LG.dk); streak(c, g, u => 1.5 * Math.sin(clamp(u, .03, .97) * Math.PI) + .2, LG.hi); } g = []; } }
-  for (let i = 0; i < 5 + hot * 4; i++) { const q = (hash(i, 2) + t * (1.1 + hash(i, 4))) % 1, x = 10 + hash(i, 7) * (e - 12), y = (hash(i, 8) > .5 ? 1 : -1) * (3 + 13 * q), z = 2.6 * (1 - q); c.globalAlpha = G * a * (1 - q); c.fillStyle = i % 2 ? LG.lt : LG.dk; poly(c, x - z, y, x, y - z * .6, x + z, y, x, y + z * .6); }
-  c.restore();
-  // 计数：每出一剑，背后亮起一道小剑气，三道齐了下一剑就是双连斩
-  for (let i = 0; i < n; i++) { const b = t * 2.4 + i * TAU / 3, x = -25 + 3 * Math.sin(b), y = -44 - i * 15 + 2 * Math.cos(b); c.save(); c.translate(x, y); c.rotate(-.95 - i * .16); c.globalAlpha = G * a; for (const [w, l, col] of [[3.4, 10, LG.line], [2.4, 8.8, hot ? LG.hi : LG.md], [1, 6.5, '#ffffff']]) { c.fillStyle = col; poly(c, -l, 0, 0, -w, l, 0, 0, w); } c.restore(); }
-  c.globalAlpha = G;
-}
+function shengFront(c, f) { if (enchOn(f) && W.mode !== 'home' && !slung(f.j)) enchBlade(c, f); }
 
-// ---------- 技能 ----------
-// 剑花里每一剑的路线：绕中心的长椭圆环，十二剑两两错开，交织成花
-function bloomArc(i, R) { const out = i < 6, j = [0, 3, 1, 4, 2, 5][i % 6], a = j * Math.PI / 6 + (out ? .12 : .12 + Math.PI / 12), rx = R * (out ? 1 : .64), ry = R * (out ? .27 : .22), s = i % 2 ? 1 : -1, t0 = Math.PI * (i % 2 ? .1 : .9), n = 60, C = Math.cos(a), S = Math.sin(a), q = []; for (let k = 0; k < n; k++) { const t = t0 + s * k / (n - 1) * 6.1, x = Math.cos(t) * rx, y = Math.sin(t) * ry; q.push([x * C - y * S, (x * S + y * C) * .92]); } return q; }
+// ---------- 龙皮肤的长龙 ----------
+// 龙沿着一串点游过去：pts 是路线，head 是龙头已经走了多远
+function drake(c, K, pts, head, o) { const R = rail(crv(pts, 10)), L = o.L; spiritDragon(c, K, d => R.at(Math.min(head - d, R.len + 60)), { k: head * .05 + (o.k || 0), lo: 0, hi: clamp(head / L, .12, 1) * (1 - (o.out || 0) * .7), jaw: .36, ...o }); }
+
+// ---------- 普攻和技能 ----------
+// 普攻的剑光形状：[中心x, 中心y, 半径x, 半径y, 起角, 止角, 粗细]
+const LSW = { 1: [16, 2, 84, 82, -2.5, .95, 17], 3: [20, 4, 76, 88, 1.35, -2.0, 16], 4: [24, 8, 96, 100, -2.75, 1.05, 22], 5: [12, 4, 92, 66, 1.25, -1.3, 16] };
+const petal = (len, wid, curl, n = 26) => { const L = [], R = []; for (let i = 0; i <= n; i++) { const u = i / n, w = wid * Math.pow(Math.sin(Math.PI * Math.pow(u, .72)), .9), y = curl * Math.sin(u * 2.4) * len * .16, x = 8 + u * (len - 8); L.push([x, y - w]); R.push([x, y + w * .82]); } return [L, R]; };
 const SFX = {
-  // 起跳处留下的残影和气浪；n=1 是现身
-  shgone(c, p, u) { const e = out3(u * 2.4), G = c.globalAlpha; c.globalAlpha = G * (1 - u); for (let i = 0; i < 7; i++) { const y = -8 - i * 12, L = (60 + 46 * hash(i, 3)) * e, s = p.n ? 1 : -1; streak(c, linePts(s * 12 - s * 30 * u, y, -s * L * (p.n ? 1 : -1), y + (i - 3) * 2, 2, 10), v => (1 - v) * (i % 2 ? 7 : 4) + .3, i % 2 ? LG.sand : LG.lt); } c.scale(1, .22); c.strokeStyle = LG.line; c.lineWidth = 7 * (1 - u); c.beginPath(); c.arc(0, 0, 66 * e, 0, TAU); c.stroke(); c.strokeStyle = LG.hi; c.lineWidth = 3.4 * (1 - u); c.stroke(); c.globalAlpha = G; },
-  // 一次突袭：沙色疾影和一道贯穿的剑光
-  shdash(c, p, u) { const e = out3(u * 6), t = clamp((u - .2) / .8, 0, 1), L = p.L + 46, y = -44 - (p.n % 2 ? 16 : 0), G = c.globalAlpha; for (let i = 0; i < 6; i++) { const q = y + (i - 2.5) * 13, l = L * (.5 + .5 * hash(i, 4)); c.globalAlpha = G * (1 - u) * .75; streak(c, linePts(L * e - 8 * i, q, L * e - l, q + 3, 2, 12), v => (1 - v) * (i % 2 ? 9 : 5) + .3, i % 2 ? LG.sand : '#efd9ae'); } c.globalAlpha = G; gline(c, cut(linePts(-26, y + 6, L + 20, y - 8, p.n % 2 ? 16 : -16, 34), t * .8, e), 13 * (1 - t * .7), 1 - t * t); },
-  // 横抹的大月牙
-  shcut(c, p, u) { const b = p.big ? 1.9 : 1.1, t = clamp((u - .3) / .7, 0, 1), e = out3(u * 4.6), q = cut(arcPts(-10, 0, 92 * b, 30 * b, -2, 1.25, 46), t * .6, e); upGround(c, p.y); c.save(); c.rotate(-.1); lslash(c, q, 20 * b * (1 - t * .7), 1 - t * t); c.restore(); leaves(c, p.big ? 16 : 8, 92 * b, u, 3, .5); },
-  // 双连斩：n=0 自上而下的大弧，n=1 自下反挑的第二道
-  shcross(c, p, u) { const t = clamp((u - .28) / .72, 0, 1), e = out3(u * 5), G = c.globalAlpha; upGround(c, p.y); c.save(); if (p.n) { c.translate(20, 6); c.rotate(.12); lslash(c, cut(arcPts(-34, -6, 118, 58, 1.5, -1.15, 44), t * .6, e), 25 * (1 - t * .65), 1 - t * t); } else { c.translate(0, -22); c.rotate(-.34); lslash(c, cut(arcPts(-36, 6, 108, 84, -1.9, 1, 44), t * .6, e), 30 * (1 - t * .65), 1 - t * t); } c.restore(); c.globalAlpha = G; leaves(c, 9, 100, u, 5 + p.n * 7); },
-  // 命中：十字金光
-  shburst(c, p, u) { const e = out3(u * 3), r = p.r, G = c.globalAlpha; c.globalAlpha = G * (1 - u * u); c.drawImage(wash(LG.md), -r * e, -r * e, r * 2 * e, r * 2 * e); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .35, l = r * (i % 2 ? .75 : 1.3) * e, b = l * (.15 + .6 * u), P = m => [Math.cos(a) * m, Math.sin(a) * m]; sweep(c, P(b), P((b + l) / 2), P(l), 8 * (1 - u * .7), LG.line, 1, .3); sweep(c, P(b), P((b + l) / 2), P(l), 5 * (1 - u * .7), LG.hi, 1, .3); } c.globalAlpha = G; leaves(c, 5, r * 1.2, u, p.seed); },
-  // 左手抹过剑身，亮光跟着手走
-  shwipe(c, p, u) { const f = p.f; if (f.act !== p.A) return; const H = f.j.hF, T = f.j.tip, s = f.s, k = EASE.io(clamp(u * 1.15, 0, 1)), x = lerp(H.x, T.x, k) * s, y = lerp(H.y, T.y, k) * s; c.lineCap = 'round'; for (const [w, col] of [[9, LG.dk], [6, LG.md], [3, LG.hi]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(lerp(H.x, T.x, .1) * s, lerp(H.y, T.y, .1) * s); c.lineTo(x, y); c.stroke(); } c.drawImage(glow(LG.lt), x - 20, y - 20, 40, 40); },
-  // 附魔点亮的一圈金光
-  shlit(c, p, u) { upGround(c, p.f.y); const e = out3(u * 2.2), r = 30 + 62 * e, G = c.globalAlpha; c.globalAlpha = G * (1 - u); for (let i = 0; i < 3; i++) { const s = i * 2.1 + u * 3; lslash(c, arcPts(8, -56, r, r, s, s + 1.7, 26), 9 * (1 - u), 1); } c.globalAlpha = G; leaves(c, 14, 92, u, 4, .9); },
-  // 提速：脚下荡开的灰白气浪
-  shgale(c, p, u) { const e = out3(u * 1.9), G = c.globalAlpha, fr = !p.back; c.globalAlpha = G * (1 - u * u); for (let i = 0; i < 3; i++) { const r = (26 + 30 * i) * (.5 + .9 * e), y = -6 - i * 24 * e; halo(c, y, r, r * .2, u * 7 + i * 2, 11 * (1 - u) + 2, i % 2 ? '#a7a29a' : '#716b64', fr); halo(c, y, r, r * .2, u * 7 + i * 2, 6 * (1 - u) + 1, '#fbf8f0', fr); } if (!fr) for (let i = 0; i < 8; i++) { const a = Math.PI + (i + .5) / 8 * Math.PI, l = (40 + 50 * hash(i, 3)) * e; sweep(c, [Math.cos(a) * l * .4, 0], [Math.cos(a) * l, -6], [Math.cos(a) * l * 1.3, Math.sin(a) * l * .5], 10 * (1 - u), i % 2 ? INK : '#8d877f', .8, .3); } c.globalAlpha = G; },
-  // 剑花：身后一层柔光和先斩出的环，身前是正在斩的那一剑；最后一剑让整朵花绽开
-  shflower(c, p, u) {
-    const A = p.B, G = c.globalAlpha, back = p.back, t = p.t; if (A.fb && !p.b0) p.b0 = t; const b = p.b0 ? (t - p.b0) / .55 : 0; if (b >= 1 || !p.b0 && (t > 1.9 || p.at === A.t && ++p.idle > 20)) { p.t = p.life; return; } if (p.at !== A.t) p.idle = 0; /* 人被打断就收掉 */ p.at = A.t;
-    const R = 122 * (1 + .55 * out3(b * 1.5)), al = 1 - b * b, n = clamp(Math.floor((t - .06) / .1) + 1, 0, 12); upGround(c, p.y); c.globalAlpha = G * al; c.rotate(Math.sin(t * .8) * .05 + b * .25);
-    if (back) { const g = .3 + .7 * n / 12; c.globalAlpha = G * al * .5 * g; c.drawImage(wash(LG.md), -R * 1.15, -R, R * 2.3, R * 2); c.globalAlpha = G * al; }
-    for (let i = 0; i < n; i++) { if ((i % 2 === 0) !== !!back) continue; const k = (t - .06 - i * .1) * 7, q = cut(bloomArc(i, R), b * .55, out3(k)), fresh = clamp(1.6 - k * .22, 0, 1); gline(c, q, ((i < 6 ? 3.6 : 2.8) + 9 * fresh) * (1 - b * .5), .8 + .2 * fresh); }
-    if (!back) { const r = (9 + n * 1.7) * (1 + 1.6 * b); c.globalAlpha = G * al; c.drawImage(glow(LG.lt), -r * 2.2, -r * 2.2, r * 4.4, r * 4.4); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * 1.2, l = r * (i % 2 ? 1.1 : 1.9); c.fillStyle = i % 2 ? LG.lt : '#ffffff'; c.save(); c.rotate(a); poly(c, 0, -1.8, l, 0, 0, 1.8); c.restore(); } for (let i = 0; i < 14; i++) { const q = (hash(i, 9) + t * .6) % 1, a = hash(i, 12) * TAU + t * .5, d = R * (.35 + .9 * q), z = 5 * (1 - q) + 1.5; c.globalAlpha = G * al * Math.sin(q * Math.PI) * Math.min(1, n / 5); c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d * .85); c.rotate(a * 3 + t * 4); c.fillStyle = LG.line; poly(c, -z - 1, 0, 0, -z * .4 - 1, z + 1, 0, 0, z * .4 + 1); c.fillStyle = i % 2 ? LG.lt : LG.md; poly(c, -z, 0, 0, -z * .4, z, 0, 0, z * .4); c.restore(); }
-      if (b > 0) { c.globalAlpha = G; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .2, l = R * 1.5 * out3(b * 2), m = l * (.3 + .6 * b), P2 = v => [Math.cos(a) * v, Math.sin(a) * v * .88]; sweep(c, P2(m), P2((m + l) / 2), P2(l), 15 * (1 - b), LG.line, 1 - b * b, .35); sweep(c, P2(m), P2((m + l) / 2), P2(l), 10 * (1 - b), i % 2 ? LG.lt : LG.hi, 1 - b * b, .35); } leaves(c, 22, R * 1.3, b, 8); } }
-    c.globalAlpha = G;
+  lsw(c, p, u) {
+    const K = lk(p.tm), t = clamp((u - .3) / .7, 0, 1), al = 1 - t * t, e = out3(u * 4.6); upGround(c, p.y);
+    if (p.n === 2) { const y = 6, H = p.hot; c.translate(6, y); c.rotate(-.06); c.scale(1, .3); const r = 98, a0 = p.back ? Math.PI : 0, q = cut(arcPts(0, 0, r, r, a0 + .12, a0 + Math.PI - .12, 44), t * .5, clamp(e * 2 - (p.back ? 0 : 1), 0, 1)); lslash(c, q, 20 * (1 - t * .6), K, al * (p.back ? .8 : 1), !H, 5); return; }
+    const S = LSW[p.n], m = p.hot ? 1.1 : 1, q = cut(arcPts(S[0], S[1], S[2] * m, S[3] * m, S[4], S[5], 48), t * .6, e); lslash(c, q, S[6] * m * (1 - t * .7), K, al, !p.hot, p.n + 2);
+    if (p.n === 4) { const g = out3(u * 2.4); c.globalAlpha = 1 - u; for (let i = 0; i < 9; i++) { const a = -Math.PI * (i + .5) / 9, l = (40 + 46 * hash(i, 3)) * g; sweep(c, [64 + Math.cos(a) * l * .35, p.y + 2 + Math.sin(a) * l * .2], [64 + Math.cos(a) * l * .8, p.y + Math.sin(a) * l * .45], [64 + Math.cos(a) * l * 1.3, p.y + Math.sin(a) * l * .7], 10 * (1 - u), i % 3 ? K.ink : p.hot ? K.md : '#8a7f74', .9, .3); } }
+    if (p.hot) bits(c, p.tm, 6, 88, u, p.n);
   },
-  // 大招起手：脚下旋开的金色剑圈
-  u_sheng(c, p, u) { const a = Math.min(1, u * 7, (1 - u) * 4), G = c.globalAlpha; c.globalAlpha = G * a * .55; c.drawImage(wash(LG.md), -130, -170, 260, 200); c.globalAlpha = G * a; c.save(); c.scale(1, .22); for (let i = 0; i < 4; i++) { const s = i * TAU / 4 + u * 5, r = 60 + 62 * out3(u * 2); lslash(c, arcPts(0, 0, r, r, s, s + 1.2, 22), 15, 1); } c.restore(); for (let i = 0; i < 12; i++) { const q = (hash(i, 8) + u * 1.3) % 1, x = (hash(i, 2) - .5) * 230; c.globalAlpha = G * a * Math.sin(q * Math.PI); streak(c, linePts(x, -q * 190, x, -q * 190 - 40, 0, 6), v => (1 - v) * 5 * Math.min(1, v * 6 + .2), i % 2 ? LG.lt : LG.dk); } c.globalAlpha = G; }
+  // 起跳处炸开的墨和气浪；n=1 是落地
+  shgone(c, p, u) { const K = lk(p.tm), e = out3(u * 2.4), G = c.globalAlpha, al = 1 - u; c.globalAlpha = G * al; for (let i = 0; i < 9; i++) { const y = -4 - i * 10, L = (90 + 70 * hash(i, 3)) * e; streak(c, linePts(10 - 40 * u, y, 10 - L, y + (i - 4) * 3, 2, 10), v => (1 - v) * (i % 2 ? 9 : 5) + .3, [K.ink, K.md, K.hi][i % 3]); } c.scale(1, .24); brush(c, arcPts(0, 0, 84 * e, 84 * e, .3, 6.2, 40), 16 * al, K.ink, 4, { dry: 4, peak: .9 }); brush(c, arcPts(0, 0, 80 * e, 80 * e, .5, 6, 40), 8 * al, K.md, 6, { dry: 3, peak: .9 }); c.globalAlpha = G; },
+  // 一次突袭：从上一处斜劈到下一处的一道重剑光
+  shhop(c, p, u) {
+    const K = lk(p.tm), e = out3(u * 7), t = clamp((u - .3) / .7, 0, 1), L = p.L + 74, [a, b] = [[-16, -86], [-92, -14], [-40, -56], [-10, -98]][p.n % 4], q = cut(linePts(-46, a, L, b, p.n % 2 ? 20 : -20, 44), t * .85, e); upGround(c, 0); lslash(c, q, 17 * (1 - t * .75), K, 1 - t * t, 0, p.n + 2);
+    const G = c.globalAlpha; c.globalAlpha = G * (1 - u) * .8; for (let i = 0; i < 5; i++) { const o = (i - 2) * 15, k = .25 + .5 * hash(i, p.n + 1); streak(c, linePts(-30 + L * k * .4 * e, lerp(a, b, k * .4) + o, lerp(-30, L, e * (k + .35)), lerp(a, b, k + .3) + o, 3, 12), v => Math.sin(v * 3.1) * (i % 2 ? 2 : 3.6), [K.hi, K.dk, K.ink][i % 3]); } c.globalAlpha = G;
+  },
+  // 留在敌人身上的剑痕：先亮着不动，收招时一齐炸开
+  shmark(c, p, u) {
+    const K = lk(p.tm), g = p.tg, b = clamp((p.t - p.at) / (p.life - p.at), 0, 1), e = out3(p.t * 14), r = p.r * (1 + .5 * out3(b * 2)), G = c.globalAlpha; if (g) c.translate((g.x - p.x) * p.dir, -(g.y + 46 * g.s - p.y)); c.rotate(p.a); const q = linePts(-r * e, 0, r * e, 0, p.r * .12, 24), w = b ? 24 * (1 - b) : 7 + 1.5 * Math.sin(p.t * 40 + p.n); c.globalAlpha = G * (1 - b * b);
+    for (const [m, col] of [[1.7, K.ink], [1, K.md], [.6, K.hi], [.28, '#fff']]) streak(c, q, v => w * m * Math.pow(Math.sin(clamp(v, .01, .99) * Math.PI), 1.2) + .2, col); c.globalAlpha = G;
+  },
+  // 命中：往外扎的光刺和碎瓣
+  shburst(c, p, u) { const K = lk(p.tm), e = out3(u * 2.6), r = p.r, n = p.big ? 11 : 8, G = c.globalAlpha; c.globalAlpha = G * (1 - u) * .8; c.drawImage(glow(K.lt), -r * e, -r * e, r * 2 * e, r * 2 * e); c.globalAlpha = G * (1 - u * u); for (const [w, col, m] of [[.13, K.ink, 1.1], [.08, K.md, 1], [.035, '#fff', .9]]) for (let i = 0; i < n; i++) { const a = (i + .5 * hash(i, p.seed)) / n * TAU, l = r * m * [1.35, .6, .95][i % 3] * (.35 + .75 * e), b = l * (.08 + .66 * u); sweep(c, [Math.cos(a) * b, Math.sin(a) * b], [Math.cos(a) * (b + l) / 2, Math.sin(a) * (b + l) / 2], [Math.cos(a) * l, Math.sin(a) * l], r * w * (1 - u * .6), col, 1, .35); } c.globalAlpha = G; bits(c, p.tm, p.big ? 14 : 6, r * 1.5, u, p.seed); },
+  // 从天而降的一劈：立着的大弯月，落地震出一圈墨
+  shfall(c, p, u) { const K = lk(p.tm), t = clamp((u - .32) / .68, 0, 1), e = out3(u * 4.4), b = p.big || 1; upGround(c, p.y); lslash(c, cut(arcPts(-26, 10, 128 * b, 134 * b, -2.1, .42, 54), t * .6, e), 27 * b * (1 - t * .75), K, 1 - t * t, 0, 7); c.globalAlpha = 1 - u; const g = out3(u * 2); c.save(); c.translate(70, p.y); c.scale(1, .22); brush(c, arcPts(0, 0, 130 * b * g, 130 * b * g, 3.3, 9.2, 44), 24 * (1 - u), K.ink, 5, { dry: 5, peak: .9 }); brush(c, arcPts(0, 0, 122 * b * g, 122 * b * g, 3.5, 9, 44), 11 * (1 - u), K.md, 8, { dry: 3, peak: .9 }); c.restore(); bits(c, p.tm, 14, 120 * b, u, 4, .6); },
+  // 双连斩：第一剑是竖着的重劈，第二剑更大、往前推出去
+  shcross(c, p, u) {
+    const K = lk(p.tm), t = clamp((u - .3) / .7, 0, 1), e = out3(u * 5), G = c.globalAlpha; upGround(c, p.y);
+    if (!p.n) lslash(c, cut(arcPts(-16, 4, 98, 98, -2.3, 1, 50), t * .6, e), 23 * (1 - t * .7), K, 1 - t * t, 0, 4);
+    else { c.translate(44 * out3(u * 1.5), 0); for (const [m, a, o] of [[.72, .4, -34], [.86, .6, -17]]) { c.globalAlpha = G * a * (1 - u); lune(c, cut(arcPts(-36 + o, -4, 132 * m, 116 * m, -1.9, 1.15, 40), t * .6, e), 22, K.dk); } c.globalAlpha = G; lslash(c, cut(arcPts(-36, -4, 140, 122, -2, 1.1, 60), t * .55, e), 33 * (1 - t * .7), K, 1 - t * t, 0, 9); }
+    bits(c, p.tm, p.n ? 16 : 7, p.n ? 130 : 86, u, 5 + p.n);
+  },
+  // 附魔：剑指天，火柱从剑上冲起来
+  shflame(c, p, u) {
+    const f = p.f; if (f.act && f.act !== p.A) { p.t = p.life; return; } const K = lk(p.tm), T = f.j.tip, H = f.j.hF, a = Math.min(1, u * 9, (1 - u) * 2.6), e = out3(u * 3), G = c.globalAlpha, x = H.x * f.s, y = H.y * f.s, t = p.t; if (!p.y0) p.y0 = y; c.globalAlpha = G * a * .7; c.drawImage(wash(K.md), x - 62, p.y0 - 210 * e, 124, 250 * e);
+    c.globalAlpha = G * a; for (const [m, col] of [[1.25, K.ink], [1, K.dk], [.72, K.md], [.42, K.hi], [.18, '#fff']]) { const h = 190 * e * (m > 1 ? 1.06 : 1 - (1 - m) * .25), w = 21 * m * (1 - u * .55), N = 16, A = [], B = []; for (let i = 0; i <= N; i++) { const v = i / N, k = w * Math.pow(Math.sin(Math.PI * Math.pow(v, .55)), .8), o = Math.sin(v * 9 - t * 26) * 5 * v; A.push([x + o - k, p.y0 - v * h]); B.push([x + o + k, p.y0 - v * h]); } wFill(c, col, [...A, ...B.reverse()]); }
+    for (let i = 0; i < 12; i++) { const q = (hash(i, 3) + t * 2.1) % 1, s = i % 2 ? 1 : -1, yy = p.y0 - q * 150 * e, k = (15 + 16 * hash(i, 5)) * (1 - q * .5); c.globalAlpha = G * a * (1 - q); sweep(c, [x, yy + 12], [x + s * k, yy], [x + s * k * .8, yy - 26], 11, i % 3 ? K.md : K.ink, 1, .3); }
+    c.globalAlpha = G * (1 - u); c.save(); c.scale(1, .22); brush(c, arcPts(0, 0, 104 * e, 104 * e, .2, 6.2, 44), 20 * (1 - u), K.ink, 5, { dry: 5, peak: .9 }); brush(c, arcPts(0, 0, 98 * e, 98 * e, .5, 6.3, 44), 10 * (1 - u), K.md, 7, { dry: 3, peak: .9 }); c.restore(); c.globalAlpha = G;
+  },
+  // 护体龙：龙皮肤开双斩和提速时绕着人转上来
+  shcoil(c, p) { const f = p.f, K = DRG[p.tm], t = p.t; if (!K || f.dead) return; coil(c, p, K, t, -54, !p.back, Math.min(out3(t * 2.6), clamp((p.life - t) * 4.5, 0, 1))); },
+  // 提速：旋身甩开三道风，里圈压着墨
+  shgale(c, p, u) { const K = lk(p.tm), e = out3(u * 1.9), G = c.globalAlpha; for (let i = 0; i < 4; i++) { const r = (38 + 30 * i) * (.3 + .9 * e), s = i * 1.7 + u * 7, y = -10 - i * 24, a0 = p.back ? Math.PI : 0, q = arcPts(0, 0, r, r, a0 + .15 + .2 * Math.sin(s), a0 + 2.95, 30); c.save(); c.translate(0, y); c.scale(1, .26); c.globalAlpha = G * (1 - u * u); brush(c, q, 24 * (1 - u), i % 2 ? K.ink : K.cw[2], i + 2, { dry: 6, peak: .7 }); lune(c, q, 20 * (1 - u), K.cw[i % 2]); lune(c, q, 9 * (1 - u), '#ffffff'); c.restore(); } if (!p.back) { c.globalAlpha = G * (1 - u); for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, l = (50 + 80 * hash(i, 4)) * e, y = -4 - 80 * hash(i, 6); streak(c, linePts(s * l * .4, y, s * l * 1.3, y - 8, 3, 8), v => Math.sin(v * 3.1) * 5, K.cw[i % 3]); } } c.globalAlpha = G; },
+  // 剑花：每一剑斩出一瓣，外层七瓣、里层五瓣。花瓣半透明，边上是剑光；最后一剑整朵炸开
+  shflower(c, p) {
+    const A = p.B, K = lk(p.tm), G = c.globalAlpha, t = p.t; if (A.fb && !p.b0) p.b0 = t; const b = p.b0 ? (t - p.b0) / .75 : 0; if (b >= 1 || !p.b0 && t > 1.9) { p.t = p.life; return; }
+    const pull = clamp((t - 1.3) / .18, 0, 1) * (1 - clamp(b * 8, 0, 1)), R = 126 * (1 - .2 * EASE.io(pull)), spin = t * .22 + pull * .5; upGround(c, p.y); c.scale(1, .95);
+    const n = clamp((t - .06) / .1 + 1, 0, 12); c.globalAlpha = G * (1 - b) * Math.min(1, t * 3) * .55; c.drawImage(wash(K.ink), -R * 1.25, -R * 1.2, R * 2.5, R * 2.4); c.globalAlpha = G * (1 - b) * (.3 + .05 * n); c.drawImage(glow(K.md), -R * 1.3, -R * 1.3, R * 2.6, R * 2.6);
+    for (let i = 0; i < 12; i++) { if (n <= i) break; const o = i < 7, k = o ? i * 3 % 7 : (i - 7) * 2 % 5, a = (o ? k / 7 * TAU : k / 5 * TAU + .45) - Math.PI / 2 + spin * (o ? 1 : -1.5), v = clamp((t - .06 - i * .1) * 6.5, 0, 1), age = t - .06 - i * .1, len = R * (o ? 1 : .64), [P0, P1] = petal(len, len * (o ? .34 : .36), o ? 1 : -1), e = out3(v), fly = out3(b * 1.4) * 120 * (o ? 1 : .6);
+      c.save(); c.rotate(a); if (b) { c.translate(fly, 0); c.rotate((i % 2 ? 1 : -1) * b * 1.3); c.scale(1 - b * .35, 1 - b * .5); } const al = 1 - b * b;
+      const g = c.createLinearGradient(0, 0, len, 0); g.addColorStop(0, K.b); g.addColorStop(.45, K.dk); g.addColorStop(1, K.lt); c.globalAlpha = G * al * e * (o ? .5 : .72); wFill(c, g, [...P0.slice(0, Math.max(4, P0.length * e | 0)), ...P1.slice(0, Math.max(4, P1.length * e | 0)).reverse()]);
+      c.globalAlpha = G * al * .75; for (let z = -1; z <= 1; z++) streak(c, P0.slice(2, Math.max(7, 21 * e | 0)).map(([x, y], j) => [x, lerp(y, P1[j + 2][1], .5 + z * .24)]), q => 1.5 * (1 - q) + .2, K.hi);
+      const loop = [...P0, ...P1.slice().reverse()], tip = P0.length / loop.length, w = (o ? 7.5 : 5.5) * (1 + .9 * Math.max(0, 1 - age * 5)); c.globalAlpha = G * al; for (const q of [cut(P0, 0, e * 1.15), cut(P1, 0, clamp(e * 1.15 - .05, 0, 1))]) { if (q.length < 5) continue; streak(c, q, z => w * 1.25 * Math.pow(Math.sin(clamp(z * .9 + .06, 0, 1) * Math.PI), .7) + .6, K.ink); streak(c, q, z => w * .8 * Math.pow(Math.sin(clamp(z * .9 + .06, 0, 1) * Math.PI), .7) + .4, K.md); streak(c, q, z => w * .42 * Math.pow(Math.sin(clamp(z * .9 + .06, 0, 1) * Math.PI), .7) + .2, age < .16 ? '#ffffff' : K.hi); } c.restore(); }
+    // 花心
+    if (!b) { const r = 11 + n * 1.3 + 12 * pull; c.globalAlpha = G; c.drawImage(glow(K.hi), -r * 2.6, -r * 2.6, r * 5.2, r * 5.2); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - t * 3; for (const [w, l, col] of [[7, 1.5, K.md], [3.4, 1.35, '#fff']]) sweep(c, [0, 0], [Math.cos(a) * r * .7, Math.sin(a) * r * .7], [Math.cos(a + .3) * r * l, Math.sin(a + .3) * r * l], w, col, 1, .4); } }
+    c.globalAlpha = G * (1 - b); for (let i = 0; i < 18; i++) { const q = (hash(i, 3) + t * .55) % 1, a = hash(i, 5) * TAU + t * .5, d = R * (.35 + .95 * q); if (i > n * 1.5) break; c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d + 26 * q * q); c.rotate(a * 2 + t * 3); c.globalAlpha = G * (1 - b) * Math.sin(q * Math.PI); c.fillStyle = K.dust[i % 5]; const z = 6.5; c.beginPath(); if (p.tm) scalePath(c, 0, -3, 3.4, 8); else { c.moveTo(-z, 0); c.quadraticCurveTo(0, -z * .8, z, 0); c.quadraticCurveTo(0, z * .35, -z, 0); } c.fill(); c.restore(); } c.globalAlpha = G;
+  },
+  // 剑花旁边一闪而过的剑影，每一剑一个
+  shshade(c, p, u) { const K = lk(p.tm), L = p.look, j = p.pj || (p.pj = solve(p.po, WEAPON[L.wp].len, {}, boneOf(L))); c.globalAlpha = (1 - u) * .62; c.scale(1.1, 1.1); drawBody(c, j, p.po, L, { solid: u < .2 ? K.hi : K.md }); c.globalAlpha = 1; },
+  // 收花：横贯整个剑花的一剑
+  shfin(c, p, u) { const K = lk(p.tm), t = clamp((u - .35) / .65, 0, 1), e = out3(u * 5); upGround(c, p.y); for (const [y, m, r] of [[0, 1, 1], [-46, .55, -1], [44, .5, 1]]) { c.save(); c.translate(0, y); c.rotate(-.1 * r); lslash(c, cut(linePts(-230, 20 * r, 360, -20 * r, 22 * r, 60), t * .8, clamp(e * 1.1 - (1 - m) * .2, 0, 1)), 15 * m * (1 - t * .8), K, 1 - t * t, 0, 4 + m * 10 | 0); c.restore(); } bits(c, p.tm, 30, 230, u, 6, .7); },
+  // 龙皮肤：龙跟着突袭的路线穿过每个敌人
+  shdrake(c, p) { const K = DRG[p.tm]; if (!K) return; const out = clamp((p.t - p.life + .3) / .3, 0, 1); upGround(c, 0); drake(c, K, p.pts, p.t * p.sp, { s: .56, L: 290, a: (1 - out * out) * .92, out }); },
+  // 龙绕着剑花游，收花时冲出去
+  shring(c, p) { const K = DRG[p.tm], A = p.B, t = p.t; if (!K) return; if (A.fb) { p.t = p.life; return; } upGround(c, p.y); const w = t * 3.4 - .6, a = Math.min(1, t * 3); spiritDragon(c, K, d => { const h = w - d / 168; return [Math.cos(h) * 172, Math.sin(h) * 142 * .95 - 4]; }, { s: .6, L: 430, k: t * 13, hi: clamp(t * 1.1, .12, 1), a: a * .92, jaw: .4 }); },
+  shrush(c, p) { const K = DRG[p.tm]; if (!K) return; const t = p.t, out = clamp((t - p.life + .35) / .35, 0, 1), h = 1150 * t * (1 - .28 * t); upGround(c, p.y); spiritDragon(c, K, d => { const x = -130 + h - d; return [x, Math.sin(x * .015 + .8) * 24 - 6]; }, { s: p.sc || .95, L: p.L || 470, k: t * 18, hi: clamp(h / (p.L || 470), .12, 1) * (1 - out * .7), a: 1 - out * out, jaw: .55 }); },
+  // 大招起手：脚下旋开的剑圈
+  u_sheng(c, p, u) { const K = lk(p.tm), a = Math.min(1, u * 7, (1 - u) * 4), G = c.globalAlpha; c.globalAlpha = G * a * .55; c.drawImage(wash(K.md), -130, -170, 260, 200); c.globalAlpha = G * a; c.save(); c.scale(1, .22); for (let i = 0; i < 3; i++) { const s = i * TAU / 3 + u * 5, r = 70 + 72 * out3(u * 2); lslash(c, arcPts(0, 0, r, r, s, s + 1.7, 26), 24, K, 1, 0, i + 2); } c.restore(); for (let i = 0; i < 14; i++) { const q = (hash(i, 8) + u * 1.3) % 1, x = (hash(i, 2) - .5) * 250; c.globalAlpha = G * a * Math.sin(q * Math.PI); streak(c, linePts(x, -q * 190, x, -q * 190 - 46, 0, 6), v => (1 - v) * 7 * Math.min(1, v * 6 + .2), [K.lt, K.dk, K.ink][i % 3]); } c.globalAlpha = G; }
 };
 Object.assign(FX, SFX);

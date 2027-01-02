@@ -76,8 +76,8 @@ const ICON = {
     (g, k, a, b) => { for (const [x, y, r0, r1, s] of [[22, 54, -1.35, .75, 3], [26, 50, 1.45, -.65, 6]]) { const q = arcPts(x, y, 62, 48, r0, r1, 30); brush(g, q, 17, k, s, { dry: 1, peak: 1 }); brush(g, q, 11, a, s + 1, { dry: 0, peak: 1 }); brush(g, q, 4.6, '#fff', s + 2, { dry: 0, peak: 1 }); } at2(g, 34, 50, .38, 1, () => SHAPE.jian(g, k, b)); },
     // 迅捷提速：往前冲的剑，后面拖着风
     (g, k, a, b) => { for (const [y, x, w] of [[20, 52, 5], [36, 40, 8], [52, 30, 6], [70, 42, 8], [86, 56, 5]]) { brush(g, linePts(3, y, x + 20, y - 3, 3, 16), w, k, y, { dry: 4, peak: .85 }); brush(g, linePts(9, y, x + 14, y - 3, 3, 16), w * .42, '#fff', y + 1, { dry: 0, peak: .85 }); } for (const x of [30, 52, 74]) brush(g, [...linePts(x, 22, x + 18, 50, 0, 8), ...linePts(x + 18, 50, x, 78, 0, 8)], 9, x > 60 ? k : a, x, { dry: 1, peak: .8 }); },
-    // 前冲·剑花：交织成花的剑光
-    (g, k, a, b) => { for (let i = 0; i < 4; i++) { const t = i * Math.PI / 4 + .2, C = Math.cos(t), S = Math.sin(t), q = arcPts(0, 0, 47, 16, .3, 6.2, 44).map(([x, y]) => [50 + x * C - y * S, 50 + x * S + y * C]); brush(g, q, 9, k, i + 2, { dry: 1, peak: .8 }); brush(g, q, 4.6, '#fff3cf', i + 5, { dry: 0, peak: .8 }); } g.fillStyle = k; blob2(g, 50, 50, 9); g.fillStyle = '#fff'; blob2(g, 50, 50, 6); }
+    // 前冲·剑花：七片剑刃一样的花瓣
+    (g, k, a, b) => { const pet = (t, r, w, col) => { const C = Math.cos(t), S = Math.sin(t), q = [[7, 0], [r * .3, -w * .8], [r * .62, -w], [r, 2], [r * .7, w * .62], [r * .32, w * .7]].map(([x, y]) => [50 + x * C - y * S, 51 + x * S + y * C]); g.fillStyle = col; g.beginPath(); g.moveTo(...q[0]); g.bezierCurveTo(...q[1], ...q[2], ...q[3]); g.bezierCurveTo(...q[4], ...q[5], ...q[0]); g.fill(); }; for (let i = 0; i < 7; i++) { const t = i / 7 * TAU - Math.PI / 2; pet(t, 49, 21, k); pet(t, 44, 16, '#fff3cf'); pet(t, 36, 9, a); pet(t, 30, 3.4, '#ffffff'); } g.fillStyle = k; blob2(g, 50, 51, 9); g.fillStyle = '#fff'; blob2(g, 50, 51, 5.4); }
   ]
 };
 const iconC = {};

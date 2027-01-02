@@ -249,6 +249,7 @@ function stepFighter(f, dt) {
   } else {
     const sp = (f.msp ?? f.D.sp) * (ctl.sp || 1) * (f.mslow > W.t ? .5 : 1) * (galeOn(f) ? 1.2 : 1); /* mslow：天罚剑阵减速，只影响移动 */ f.vx = lerp(f.vx, ctl.mx * sp, 1 - Math.exp(-dt * (f.y > 2 ? 7 : 18))); if (ctl.mx && !ctl.back) f.dir = Math.sign(ctl.mx); run = Math.abs(f.vx) > 22;
   }
+  if (f.D.dbl && galeOn(f) && W.mode !== 'home') { f.gH = (f.gH || 0) - dt; if (f.gH <= 0 && (Math.abs(f.vx) > 110 || f.act && !f.act.sk) && !(f.act && f.act.d.vanish)) { f.gH = .055; P({ k: 'ghost', x: f.x - f.dir * 6, y: f.y, dir: f.dir, s: f.s, p: Object.assign({}, f.cur), look: f.look, life: .24, a: .42, tint: lf(f).md }); } } // 提速时身后拖着残影
   // 重力
   const leaping = f.act && f.act.d.leap;
   if (f.D.fly && !f.air && !f.stunT) { } else if ((f.y > 0 || f.vy > 0) && !leaping) {
@@ -281,6 +282,7 @@ function matchStride(f) {
 // 旋身角度：起转和收势慢，中间快
 function yawOf(A) {
   const d = A.d, Y = d.yaw; if (d.spin) { const u = A.t / d.spin; if (u >= 1) return 0; const t = A.t, a = .26, e = d.spin - .2, k = (TAU * d.turns - Math.PI) / (e - a + .14); return t < a ? Math.PI * Math.pow(t / a, 2) : t < e ? Math.PI + k * (t - a) : Math.PI + k * (e - a + (t - e) - 1.5 * (t - e) * (t - e)); }
+  if (Y && Y[0].length) { let r = 0; for (const y of Y) if (A.t > y[0] && A.t < y[1]) r = TAU * y[2] * EASE.io((A.t - y[0]) / (y[1] - y[0])); return r; } // 一招里转好几次
   if (!Y || A.t <= Y[0] || A.t >= Y[1]) return 0; return TAU * Y[2] * EASE.io((A.t - Y[0]) / (Y[1] - Y[0]));
 }
 function anim(f, dt) {
@@ -298,7 +300,7 @@ key = 'air'; setClip(f, key); const v = clamp(f.vy / 420, -1, 1), q = Math.sin(f
   }
   else if (f.hurtT > 0) { const n = f.hv ? 'hurt2' : 'hurt'; if (f.clip !== n || f.ht0 < f.hurtT) { f.clip = ''; setClip(f, n); f.hn = (f.hn || 0) + 1; } f.ht0 = f.hurtT; key = n + f.hn; sample(C[n], clamp(f.ct * 3.2, 0, 1), T); bd = .035; }
   else if (f.stunT > 0) { key = 'stun'; setClip(f, key); sample(C.stun, (f.at * 1.2) % 1, T); }
-  else if (f.dashT > 0) { key = 'dash'; setClip(f, key); sample(C[wp === 'dagger' || wp === 'bow' ? 'slip' : 'dash'], 1 - f.dashT / .24, T); bd = .05; }
+  else if (f.dashT > 0) { key = 'dash'; setClip(f, key); sample(C[wp === 'long' ? 'dash_long' : wp === 'dagger' || wp === 'bow' ? 'slip' : 'dash'], 1 - f.dashT / .24, T); bd = .05; }
   else if (A) {
     const d = A.d; bd = .075;
     if (A.m) { key = A.m[0] + A.m[1]; setClip(f, A.m[0]); sample(C[A.m[0]], clamp((A.t - A.m[1]) / (A.m[2] - A.m[1]), 0, 1), T); }

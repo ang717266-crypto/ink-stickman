@@ -143,7 +143,7 @@ const SKMAX = 10, skUp = l => l < 2 ? 0 : l < 5 ? 3 : l < 8 ? 4 : 5, skMul = l =
 const Save = {
   d: null,
   fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {}, tal: {}, bag: [], keys: {} }),
-  load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } },
+  load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } const s = this.d.skin; if (s && (s.chen === 'xuan' || s.chen === 'jin')) { if (!s.sheng) s.sheng = s.chen; delete s.chen; } /* 这两款移给凌霄了，穿着的跟过去 */ },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } },
   // 存档码：INK1.内容.校验。钻石、碎片、保底、抽奖记录和皮肤在 Wal 里，不进存档码
   sum: s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); },

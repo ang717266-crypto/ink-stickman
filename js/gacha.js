@@ -18,12 +18,14 @@ const Wal = {
   all: () => Object.keys(SKIN).flatMap(h => Object.keys(SKIN[h]).map(k => h + '.' + k)),
   // 一个池的数据：目标只认这个池的皮肤。记录是历史，皮肤后来换了池也留在当初抽它的那个池里
   tidy(b, q, p, own) { const n = (v, m) => Number.isFinite(v) ? clamp(Math.floor(v), 0, m) : 0, mine = s => typeof s === 'string' && poolOf(s) === p; b.pity = n(q.pity, (POOL[p].pity || PITY) - 1); b.n = n(q.n, 9999999); if (mine(q.aim) && !own.includes(q.aim)) b.aim = q.aim; if (Array.isArray(q.log)) b.log = q.log.filter(e => e && Number.isFinite(e.t) && Number.isFinite(e.c) && (Number.isFinite(e.f) || poolOf(e.s))).slice(0, 200); },
-  clean(q) { const d = this.fresh(), n = (v, b) => Number.isFinite(v) ? clamp(Math.floor(v), 0, b) : 0; if (!q || typeof q !== 'object') return d; d.dia = n(q.dia, BIG); d.frag = n(q.frag, 9999999); if (Array.isArray(q.own)) d.own = this.all().filter(k => q.own.includes(k)); this.tidy(d, q, 'std', d.own); for (const p in d.px) { const b = q.px && q.px[p]; if (b && typeof b === 'object') this.tidy(d.px[p], b, p, d.own); } if (Array.isArray(q.used)) d.used = [...new Set(q.used)].filter(s => /^[0-9a-f]{16}$/.test(s)); if (Array.isArray(q.first)) d.first = [...new Set(q.first)].filter(i => Number.isInteger(i) && i >= 0 && i < STAGE.length); return d; },
+  // 玄龙剑尊、金龙天君从无尘移给了凌霄：拥有、目标和记录跟着改名，不重复发，保底不动。写回时旧名字也留一份，开着老页面也不会丢
+  moved: q => JSON.parse(JSON.stringify(q).replace(/"chen\.(xuan|jin)"/g, '"sheng.$1"')), old: w => ({ ...w, own: [...w.own, ...w.own.filter(s => /^sheng\.(xuan|jin)$/.test(s)).map(s => s.replace('sheng', 'chen'))] }),
+  clean(q) { if (q && typeof q === 'object') q = this.moved(q); const d = this.fresh(), n = (v, b) => Number.isFinite(v) ? clamp(Math.floor(v), 0, b) : 0; if (!q || typeof q !== 'object') return d; d.dia = n(q.dia, BIG); d.frag = n(q.frag, 9999999); if (Array.isArray(q.own)) d.own = this.all().filter(k => q.own.includes(k)); this.tidy(d, q, 'std', d.own); for (const p in d.px) { const b = q.px && q.px[p]; if (b && typeof b === 'object') this.tidy(d.px[p], b, p, d.own); } if (Array.isArray(q.used)) d.used = [...new Set(q.used)].filter(s => /^[0-9a-f]{16}$/.test(s)); if (Array.isArray(q.first)) d.first = [...new Set(q.first)].filter(i => Number.isInteger(i) && i >= 0 && i < STAGE.length); return d; },
   // 每次都先读最新的一份，开着两个页面也不会重复花同一笔钻石
   read() { try { const s = localStorage.getItem(WKEY); if (s) return this.clean(JSON.parse(s)); } catch (e) { } return this.clean(JSON.parse(JSON.stringify(this.d || this.fresh()))); },
   load() { this.d = this.read(); },
   // 在副本上算完，一次写入成功才算数；写失败就什么都没发生
-  tx(fn) { const w = this.read(), r = fn(w); if (!r) return null; try { const s = JSON.stringify(w); localStorage.setItem(WKEY, s); if (localStorage.getItem(WKEY) !== s) return null; } catch (e) { return null; } this.d = w; return r; },
+  tx(fn) { const w = this.read(), r = fn(w); if (!r) return null; try { const s = JSON.stringify(this.old(w)); localStorage.setItem(WKEY, s); if (localStorage.getItem(WKEY) !== s) return null; } catch (e) { return null; } this.d = w; return r; },
   has(h, k) { return !k || this.d.own.includes(h + '.' + k); },
   of(p) { return this.all().filter(k => poolOf(k) === p); },
   left(w = this.d, p = '') { return (p ? this.of(p) : this.all()).filter(k => !w.own.includes(k)); },
