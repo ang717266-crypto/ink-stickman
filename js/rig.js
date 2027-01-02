@@ -120,6 +120,8 @@ const WEAPON = {
     c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 1.5; B(); c.stroke(); c.fillStyle = '#f4f8f8'; c.fill(); c.strokeStyle = '#86c9c9'; c.lineWidth = .9; c.beginPath(); c.moveTo(6, .2); c.lineTo(44, .2); c.stroke();
     c.strokeStyle = PAPER; c.lineWidth = 1; H(); c.stroke(); c.fillStyle = INK; c.fill(); c.strokeStyle = '#9ed6d3'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-10, 0); c.lineTo(-13, 3.4); c.moveTo(-10, 0); c.lineTo(-14.4, 1.2); c.stroke();
   } },
+  // 凌霄的长剑：银白剑身，深铜护手，缠红柄
+  long: { len: 48, d(c, k, look) { lingBlade(c, k); } },
   bow: { len: 6, d() { } },
 fist: { len: 8, both: 1, d() { } },
   dagger: { len: 25, both: 1, d(c, k, look) { if (look && look.shade) return dye(look.shade, () => shadeBlade(c, k, look.shade === 'oni')); edge(c, k, () => { c.moveTo(-5, -1.3); c.lineTo(2.6, -1.3); c.lineTo(2.4, -3.6); c.lineTo(4.4, -3.6); c.lineTo(4.6, -1.8); c.quadraticCurveTo(17, -3.4, 27, 4.6); c.quadraticCurveTo(15, 2.2, 4.6, 2); c.lineTo(4.4, 3.8); c.lineTo(2.4, 3.8); c.lineTo(2.6, 1.3); c.lineTo(-5, 1.3); }); } },
@@ -146,6 +148,7 @@ function drawHead(c, h, look) {
       if (look.robe || look.dragon) { c.beginPath(); c.arc(-9.4, -11.6, 4.3, 0, TAU); c.stroke(); c.fill(); } else { c.beginPath(); c.moveTo(-5.4, -7); c.quadraticCurveTo(-5.5, -14.6, -10.2, -14.2); c.quadraticCurveTo(-15, -12.4, -12, -7.4); c.quadraticCurveTo(-10.4, -4.6, -8, -4.4); c.closePath(); c.stroke(); c.fill(); }
       c.beginPath(); c.moveTo(6.6, -6.2); c.quadraticCurveTo(1.6, -11.4, -4, -9.6); c.quadraticCurveTo(-10.2, -7.2, -10, .4); c.quadraticCurveTo(-9.9, 4.6, -7.4, 7.4); c.quadraticCurveTo(-6.6, 2.6, -3.8, .2); c.quadraticCurveTo(-3.2, 4.4, -1.4, 7.6); c.quadraticCurveTo(-1.6, 0, 1.2, -3.2); c.quadraticCurveTo(3.4, -5.4, 6.6, -6.2); c.closePath(); c.stroke(); c.fill();
       c.strokeStyle = look.sash; c.lineWidth = 2.3; c.beginPath(); c.moveTo(-9.6, -5.2); c.lineTo(-4.8, -9); c.stroke(); if (look.dragon) dragonPin(c, look.dragon); break;
+    case 'ling': lingHair(c, sw); break;
     case 'mane': c.beginPath(); c.moveTo(x + 8, y - 4); c.quadraticCurveTo(x + 4, y - 16, x - 3, y - 19); c.lineTo(x - 3, y - 13); c.quadraticCurveTo(x - 9, y - 19, x - 16, y - 17); c.lineTo(x - 11, y - 10); c.quadraticCurveTo(x - 18, y - 11, x - 24, y - 5); c.lineTo(x - 15, y - 2); c.quadraticCurveTo(x - 22, y + 3, x - 22, y + 11); c.quadraticCurveTo(x - 12, y + 10, x - 3, y + 7); c.closePath(); c.fill(); c.fillStyle = look.col; poly(c, x + 8.6, y + 1, x + 15, y + 4, x + 8, y + 5); break;
     case 'ox': for (const m of [-1, 1]) { c.beginPath(); c.moveTo(x + m * 5, y - 5); c.quadraticCurveTo(x + m * 19, y - 4, x + m * 20, y - 21); c.quadraticCurveTo(x + m * 13, y - 13, x + m * 1, y - 9); c.closePath(); c.fill(); } poly(c, x + 2, y - 3, x + 13, y + 2, x + 12, y + 8, x + 3, y + 8); c.strokeStyle = look.col; c.lineWidth = 1.5; c.beginPath(); c.arc(x + 11.5, y + 8, 2.6, 0, TAU); c.stroke(); break;
     case 'plume': phxHead(c, look.phx); break;
@@ -178,7 +181,7 @@ function drawBody(c, j, p, look, o = {}) {
   // 全身并成一个轮廓：先描一圈细光，再整体填黑，内部不会露出接缝
   const nx = Math.cos(p.to + p.rot), ny = Math.sin(p.to + p.rot), tl = (p.bn || 0) * 4 * boneOf(look).tor, at = (u, f) => { f += tl * Math.max(0, u * (1 - u)); return [lerp(j.hip.x, j.sh.x, u) + nx * f, lerp(j.hip.y, j.sh.y, u) + ny * f]; };
   const foot = (f, kn, ft) => { const a = Math.atan2(f.y - kn.y, f.x - kn.x) - Math.PI / 2, q = lerp(a * .55 * clamp((-1.5 - f.y) / 6, 0, 1), (ft || 0) + p.rot, p.pw || 0), C = Math.cos(q), S = Math.sin(q), fc = p.tc || 1, Z = z * (look.hero ? 1.2 : 1.08), m = (x, y) => [f.x + (x * fc * C - (y - 2.2) * S) * Z, f.y + .7 * z + (x * fc * S + (y - 2.2) * C) * Z], w = B.an; c.moveTo(...m(-w * .8, -1.6)); c.lineTo(...m(w, -1.9)); c.quadraticCurveTo(...m(w + 1.6, -.1), ...m(5.8, .7)); c.quadraticCurveTo(...m(8.8, 1.3), ...m(8.4, 2.2)); c.lineTo(...m(-w - .6, 2.2)); c.quadraticCurveTo(...m(-w - 1.5, .8), ...m(-w * .8, -1.6)); c.closePath(); };
-  const robe = look.robe && robeShape(j, p, at);
+  const robe = look.robe && robeShape(j, p, at); if (look.ling) lingBack(c, j, p, at, o.solid);
   if (robe) robeBack(c, robe, o.solid); if (look.mail) mailBack(c, j, p, at, o.solid); if (look.shade) shadeBack(c, j, p, at, o.solid, look.shade); if (look.blaze) blazeBack(c, j, p, at, o.solid); if (look.dragon) dragonBack(c, j, p, at, o.solid, look.dragon); if (look.phx) phxBack(c, j, p, at, o.solid, look.phx, B);
   c.beginPath();
   limb(c, j.sB, j.eB, j.hB, B.up * z, B.el * z, B.wr * z); blob(c, j.hB.x, j.hB.y, (B.fi || B.wr * 1.28) * z);
@@ -195,10 +198,11 @@ function drawBody(c, j, p, look, o = {}) {
   if (robe) robeFront(c, robe, j, p, at, o.solid, ink, arm); if (look.mail) mailFront(c, j, p, at, B, o.solid, arm, ink); if (look.shade) shadeFront(c, j, p, at, B, o.solid, arm, ink, look); if (look.blaze) { blazeFront(c, j, p, at, B, o.solid, arm, ink, look, o.lit || 0); if (!o.solid) { c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); } }
   if (look.phx) { phxFront(c, j, p, at, B, o.solid, arm, ink, look); c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); }
   if (look.dragon) { dragonFront(c, j, p, at, B, o.solid, arm, ink, look); c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); }
+  if (look.ling) lingFront(c, j, p, at, B, o.solid, arm, ink);
   if (!o.solid) {
     const band = (u0, u1, w, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(...at(u0, -w - .3)); c.quadraticCurveTo(...at(u0 - .03, 0), ...at(u0, w - .3)); c.lineTo(...at(u1, w - .5)); c.quadraticCurveTo(...at(u1 - .03, 0), ...at(u1, -w - .5)); c.closePath(); c.fill(); };
     if (look.sash && !robe && !look.dragon) { band(.07, .27, B.wa + 1.5, look.sash); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = .6; c.beginPath(); c.moveTo(...at(.17, -B.wa - 1)); c.lineTo(...at(.16, B.wa + .6)); c.stroke(); }
-    if (look.wraps) for (const [e, h] of [[j.eB, j.hB], [j.eF, j.hF]]) { c.beginPath(); cap(c, { x: lerp(e.x, h.x, .36), y: lerp(e.y, h.y, .36) }, { x: lerp(e.x, h.x, .86), y: lerp(e.y, h.y, .86) }, B.el * 1.06, B.wr * 1.16); c.fillStyle = look.cc; c.fill(); c.strokeStyle = 'rgba(20,6,4,.55)'; c.lineWidth = .7; const qx = -(h.y - e.y), qy = h.x - e.x, d = Math.hypot(qx, qy) || 1; c.beginPath(); for (const u of [.44, .6, .76]) { const x = lerp(e.x, h.x, u), y = lerp(e.y, h.y, u), v = lerp(e.x, h.x, u + .07), w = lerp(e.y, h.y, u + .07), r = B.el * .95; c.moveTo(x + qx / d * r, y + qy / d * r); c.lineTo(v - qx / d * r, w - qy / d * r); } c.stroke(); c.fillStyle = ink; c.beginPath(); blob(c, h.x, h.y, B.fi); c.fill(); }
+    if (look.wraps) for (const [e, h] of [[j.eB, j.hB], [j.eF, j.hF]]) { c.beginPath(); cap(c, { x: lerp(e.x, h.x, .36), y: lerp(e.y, h.y, .36) }, { x: lerp(e.x, h.x, .86), y: lerp(e.y, h.y, .86) }, B.el * 1.06, B.wr * 1.16); c.fillStyle = look.wrapc || look.cc; c.fill(); c.strokeStyle = 'rgba(20,6,4,.55)'; c.lineWidth = .7; const qx = -(h.y - e.y), qy = h.x - e.x, d = Math.hypot(qx, qy) || 1; c.beginPath(); for (const u of [.44, .6, .76]) { const x = lerp(e.x, h.x, u), y = lerp(e.y, h.y, u), v = lerp(e.x, h.x, u + .07), w = lerp(e.y, h.y, u + .07), r = B.el * .95; c.moveTo(x + qx / d * r, y + qy / d * r); c.lineTo(v - qx / d * r, w - qy / d * r); } c.stroke(); c.fillStyle = ink; c.beginPath(); blob(c, h.x, h.y, B.fi); c.fill(); }
     if (look.mail) pauldron(c, j.sF, j.eF, p.rot + p.to); // 肩甲压在胸甲上，战巾再压在肩甲上
     if (look.shade) shadePad(c, j.sF, j.eF, p.rot + p.to, 0, look.shade);
     if (look.shade) { if (look.shade === 'shade') wearScarf(c, at, p, 'shade'); c.fillStyle = ink; c.beginPath(); blob(c, j.head.x, j.head.y, hr); c.fill(); }

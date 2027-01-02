@@ -142,4 +142,4 @@ function tenWave(f) {
   s.onHit = t => { fx('tenhit', f, { x: t.x, y: t.y + 50 * t.s, dir: s.dir, life: .7, back: f.look.dragon ? 1 : 0 }); s.stop = .03; /* 只有第一下重顿，后面的不拖节奏 */ if (!s.fl) { s.fl = 1; flash('#f4fffb', .16); } Snd.play('bighit'); shake(10); };
 }
 // 每个技能全部命中同一个敌人时的总伤害倍率（面板上显示的伤害 = 攻击 × 倍率 × 等级加成）。改了招式里的 m 要同步改这里
-const SKDMG = { yue: [2.5, 2, 7.75, 9], yu: [2.4, 4.6, 3, 9.5], quan: [3.3, 2.3, 3.85, 11.4], ye: [2.7, 6, 2.8, 9.42], chen: [3, 0, 3.9, 9.5] }, skDmg = (h, i, l = Save.sk(h, i)) => Math.round(heroStat(h).atk * SKDMG[h][i] * skMul(l) * (1 + Tal.val(h).sk));
+const SKDMG = { yue: [2.5, 2, 7.75, 9], yu: [2.4, 4.6, 3, 9.5], quan: [3.3, 2.3, 3.85, 11.4], ye: [2.7, 6, 2.8, 9.42], chen: [3, 0, 3.9, 9.5], sheng: [3.6, 3.5, 0, 9.5] }, skDmg = (h, i, l = Save.sk(h, i)) => Math.round(heroStat(h).atk * SKDMG[h][i] * skMul(l) * (1 + Tal.val(h).sk));

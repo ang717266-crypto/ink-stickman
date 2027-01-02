@@ -156,6 +156,7 @@ const Save = {
     for (const h of H) if (Array.isArray((q.sk || {})[h])) d.sk[h] = [0, 1, 2, 3].map(i => n(q.sk[h][i], 1, 10));
     for (const h of H) { const a = Tal.clean(h, (q.tal || {})[h], d.lv); if (a) d.tal[h] = a; }
     if (Array.isArray(q.team)) { const t = [...new Set(q.team.filter(h => H.includes(h)))].slice(0, 3); if (t.length) d.team = t; }
+    { const a = KB.clean(q.kb); if (a) d.kb = a; }
     for (const o of ['p', 'l']) for (const k of PADS) { const v = ((q.keys || {})[o] || {})[k]; if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) (d.keys[o] = d.keys[o] || {})[k] = [clamp(v[0], 0, 1), clamp(v[1], 0, 1), clamp(v[2], ...KSIZE)]; }
     for (const s of ['wp', 'ar', 'ch']) { const g = (q.gear || {})[s]; if (g) d.gear[s] = Gear.clean(g, s); }
     if (Array.isArray(q.bag)) d.bag = q.bag.slice(0, BAGMAX).map(g => g && Gear.clean({ ...g, e: 0 }, g.s)).filter(Boolean);

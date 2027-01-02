@@ -51,7 +51,7 @@ function breathe(name, src, k) {
     h.bn += mm.bn * .6; return h; });
 }
 breathe('idle_gsword', 'Sword_Idle', 1.5); breathe('guard_gsword', 'Sword_Idle', 2.2);
-breathe('idle_jian', 'Idle_Loop', 1.1); breathe('idle_bow', 'Idle_Loop', 1.2); breathe('idle_fist', 'Idle_Loop', 2.4); breathe('idle_dagger', 'Crouch_Idle_Loop', 1.6);
+breathe('idle_jian', 'Idle_Loop', 1.1); breathe('idle_long', 'Sword_Idle', 1.3); breathe('idle_bow', 'Idle_Loop', 1.2); breathe('idle_fist', 'Idle_Loop', 2.4); breathe('idle_dagger', 'Crouch_Idle_Loop', 1.6);
 const LOOP = (n, src, o) => M(n, [[0, src, 0], [1, src, MOCAP[src].d]], { lin: 1, flip: false, ...o });
 LOOP('idle_mob', 'Zombie_Idle_Loop', { flip: undefined, mix: { armF: .55, sword: 1, armB: .3 }, noY: 1 });
 LOOP('stun', 'Zombie_Idle_Loop', { flip: undefined, amp: ['Zombie_Idle_Loop', 0, 3], mix: { armF: .8, armB: .8, hd: .8 }, noY: 1 });
@@ -161,6 +161,7 @@ function runPose(f, out) {
   if (wp === 'bow' || wp === 'ebow') arm((wk ? .25 : .5) + .2 * s, .7, 1 + .15 * s);
   if (wp === 'gsword' || wp === 'halberd') { out.to += wk ? .05 : .1; arm(wk ? -.5 + s * .12 : -.72 + s * .14, .22, wk ? -.84 + s * .05 : -1.12 + s * .07); }
   if (wp === 'jian') { if (wk) { arm(.28 + s * .1, .12, .68 + s * .05); off(-.5 - s * .12, .5); } else { out.to += .12; arm(-.78 + s * .1, .1, -1.24 + s * .05); off(.1 - s * .5, .75); } }
+  if (wp === 'long') { if (wk) { arm(.38 + s * .1, .3, .98 + s * .05); off(-.3 - s * .2, .6); } else { out.to += .2; out.hd -= .12; arm(-.7 + s * .12, .14, -1.3 + s * .06); off(.15 - s * .6, .8); } }
   if (wp === 'hammer') { arm(.8 + s * .06, 1.3, 4 + s * .04); out.g = 1; }
   if (wp === 'spear') { arm(.25 + s * .1, .9, 1.75 + s * .04); out.g = 1; }
   if (wp === 'club' || wp === 'sshield') { arm(.9 + s * .18, 1.1, 2.9 + s * .16); if (wp === 'sshield') off(.5, 1); }
@@ -190,3 +191,8 @@ const MIXC = { arms: 1, x: 1, y: 1, rot: 1, to: .88, hd: 1, legs: .85, g: 1, s: 
 M('c1', [[0, 'Sword_Regular_B', .02], [.24, 'Sword_Regular_B', .17], [.4, 'Sword_Regular_B', .262], [.66, 'Sword_Regular_B', .38], [1, 'Sword_Regular_B_Rec', .2]], { mix: MIXC });
 M('c2', [[0, 'Sword_Regular_A', .08], [.22, 'Sword_Regular_A', .17], [.4, 'Sword_Regular_A', .26], [.66, 'Sword_Regular_A', .36], [1, 'Sword_Regular_A_Rec', .2]], { mix: MIXC });
 M('c3', [[0, 'Sword_Dash', .1], [.24, 'Sword_Dash', .22], [.395, 'Sword_Dash', .33], [.7, 'Sword_Dash', .4], [1, 'Sword_Dash', .9]], { mix: MIXC });
+// 剑圣·凌霄
+M('y1', [[0, 'Sword_Attack', .1], [.2, 'Sword_Attack', .31], [.39, 'Sword_Attack', .46], [.66, 'Sword_Attack', .6], [1, 'Sword_Attack', .84]], { mix: MIXC });
+M('y2', [[0, 'Sword_Regular_A', .08], [.2, 'Sword_Regular_A', .17], [.39, 'Sword_Regular_A', .26], [.66, 'Sword_Regular_A', .36], [1, 'Sword_Regular_A_Rec', .2]], { mix: MIXC });
+M('y3', [[0, 'Sword_Regular_B', .02], [.22, 'Sword_Regular_B', .17], [.4, 'Sword_Regular_B', .262], [.66, 'Sword_Regular_B', .38], [1, 'Sword_Regular_B_Rec', .2]], { mix: MIXC });
+M('y5', [[0, 'Sword_Dash', .1], [.24, 'Sword_Dash', .22], [.4, 'Sword_Dash', .33], [.7, 'Sword_Dash', .4], [1, 'Sword_Dash', .9]], { mix: MIXC });

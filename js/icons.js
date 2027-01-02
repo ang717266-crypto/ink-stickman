@@ -68,6 +68,16 @@ const ICON = {
     (g, k, a, b) => { brush(g, linePts(4, 72, 84, 66, 3, 24), 9, k, 3, { dry: 3, peak: .9 }); brush(g, linePts(6, 71, 84, 66, 3, 24), 4, a, 4, { dry: 0, peak: .9 }); for (const y of [58, 84]) brush(g, linePts(8, y, 50, y - 2, 2, 12), 2.4, k, y, { dry: 4, peak: .8 }); const q = arcPts(50, 46, 40, 34, 1, -2.95, 34); brush(g, q, 14, k, 5, { dry: 1, peak: .8 }); brush(g, q, 9, a, 6, { dry: 0, peak: .8 }); brush(g, q, 3.6, '#fff', 7, { dry: 0, peak: .8 }); shape(g, k, () => { g.moveTo(4, 24); g.lineTo(27, 29); g.lineTo(9, 52); }); shape(g, '#fff', () => { g.moveTo(9, 29); g.lineTo(21, 31.5); g.lineTo(11.5, 43); }); },
     // 万剑归一：一道巨大的月牙剑波往前飞
     (g, k, a, b) => { for (const [y, x, w] of [[22, 40, 4], [36, 52, 6], [50, 56, 7], [64, 52, 6], [78, 40, 4]]) { brush(g, linePts(2, y, x, y, 1, 14), w, k, y, { dry: 4, peak: .8 }); brush(g, linePts(8, y, x, y, 1, 14), w * .4, '#fff', y + 1, { dry: 1, peak: .8 }); } const m = (x0, r, c0, x1, r1) => shape(g, c0, () => { g.arc(x0, 50, r, -1.35, 1.35); g.quadraticCurveTo(x1, 50, x0 + Math.cos(-1.35) * r, 50 + Math.sin(-1.35) * r); }); m(44, 50, k, 74); m(44, 45.5, a, 76); m(45, 41.5, '#fffef4', 86); }
+  ],
+  sheng: [
+    // 阿尔法突袭：几道折返的剑光串起来
+    (g, k, a, b) => { const P = [[6, 80], [84, 62], [16, 40], [92, 16]]; for (let i = 0; i < 3; i++) { const q = linePts(...P[i], ...P[i + 1], i % 2 ? 5 : -5, 20); brush(g, q, 13, k, i + 3, { dry: 2, peak: .9 }); brush(g, q, 8, a, i + 4, { dry: 0, peak: .9 }); brush(g, q, 3.2, '#fff', i + 5, { dry: 0, peak: .9 }); } at2(g, 78, 25, 1.06, .74, () => SHAPE.jian(g, k, '#f4f2ea')); },
+    // 双斩：附魔的剑和两道交叉的剑弧
+    (g, k, a, b) => { for (const [x, y, r0, r1, s] of [[22, 54, -1.35, .75, 3], [26, 50, 1.45, -.65, 6]]) { const q = arcPts(x, y, 62, 48, r0, r1, 30); brush(g, q, 17, k, s, { dry: 1, peak: 1 }); brush(g, q, 11, a, s + 1, { dry: 0, peak: 1 }); brush(g, q, 4.6, '#fff', s + 2, { dry: 0, peak: 1 }); } at2(g, 34, 50, .38, 1, () => SHAPE.jian(g, k, b)); },
+    // 迅捷提速：往前冲的剑，后面拖着风
+    (g, k, a, b) => { for (const [y, x, w] of [[20, 52, 5], [36, 40, 8], [52, 30, 6], [70, 42, 8], [86, 56, 5]]) { brush(g, linePts(3, y, x + 20, y - 3, 3, 16), w, k, y, { dry: 4, peak: .85 }); brush(g, linePts(9, y, x + 14, y - 3, 3, 16), w * .42, '#fff', y + 1, { dry: 0, peak: .85 }); } for (const x of [30, 52, 74]) brush(g, [...linePts(x, 22, x + 18, 50, 0, 8), ...linePts(x + 18, 50, x, 78, 0, 8)], 9, x > 60 ? k : a, x, { dry: 1, peak: .8 }); },
+    // 前冲·剑花：交织成花的剑光
+    (g, k, a, b) => { for (let i = 0; i < 4; i++) { const t = i * Math.PI / 4 + .2, C = Math.cos(t), S = Math.sin(t), q = arcPts(0, 0, 47, 16, .3, 6.2, 44).map(([x, y]) => [50 + x * C - y * S, 50 + x * S + y * C]); brush(g, q, 9, k, i + 2, { dry: 1, peak: .8 }); brush(g, q, 4.6, '#fff3cf', i + 5, { dry: 0, peak: .8 }); } g.fillStyle = k; blob2(g, 50, 50, 9); g.fillStyle = '#fff'; blob2(g, 50, 50, 6); }
   ]
 };
 const iconC = {};
@@ -77,7 +87,7 @@ function skillIcon(h, i, size = 128) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), H = HERO[h], ult = H.sk[i].ult, lk = lookOf(h), col = lk.col; g.scale(size / 100, size / 100); g.lineJoin = 'round';
   g.save(); g.beginPath(); g.arc(50, 50, 48, 0, TAU); g.clip(); const r = g.createRadialGradient(44, 38, 6, 50, 50, 56);
   if (ult) { r.addColorStop(0, '#fff3d2'); r.addColorStop(.45, col); r.addColorStop(1, '#1a1012'); } else { r.addColorStop(0, '#fff8e6'); r.addColorStop(.72, '#f0dcb4'); r.addColorStop(1, '#d3b681'); } g.fillStyle = r; g.fillRect(0, 0, 100, 100);
-  g.fillStyle = paper(g); g.fillRect(0, 0, 100, 100); g.translate(50, 50); g.scale(.84, .84); g.translate(-50, -50); ICON[h][i](g, INK, ult ? lk.cc : col, ult ? '#fff3cf' : { yue: '#f6cf6c', yu: '#8fded6', quan: '#ffc25c', ye: '#cdbdf2', chen: '#dff6f6' }[h]); g.restore();
+  g.fillStyle = paper(g); g.fillRect(0, 0, 100, 100); g.translate(50, 50); g.scale(.84, .84); g.translate(-50, -50); ICON[h][i](g, INK, ult ? lk.cc : col, ult ? '#fff3cf' : { yue: '#f6cf6c', yu: '#8fded6', quan: '#ffc25c', ye: '#cdbdf2', chen: '#dff6f6', sheng: '#ffd98a' }[h]); g.restore();
   brush(g, arcPts(50, 50, 46.5, 46.5, -1.2, TAU - 1.5, 46), 3.6, INK, i + 3, { dry: 2, peak: .5 }); g.strokeStyle = INK; g.lineWidth = 2.2; g.beginPath(); g.arc(50, 50, 47.4, 0, TAU); g.stroke();
   return iconC[key] = c;
 }

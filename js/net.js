@@ -1,7 +1,7 @@
 // 联机闯关：两个人、一间房。房主跑敌人和关卡，每个人只管自己的英雄。
 // 谁挨打谁算：打到敌人由房主算，打到英雄由那位玩家自己算，所以自己的操作没有延迟。
 // 两边只交换外观和战斗数值。存档、钻石、碎片、抽奖和兑换记录从不发出去，奖励各自在本机结算。
-const NETV = 1, NET_URL = 'https://zaywifdclwlgnjpctcud.supabase.co', NET_KEY = 'sb_publishable_wES3sdXK7GdFmIVDKezznw_2w7iqKD8', WEB = 'https://ang717266-crypto.github.io/ink-stickman/'; // Supabase 项目网址和公开密钥（本来就是放在网页里的，不是密码）。项目里没有任何数据表，只用它转发房间消息。留空就不显示联机入口
+const NETV = 2, NET_URL = 'https://zaywifdclwlgnjpctcud.supabase.co', NET_KEY = 'sb_publishable_wES3sdXK7GdFmIVDKezznw_2w7iqKD8', WEB = 'https://ang717266-crypto.github.io/ink-stickman/'; // Supabase 项目网址和公开密钥（本来就是放在网页里的，不是密码）。项目里没有任何数据表，只用它转发房间消息。留空就不显示联机入口
 const nv = (v, a, b, d = a) => Number.isFinite(v) ? clamp(v, a, b) : d, n1 = v => Math.round((v || 0) * 10) / 10, n2 = v => Math.round(Math.max(0, v || 0) * 100) / 100;
 
 // 连接：先走服务器转发，两台设备能直接互连就换成直连
@@ -46,8 +46,8 @@ const Link = {
 };
 
 const ACT = { // 招式和短名互换，网络上只传短名
-  key(f) { const d = f.act.d, D = f.D; let i; if (!f.team) { if (d === D.air) return 'r'; for (const [k, L] of [['s', D.sk], ['c', D.combo], ['k', D.combo2 || []]]) if ((i = L.indexOf(d)) >= 0) return k + i; return ''; } return Object.keys(D.acts).find(k => D.acts[k] === d) || ''; },
-  get(f, k) { const D = f.D; if (typeof k !== 'string') return null; if (f.team) return Object.hasOwn(D.acts, k) ? D.acts[k] : null; if (k === 'r') return D.air; const L = { s: D.sk, c: D.combo, k: D.combo2 }[k[0]]; return L && L[+k.slice(1)] || null; }
+  key(f) { const d = f.act.d, D = f.D; let i; if (!f.team) { if (d === D.air) return 'r'; if (d === D.dbl) return 'x'; for (const [k, L] of [['s', D.sk], ['c', D.combo], ['k', D.combo2 || []]]) if ((i = L.indexOf(d)) >= 0) return k + i; return ''; } return Object.keys(D.acts).find(k => D.acts[k] === d) || ''; },
+  get(f, k) { const D = f.D; if (typeof k !== 'string') return null; if (f.team) return Object.hasOwn(D.acts, k) ? D.acts[k] : null; if (k === 'r') return D.air; if (k === 'x') return D.dbl || null; const L = { s: D.sk, c: D.combo, k: D.combo2 }[k[0]]; return L && L[+k.slice(1)] || null; }
 };
 
 const Net = {
@@ -257,7 +257,7 @@ const Net = {
   solo() {
     if (!W.net) return; const m = W.heroes[W.lead]; this.leave(); W.net = 0; W.paused = 0; W.heroes = [m]; W.lead = 0; UI.lead = -1; for (const f of W.foes) { f.ns = null; f.cdT = Math.max(f.cdT || 0, .6); } if (m.dead) regroup(m, clamp(m.x, W.x0 + 60, W.x1 - 60) + 30); UI.buildTeam(); UI.syncLead();
   },
-  menu() { if (this.hold) return; $('modal').hidden = false; $('box').innerHTML = `<h2>联机中</h2><p>联机时战斗不会暂停。<br>队友倒下后，站到身边 3 秒可以救起来。</p><div class="row"><button class="btn" data-n="leave">退出房间</button><button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button><button class="btn hot" data-n="close">继续</button></div>`; },
+  menu() { if (this.hold) return; $('modal').hidden = false; $('box').innerHTML = `<h2>联机中</h2><p>联机时战斗不会暂停。<br>队友倒下后，站到身边 3 秒可以救起来。</p><div class="row"><button class="btn" data-n="leave">退出房间</button><button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button>${Input.kb ? '<button class="btn" data-kb="open">键位</button>' : ''}<button class="btn hot" data-n="close">继续</button></div>`; },
   // ---------- 画面 ----------
   draw(c) {
     const m = W.heroes[W.lead], p = this.pup(), w = W.cam.vw / 2; c.textAlign = 'center';

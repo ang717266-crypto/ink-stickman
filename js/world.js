@@ -135,7 +135,7 @@ function damage(src, t, o, dir) {
   return true;
 }
 // 打击反馈：顿帧、镜头朝受力方向一顿、按武器区分的伤口和声音、挨打的人整个身子被带动
-const KIND = { gsword: 'cut', jian: 'cut', dagger: 'cut', halberd: 'cut', fblade: 'cut', spear: 'pierce', bow: 'pierce', ebow: 'pierce' };
+const KIND = { gsword: 'cut', jian: 'cut', long: 'cut', dagger: 'cut', halberd: 'cut', fblade: 'cut', spear: 'pierce', bow: 'pierce', ebow: 'pierce' };
 function hitFx(src, t, o, dir, big, px, mid) {
   const lead = W.heroes[W.lead], mine = src === lead, me = t === lead, near = mine || me || o.stop > .05, kd = o.kind === 'star' ? 'cut' : o.kind === 'ice' || o.kind === 'arrow' ? 'pierce' : KIND[src.look.wp] || 'punch', col = t.team ? src.look.col : '#e0402c', y = mid + rnd(-10, 12), r = (big ? 62 : 38) * (o.light ? .8 : 1) * Math.sqrt(t.s);
   let a = o.cut; if (a === undefined && kd === 'cut' && src.trail && src.trail.length > 3) { const q = src.trail, m = q[q.length - 1], n = q[q.length - 4]; a = Math.atan2(-(m[1] - n[1]), (m[0] - n[0]) * dir); } if (a === undefined) a = rnd(-.5, .5);
@@ -188,7 +188,7 @@ const RAR = [['凡品', '#b9b3ab'], ['良品', '#4fd67a'], ['珍品', '#4aa8ff']
 
 // ---------- 动作执行 ----------
 function setClip(f, n) { if (f.clip !== n) { f.clip = n; f.ct = 0; } }
-function start(f, d, sk) { f.act = { d, t: 0, i: 0, sk: sk || 0, i0: uid++ }; f.trail.length = 0; f.clip = ''; setClip(f, d.multi ? d.multi[0][0] : d.clip); if (W.net) Net.onStart(f); }
+function start(f, d, sk) { f.act = { d, t: 0, i: 0, sk: sk || 0, i0: uid++ }; f.trail.length = 0; f.clip = ''; setClip(f, d.multi ? d.multi[0][0] : d.clip); if (!sk) shCount(f, d); if (W.net) Net.onStart(f); }
 function switchTo(i, force) {
   if (W.net) return;
   const h = W.heroes[i]; if (!h || h.dead || i === W.lead || (!force && W.swCd > 0)) return; const o = W.heroes[W.lead];
@@ -215,6 +215,7 @@ function tryAttack(f) {
   if (f.stunT > 0 || f.downT > 0 || f.hurtT > 0 || f.dashT > 0 || f.act) return;
   if (f.ctl.mx) f.dir = Math.sign(f.ctl.mx); else { const t = nearest(f, f.D.rng + 60); if (t) f.dir = Math.sign(t.x - f.x) || f.dir; }
   if (f.y > 2) { f.flip = 0; start(f, f.D.air); if (f.D.air.float) f.vy = Math.max(f.vy, 90); return; }
+  if (shReady(f)) { start(f, f.D.dbl); f.combo = 99; f.comboT = 1; return; }
   if (!f.set || f.comboT <= 0 || f.combo >= f.set.length) { f.combo = 0; f.alt = !f.alt; f.set = f.alt ? f.D.combo : f.D.combo2 || f.D.combo; } const c = f.set; start(f, c[f.combo++]); f.comboT = 1;
 }
 
@@ -232,8 +233,8 @@ function stepFighter(f, dt) {
   else if (f.stunT > 0) f.vx *= Math.exp(-dt * 10);
   else if (f.dashT > 0) { f.dashT -= dt; f.vx = f.dir * 620; f.gT = (f.gT || 0) - dt; if (f.gT <= 0) { ghost(f); f.gT = .04; } if (f.dashT <= 0) f.vx = f.dir * 180; }
   else if (f.act) {
-    const A = f.act, d = A.d; A.t += dt; f.vx *= Math.exp(-dt * 14);
-    if (d.mv && A.t > d.mv[0] && A.t < d.mv[1]) f.vx = d.mv[2] * f.dir * (d.combo ? 1 : 1);
+    const A = f.act, d = A.d, ar = A.sk ? 1 : atkRate(f); A.t += dt * ar; f.vx *= Math.exp(-dt * 14); // ar：疾风剑意只加快普攻
+    if (d.mv && A.t > d.mv[0] && A.t < d.mv[1]) f.vx = f.D.dbl && !A.sk && foes(f).some(t => !t.dead && (t.x - f.x) * f.dir > -8 && (t.x - f.x) * f.dir < 34 + 12 * t.s && low(t) < 90) ? 0 : d.mv[2] * f.dir * ar; // 凌霄贴到敌人身前就不再往前挤，连招一直粘在身上
     if (d.free && ctl.mx) { f.vx = ctl.mx * 190; }
     if (d.leap && A.t > d.leap[0] && A.t < d.leap[1]) { const t = nearest(f); if (A.tx === undefined) A.tx = clamp(t ? t.x : f.x, W.x0 + 50, W.x1 - 50); f.vx = (A.tx - f.x) * 4; f.y = Math.sin((A.t - d.leap[0]) / (d.leap[1] - d.leap[0]) * Math.PI) * 210; f.vy = 0; }
     if (d.trailBody) { f.gT = (f.gT || 0) - dt; if (f.gT <= 0 && Math.abs(f.vx) > 250) { ghost(f); f.gT = .035; } }
@@ -246,7 +247,7 @@ function stepFighter(f, dt) {
       else if (!A.sk && !f.team && A.i >= d.ev.length && ctl.mx && A.t > d.dur * .7) f.act = null;
     }
   } else {
-    const sp = (f.msp ?? f.D.sp) * (ctl.sp || 1) * (f.mslow > W.t ? .5 : 1); /* mslow：天罚剑阵减速，只影响移动 */ f.vx = lerp(f.vx, ctl.mx * sp, 1 - Math.exp(-dt * (f.y > 2 ? 7 : 18))); if (ctl.mx && !ctl.back) f.dir = Math.sign(ctl.mx); run = Math.abs(f.vx) > 22;
+    const sp = (f.msp ?? f.D.sp) * (ctl.sp || 1) * (f.mslow > W.t ? .5 : 1) * (galeOn(f) ? 1.2 : 1); /* mslow：天罚剑阵减速，只影响移动 */ f.vx = lerp(f.vx, ctl.mx * sp, 1 - Math.exp(-dt * (f.y > 2 ? 7 : 18))); if (ctl.mx && !ctl.back) f.dir = Math.sign(ctl.mx); run = Math.abs(f.vx) > 22;
   }
   // 重力
   const leaping = f.act && f.act.d.leap;
@@ -260,9 +261,9 @@ function stepFighter(f, dt) {
   f.run = run; if (run) { f.gait = gaitOf(f); f.ph += dt * TAU / cadence(f) * (ctl.back ? -1 : 1); }
   anim(f, dt);
 }
-const JUMPW = { halberd: { aF: .55, w: 1.35 }, fist: { aF: -.5, eF: .9, aB: .8, eB: 1 } }, OWN = { gsword: 1, bow: 1, jian: 1, fist: 1, dagger: 1 };
+const JUMPW = { halberd: { aF: .55, w: 1.35 }, fist: { aF: -.5, eF: .9, aB: .8, eB: 1 } }, OWN = { gsword: 1, bow: 1, jian: 1, long: 1, fist: 1, dagger: 1 };
 // 二段跳：每把兵器翻法不同。turn 是翻几圈（负数是后空翻），yaw 是直立旋身
-const FLIP = { gsword: { t: .5, turn: 1 }, bow: { t: .5, turn: -1 }, fist: { t: .44, turn: 1 }, dagger: { t: .5, turn: 2 }, jian: { t: .5, yaw: 1 } };
+const FLIP = { gsword: { t: .5, turn: 1 }, bow: { t: .5, turn: -1 }, fist: { t: .44, turn: 1 }, dagger: { t: .5, turn: 2 }, jian: { t: .5, yaw: 1 }, long: { t: .48, turn: 1 } };
 const mixTo = (T, o, k) => { if (k > 0) for (const n in o) T[n] = lerp(T[n], o[n], k); };
 // 腾空姿势：蹬地、收腿、展开、伸脚找地，由速度和离地时间连续决定
 const PUSH = { lF: .22, kF: .12, lB: -.5, kB: .04 }, REACH = { lF: .55, kF: .3, lB: -.12, kB: .26 };
@@ -285,7 +286,7 @@ function yawOf(A) {
 function anim(f, dt) {
   const T = f.tgt, wp = f.look.wp, A = f.act; let key, bd = .12;
   const guard = (wp === 'gsword' || wp === 'halberd') && W.foes.length && W.mode !== 'home' && W.mode !== 'show';
-  const id = guard ? 'guard_gsword' : { gsword: 'idle_gsword', bow: 'idle_bow', fist: 'idle_fist', dagger: 'idle_dagger', jian: 'idle_jian', halberd: 'idle_gsword' }[wp] || 'idle_mob';
+  const id = guard ? 'guard_gsword' : { gsword: 'idle_gsword', bow: 'idle_bow', fist: 'idle_fist', dagger: 'idle_dagger', jian: 'idle_jian', long: 'idle_long', halberd: 'idle_gsword' }[wp] || 'idle_mob';
   if (f.land > 0) f.land -= dt;
   if (f.downT > 0) {
     if (f.downT < .34) { key = 'getup'; if (f.clip !== key) f.gu = f.downT; setClip(f, key); sample(C.getup, 1 - f.downT / Math.max(.05, f.gu), T); T.w = T.aF + .9; T.wf = 1; bd = .06; }
@@ -379,7 +380,7 @@ function aiHero(f, idx, dt) {
   for (const s of W.shots) if (s.team !== f.team && s.y < 40 && Math.abs(s.x - f.x) < 80 && (f.x - s.x) * s.vx > 0 && Math.random() < .09) tryJump(f);
   if (f.ai <= 0 && !f.act) {
     f.ai = rnd(.25, .7); const near = foes(f).filter(e => Math.abs(e.x - f.x) < 200).length;
-    const R = { yue: [90, 150, 80, 250], yu: [420, 150, 80, 300], quan: [60, 170, 200, 110], ye: [190, 260, 300, 300], chen: [150, 999, 240, 460] }[f.h];
+    const R = { yue: [90, 150, 80, 250], yu: [420, 150, 80, 300], quan: [60, 170, 200, 110], ye: [190, 260, 300, 300], chen: [150, 999, 240, 460], sheng: [300, 190, 190, 220] }[f.h];
     for (const i of [3, 2, 1, 0]) if (f.cds[i] <= 0 && d < R[i] && low(t) < 90 && (i < 3 || near >= 3 || big || t.D.elite) && (isLead || Math.random() < .6) && (!f.D.sk[i].heal || f.hp < f.mhp * .7)) { c.mx = 0; f.dir = dir; trySkill(f, i); return; }
   }
   if (!isLead && Math.abs(f.x - lead.x) > 420) { c.mx = Math.sign(lead.x - f.x); return; }
