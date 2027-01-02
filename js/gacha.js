@@ -1,6 +1,7 @@
 // 钻石与皮肤抽奖。正式数据单独存一份（WKEY），不进存档码，也不受训练场影响
 // 以后接联机时，钻石、抽奖结果和皮肤拥有状态必须由服务器计算和校验，本地这份只能当显示用
-const WKEY = 'ink-stickman-wallet-v1', PITY = 50, COST = 100, SWAP = 300, DIA = (i, again) => i % 4 === 3 ? again ? 13 : 25 : again ? 5 : 10; // 首通：章节最后一关 25 钻，其余 10 钻。重复通关固定给一半，12.5 进位成 13
+let WKEY = 'ink-stickman-wallet-v1'; // 和 KEY 一样，登录后换成账号自己的那份
+const PITY = 50, COST = 100, SWAP = 300, DIA = (i, again) => i % 4 === 3 ? again ? 13 : 25 : again ? 5 : 10; // 首通：章节最后一关 25 钻，其余 10 钻。重复通关固定给一半，12.5 进位成 13
 const BIG = 9999999999; // 钻石和金币最多存这么多
 const ODDS = [{ n: '完整皮肤', p: 2, skin: 1 }, { n: '外观碎片 ×20', p: 6, f: 20 }, { n: '外观碎片 ×10', p: 22, f: 10 }, { n: '外观碎片 ×5', p: 70, f: 5 }];
 // 三个奖池。皮肤在 SKIN 里写 pool 就归到那个池，不写就是常驻；没做完的皮肤不要写进 SKIN，只在 soon 里预告
@@ -25,7 +26,7 @@ const Wal = {
   read() { try { const s = localStorage.getItem(WKEY); if (s) return this.clean(JSON.parse(s)); } catch (e) { } return this.clean(JSON.parse(JSON.stringify(this.d || this.fresh()))); },
   load() { this.d = this.read(); },
   // 在副本上算完，一次写入成功才算数；写失败就什么都没发生
-  tx(fn) { const w = this.read(), r = fn(w); if (!r) return null; try { const s = JSON.stringify(this.old(w)); localStorage.setItem(WKEY, s); if (localStorage.getItem(WKEY) !== s) return null; } catch (e) { return null; } this.d = w; return r; },
+  tx(fn) { const w = this.read(), r = fn(w); if (!r) return null; try { const s = JSON.stringify(this.old(w)); localStorage.setItem(WKEY, s); if (localStorage.getItem(WKEY) !== s) return null; } catch (e) { return null; } this.d = w; Acc.touch(); return r; },
   has(h, k) { return !k || this.d.own.includes(h + '.' + k); },
   of(p) { return this.all().filter(k => poolOf(k) === p); },
   left(w = this.d, p = '') { return (p ? this.of(p) : this.all()).filter(k => !w.own.includes(k)); },

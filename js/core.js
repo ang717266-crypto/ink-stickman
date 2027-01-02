@@ -136,7 +136,7 @@ const Bgm = {
 };
 
 // ---------- 存档（只存在这台设备的浏览器里） ----------
-const KEY = 'ink-stickman-save-v1';
+let KEY = 'ink-stickman-save-v1'; // 登录后换成账号自己的那份，见 account.js
 const PADS = ['pad', 'atk', 'jump', 'dash', 's0', 's1', 's2', 's3'], KSIZE = [.6, 1.8]; // 手机按键：位置按屏幕比例存，横竖屏各一份
 // 技能每升一级，伤害在上一级的基础上再加：2~4 级各 3%，5~7 级各 4%，8~10 级各 5%，满级合计约 42%
 const SKMAX = 10, skUp = l => l < 2 ? 0 : l < 5 ? 3 : l < 8 ? 4 : 5, skMul = l => { let m = 1; for (let i = 2; i <= l; i++) m *= 1 + skUp(i) / 100; return m; };
@@ -144,7 +144,7 @@ const Save = {
   d: null,
   fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {}, tal: {}, bag: [], keys: {} }),
   load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } const s = this.d.skin; if (s && (s.chen === 'xuan' || s.chen === 'jin')) { if (!s.sheng) s.sheng = s.chen; delete s.chen; } /* 这两款移给凌霄了，穿着的跟过去 */ },
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } },
+  save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } Acc.touch(); },
   // 存档码：INK1.内容.校验。钻石、碎片、保底、抽奖记录和皮肤在 Wal 里，不进存档码
   sum: s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); },
   pack() { const s = btoa(unescape(encodeURIComponent(JSON.stringify({ ...this.d, skin: undefined })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return 'INK1.' + s + '.' + this.sum(s); },

@@ -41,7 +41,7 @@ this.cp = this.ch / 3 | 0; this.chapTabs();
     const nh = HORDER.filter(unlocked).length, sub = { stage: n < STAGE.length ? `下一关 ${stageNo(n)}` : '全部通关', hero: D.team.some(Tal.free) ? '有天赋点可用' : `${nh} / ${HORDER.length} 已加入`, train: '练招不限时', end: n < 4 ? '过 1-4 解锁' : `最高 ${D.endless} 波`, skin: Wal.left().length ? Wal.left(Wal.d, 'std').length ? `常驻保底 ${Wal.d.pity}/${PITY}` : '三个奖池' : '已集齐' };
     $('lob').querySelectorAll('button').forEach(b => { const k = b.dataset.l, c = b.querySelector('canvas'); if (!c.dataset.ok) { c.dataset.ok = 1; Lobby.icon(k, c); } b.style.setProperty('--c', Lobby.COL[k]); b.querySelector('small').textContent = sub[k]; b.disabled = k === 'end' && n < 4; });
     this.mapShow(keep === true);
-    $('bNet').hidden = !Net.ready(); this.sndIcon(); this.bgmBar(); this.place();
+    $('bNet').hidden = !Net.ready(); Acc.home(); this.sndIcon(); this.bgmBar(); this.place();
   },
   // 章节每页 3 个，两边箭头翻页；没解锁的章节也能翻过去看名字
   cp: 0, t0: 0,
@@ -201,7 +201,7 @@ this.cp = this.ch / 3 | 0; this.chapTabs();
   // 存档导出和导入：整份进度变成一段文字，换设备时粘贴回来
   saveBox(msg = '', bad) {
     $('modal').hidden = false; this.pend = null;
-    $('box').innerHTML = `<h2>存档</h2><p>进度只存在这台设备的浏览器里。复制下面的存档码保存好，换手机或电脑时粘贴进来就能接着玩。钻石、碎片、皮肤、抽奖和兑换记录不在存档码里，只留在这台设备。</p><textarea id="sv" spellcheck="false" autocomplete="off" aria-label="存档码">${Save.pack()}</textarea><p id="svm" class="${bad ? 'bad' : ''}">${esc(msg)}</p><div class="row"><button class="btn" data-v="close">关闭</button><button class="btn" data-v="clear">粘贴新码</button><button class="btn hot" data-v="copy">复制存档码</button></div>`;
+    $('box').innerHTML = `<h2>存档</h2>${Acc.bar()}<p>${Acc.s ? '进度跟着账号走，换设备登录就能接着玩。下面的存档码是另外的备份，钻石、碎片、皮肤、抽奖和兑换记录不在里面。' : '进度只存在这台设备的浏览器里。复制下面的存档码保存好，换手机或电脑时粘贴进来就能接着玩。钻石、碎片、皮肤、抽奖和兑换记录不在存档码里，只留在这台设备。'}</p><textarea id="sv" spellcheck="false" autocomplete="off" aria-label="存档码">${Save.pack()}</textarea><p id="svm" class="${bad ? 'bad' : ''}">${esc(msg)}</p><div class="row"><button class="btn" data-v="close">关闭</button><button class="btn" data-v="clear">粘贴新码</button><button class="btn hot" data-v="copy">复制存档码</button></div>`;
   },
   saveAct(v) {
     const t = $('sv'), m = $('svm'), say = (s, bad) => { m.textContent = s; m.className = bad ? 'bad' : ''; }, hot = (a, s) => { const b = $('box').querySelector('.hot'); b.dataset.v = a; b.textContent = s; };
@@ -322,7 +322,7 @@ function bindInput() {
   $('team').addEventListener('pointerdown', e => { const b = e.target.closest('.mem'); if (!b) return; if (W.tr) UI.trainPick(HORDER[(HORDER.indexOf(TR.hero) + 1) % HORDER.length]); else switchTo(+b.dataset.m); });
   const toggleAuto = UI.toggleAuto = () => { W.auto = !W.auto; Save.d.auto = W.auto; Save.save(); UI.hudT = 0; }; const K = Input.keys; KB.bind(); KB.label();
   addEventListener('keydown', e => {
-    if (UI.ked) { if (e.code === 'Escape') UI.keyAct('cancel'); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA' || e.target.id === 'cd') return; if (e.target.id === 'nCode') { if (e.code === 'Enter') Net.act('join'); return; }
+    if (Acc.open) return; if (UI.ked) { if (e.code === 'Escape') UI.keyAct('cancel'); return; } if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; Input.mode(true); if (e.target.tagName === 'TEXTAREA' || e.target.id === 'cd') return; if (e.target.id === 'nCode') { if (e.code === 'Enter') Net.act('join'); return; }
     if (!$('modal').hidden) { const q = s => $('box').querySelector(s); if (q('#kbBox')) { if (e.code === 'Escape') KB.close(); return; } if (q('#gBox')) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); Gacha.act('close'); } return; } if (q('#attrBox')) { if (e.code === 'Escape') UI.attrAct('back'); else if (e.code === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); UI.attrAct('apply'); } return; } if (e.code === 'Escape' && q('[data-a="resume"]')) q('[data-a="resume"]').click(); else if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); q('.hot').click(); } return; }
     if (!$('home').hidden && !$('map').hidden) { if (e.code === 'Escape') UI.mapShow(false); return; }
     if (!$('gacha').hidden) { if (e.code === 'Escape') Gacha.back(); return; }
@@ -342,7 +342,7 @@ function bindInput() {
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) Input.mode(true); });
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled || b.closest('#hud')) return; /* 战斗按键自己处理按下，不走这里：它们的 data-k 是键位，以前会被当成皮肤名 */ const d = b.dataset, D = Save.d; Snd.play('tap');
-    if (d.kb) return KB.act(d.kb); if (d.n) return Net.act(d.n); if (d.nh) return Net.pick(d.nh); if (b.id === 'bNet') { Net.msg = ''; return Net.show(); } if (b.id === 'nBack') return Net.exit();
+    if (d.acc) return Acc.act(d.acc); if (Acc.open) return; if (d.kb) return KB.act(d.kb); if (d.n) return Net.act(d.n); if (d.nh) return Net.pick(d.nh); if (b.id === 'bNet') { Net.msg = ''; return Net.show(); } if (b.id === 'nBack') return Net.exit();
     if (d.c) { UI.ch = +d.c; UI.home(true); } else if (d.pg) { UI.cp += +d.pg; UI.chapTabs(); const q = $('chaps').querySelector(`[data-pg="${d.pg}"]`); if (!q.disabled) q.focus(); } else if (b.id === 'bMap') UI.mapShow(true); else if (b.id === 'mapX') UI.mapShow(false); else if (b.id === 'bSkin' || b.id === 'gOpen') Gacha.hub(); else if (b.id === 'gBack') Gacha.back(); else if (d.x) Gacha.act(d.x); else if (b.id === 'bSkill') UI.heroes(D.team[0], '.skr'); else if (b.id === 'bGear') UI.heroes(D.team[0], '#hGear'); else if (b.id === 'bgmB') UI.bgmBox(); else if (d.s) UI.pickStage(+d.s); else if (b.id === 'bGo') UI.begin(UI.sel); else if (d.hero) UI.heroes(d.hero);
     else if (b.id === 'bHero') { UI.hv = 'sk'; UI.heroes(D.team[0]); } else if (d.hv) { UI.hv = d.hv; Gear.arm = Gear.msg = ''; UI.heroInfo(); UI.segTop(); } else if (d.tn) { UI.tn = +d.tn; UI.heroInfo(); } else if (d.tl) { const h = UI.hero; if (d.tl === 'reset') Tal.reset(h); else if (unlocked(h) && Tal.add(h, UI.tn)) Snd.play('up'); UI.fresh(); UI.heroInfo(); } else if (d.j) Gear.act(d.j); else if (b.id === 'bEnd') UI.begin(-1); else if (b.id === 'bTrain') UI.preTrain(); else if (b.id === 'pGo') UI.train(); else if (b.id === 'pBack') UI.home(); else if (d.y) UI.preOn(d.y); else if (d.z !== undefined) { if (W.tr) { UI.trainSkin(d.z); UI.trainMenu(); } else { Snd.play('dash'); UI.preSkin(d.z); } } else if (d.b) UI.attrAct(d.b); else if (d.o) UI.trainSet(d.o, d.w); else if (d.r) { $('modal').hidden = true; W.paused = 0; UI.trainDo(d.r); } else if (b.id === 'bSnd') { Snd.toggle(); UI.sndIcon(); }
     else if (b.id === 'bgmO') UI.bgmBox(); else if (b.id === 'bgmX') UI.bgmAct('next'); else if (d.m) UI.bgmAct(d.m);
@@ -363,7 +363,7 @@ function frame(t) {
   // 连续偏慢就降一档清晰度，优先保证流畅
   if (!$('hud').hidden && !W.paused && dt < .09) { slowN = dt > .024 ? slowN + 1 : Math.max(0, slowN - 2); if (slowN > 80 && quality > .6) { quality *= .8; slowN = 0; resize(); } }
   if (!W.paused) { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; stepWorld(1 / 60); } if (n > 4) acc = 0; }
-  Net.tick(dt); if (W.mode === 'home' && !UI.ked) UI.place(); render(); UI.hud(dt); { const lobby = W.mode === 'home' || W.mode === 'show'; Bgm.step(lobby && Snd.on && !document.hidden, dt); if (!W.paused && (!lobby || Bgm.synth())) Snd.music(); }
+  Net.tick(dt); if (W.mode === 'home' && !UI.ked && !Acc.open) UI.place(); if (!Acc.open) render(); /* 登录页盖着时不画大厅 */ UI.hud(dt); { const lobby = W.mode === 'home' || W.mode === 'show'; Bgm.step(lobby && Snd.on && !document.hidden, dt); if (!W.paused && (!lobby || Bgm.synth())) Snd.music(); }
 }
-cv = $('cv'); cx = cv.getContext('2d', { alpha: false }); Save.load(); Wal.load(); Input.mode(matchMedia('(hover:hover) and (pointer:fine)').matches); resize(); new ResizeObserver(() => { sized = true; }).observe(cv); UI.ch = Math.min(CHAP.length - 1, nextStage() >> 2); bindInput(); UI.home(); Bgm.load(); try { document.fonts.load('40px "Ma Shan Zheng"', HORDER.flatMap(h => HERO[h].sk.map(s => s.n)).join('')).catch(() => 0); } catch (e) { } /* 大招的字画在画布上，先把字体取来 */ requestAnimationFrame(frame);
-if (Net.ready()) { const q = new URLSearchParams(location.search).get('room'); if (/^\d{5}$/.test(q || '')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } Net.join(q); } } // 点邀请链接进来，直接进房间
+cv = $('cv'); cx = cv.getContext('2d', { alpha: false }); Acc.boot(); Save.load(); Wal.load(); Input.mode(matchMedia('(hover:hover) and (pointer:fine)').matches); resize(); new ResizeObserver(() => { sized = true; }).observe(cv); UI.ch = Math.min(CHAP.length - 1, nextStage() >> 2); bindInput(); Acc.bind(); UI.home(); Bgm.load(); try { document.fonts.load('40px "Ma Shan Zheng"', HORDER.flatMap(h => HERO[h].sk.map(s => s.n)).join('')).catch(() => 0); } catch (e) { } /* 大招的字画在画布上，先把字体取来 */ requestAnimationFrame(frame);
+{ const q = Net.ready() ? new URLSearchParams(location.search).get('room') || '' : '', ok = /^\d{5}$/.test(q); if (ok) { try { history.replaceState(null, '', location.pathname); } catch (e) { } } Acc.start(ok ? () => Net.join(q) : null); } // 点邀请链接进来，登录或选游客之后直接进房间
