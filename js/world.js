@@ -432,7 +432,7 @@ function attrPut(f) { // 先回到正式属性，再盖上临时数值
   const s = heroStat(f.h), m = W.tr.mod, D = f.D; f.mhp = m.hp ?? s.hp; f.atk = m.atk ?? s.atk; f.def = m.def === undefined ? D.def : m.def / 100; f.msp = m.sp ?? D.sp; f.crit = m.crit === undefined ? s.crit : m.crit / 100; f.cdm = m.cdm === undefined ? s.cdm : m.cdm / 100; f.hp = f.mhp;
 }
 // 换人或重置：统计归零，飞行物、残影、延时伤害和慢动作全部清掉，木桩回到原位
-function trainReset() { trainClear(); W.parts = []; W.sched = []; W.zones = []; W.shots = []; W.dark = W.slowT = W.stop = W.flash = W.shake = W.punch = W.hurt = 0; trainFoes(); for (const e of W.foes) e.spawn = 0; }
+function trainReset() { trainClear(); W.parts = []; W.sched = []; W.zones = []; W.shots = []; W.dark = W.frz = W.gray = W.slowT = W.stop = W.flash = W.shake = W.punch = W.hurt = 0; trainFoes(); for (const e of W.foes) e.spawn = 0; }
 // keep：只换皮肤时保留临时属性；换英雄一律清空
 function trainHero(h, keep) { if (!keep || h !== TR.hero) W.tr.mod = {}; TR.hero = h; W.combo = W.comboT = 0; const o = W.heroes[0], f = makeHero(h, o.x); f.dir = o.dir; f.cds = [0, 0, 0, 0]; f.inv = .3; attrPut(f); W.heroes = [f]; W.lead = 0; trainReset(); smoke(f.x, 26); }
 function trainFoes() {
@@ -465,21 +465,24 @@ function stepWorld(dt) {
   W.rt = (W.rt || 0) + dt; if (W.tr) dt *= TR.speed;
   for (const k of ['flash', 'bt']) if (W[k] > 0) W[k] -= dt * 1.8; W.shake *= Math.exp(-dt * 9); W.punch = (W.punch || 0) * Math.exp(-dt * 7); W.hurt = Math.max(0, (W.hurt || 0) - dt * 2.4); { const h = Math.min(dt, .02); W.kvx = (W.kvx || 0) + (-520 * (W.kx || 0) - 30 * (W.kvx || 0)) * h; W.kvy = (W.kvy || 0) + (-520 * (W.ky || 0) - 30 * (W.kvy || 0)) * h; W.kx = clamp((W.kx || 0) + W.kvx * h, -16, 16); W.ky = clamp((W.ky || 0) + W.kvy * h, -14, 14); } for (const f of W.foes) { if (f.jit > 0) f.jit -= dt; const q = f.hl === undefined ? f.hp : f.hl; f.hl = q > f.hp ? (f.hpShow > 2.15 ? q : Math.max(f.hp, q - f.mhp * dt * .9)) : f.hp; } for (const f of W.heroes) if (f.jit > 0) f.jit -= dt; if (W.banner && (W.banner.t += dt) > 1.7) W.banner = null;
   W.dark = Math.max(0, W.dark - dt * .75);
+  // 凌霄的大招：敌人和飞行物定住，画面褪色。招式断了或打完就马上解除
+  if (W.frz > 0 && (W.state !== 'play' || W.frzF.dead || W.frzF.act !== W.frzA)) W.frz = 0;
+  W.gray = clamp((W.gray || 0) + (W.frz > 0 && W.heroes[W.lead] === W.frzF ? dt * 14 : -dt * 7), 0, 1); if (W.frz > 0) W.dark = Math.max(W.dark, .45);
   if (W.stop > 0) { W.stop -= dt; stepParts(dt * .3); return; } // 顿帧时人停住，墨点火星还在慢慢飞
   if (W.slowT > 0) { W.slowT -= dt; dt *= W.slow; }
   W.t += dt; if (W.state === 'play' && W.mode !== 'home') W.time += dt; if (W.swCd > 0) W.swCd -= dt; if (W.comboT > 0 && (W.comboT -= dt) <= 0) W.combo = 0;
   for (let i = W.sched.length - 1; i >= 0; i--) if ((W.sched[i].t -= dt) <= 0) W.sched.splice(i, 1)[0].fn();
-  const L = W.heroes[W.lead];
+  const L = W.heroes[W.lead], frz = W.frz > 0; if (frz) W.frz -= dt;
   W.heroes.forEach((f, i) => {
     if (f.dead) return; if (W.state !== 'play') { f.ctl = { mx: 0 }; } else if (W.mode === 'home') { f.ctl = { mx: 0 }; if (!f.act) { f.x += (f.home - f.x) * Math.min(1, dt * 5); f.dir = 1; if (W.t > (W.pose || 3)) { W.pose = W.t + rnd(3, 5.5); const q = pick(W.heroes); if (!q.act) start(q, pick(q.D.combo.slice(0, 3))); } } } else if (i === W.lead && !W.auto) { f.ctl = { mx: W.mode === 'show' ? 0 : Input.mx }; if (W.mode !== 'show') Input.apply(f); } else if (W.net && i !== W.lead) Net.follow(f, dt); else if (W.mode !== 'show') aiHero(f, i, dt);
     stepFighter(f, dt);
   });
-  for (const f of W.foes) { if (f.dead) continue; if (W.mode === 'show') { f.hp = f.mhp; f.ctl = { mx: 0 }; if (!f.air && !f.downT && f.hurtT <= 0) { f.x += (f.home - f.x) * dt * 3; f.dir = Math.sign(W.heroes[0].x - f.x) || 1; } } else if (W.mode === 'train') trainFoe(f, dt); else if (W.state === 'play') W.net && !Net.host ? Net.foe(f, dt) : aiFoe(f, dt); else f.ctl = { mx: 0 }; stepFighter(f, dt); }
+  for (const f of W.foes) { if (f.dead) continue; if (frz) { if (f.flash > 0) f.flash -= dt; continue; } if (W.mode === 'show') { f.hp = f.mhp; f.ctl = { mx: 0 }; if (!f.air && !f.downT && f.hurtT <= 0) { f.x += (f.home - f.x) * dt * 3; f.dir = Math.sign(W.heroes[0].x - f.x) || 1; } } else if (W.mode === 'train') trainFoe(f, dt); else if (W.state === 'play') W.net && !Net.host ? Net.foe(f, dt) : aiFoe(f, dt); else f.ctl = { mx: 0 }; stepFighter(f, dt); }
   W.foes = W.foes.filter(f => !f.dead);
   for (let i = 0; i < W.foes.length; i++) for (let k = i + 1; k < W.foes.length; k++) { const a = W.foes[i], b = W.foes[k], d = b.x - a.x, m = 15 * (a.s + b.s); if (Math.abs(d) < m && a.y < 5 && b.y < 5) { const q = (d >= 0 ? 1 : -1) * (m - Math.abs(d)) * dt * 2.2; if (!a.D.boss) a.x -= q; if (!b.D.boss) b.x += q; } }
   // 弹道
   for (const s of W.shots) {
-    s.t += dt; if (s.back && s.t > s.life * .42) { const sx = s.src.x - s.x; if (!s.ret) { s.ret = 1; s.hit.clear(); } s.vx += Math.sign(sx) * 3600 * dt; s.vx = clamp(s.vx, -720, 720); s.vy += (s.src.y + 46 - s.y) * dt * 30; s.vy *= .9; if (Math.abs(sx) < 24 && s.t > s.life * .6) s.t = 99; }
+    if (frz && (s.enemy || s.src && s.src.team)) continue; s.t += dt; if (s.back && s.t > s.life * .42) { const sx = s.src.x - s.x; if (!s.ret) { s.ret = 1; s.hit.clear(); } s.vx += Math.sign(sx) * 3600 * dt; s.vx = clamp(s.vx, -720, 720); s.vy += (s.src.y + 46 - s.y) * dt * 30; s.vy *= .9; if (Math.abs(sx) < 24 && s.t > s.life * .6) s.t = 99; }
     s.x += s.vx * dt; s.y += s.vy * dt; if (s.y < 0 && !s.back) { s.y = 0; s.t = 99; if (s.boom) { P({ k: 'fx', fn: 'splash', x: s.x, y: 0, dir: 1, r: 46, tm: s.src.look && s.src.look.fxs, col: s.col, seed: Math.random() * 99 | 0, life: .3 }); ink(s.x, 4, 3, 220); for (const t of foes(s)) if (Math.abs(t.x - s.x) < 42 && low(t) < 60 && !s.hit.has(t)) damage(s.src, t, s, s.dir); } }
     if (!s.ghost) for (const t of foes(s)) if (!s.hit.has(t) && Math.abs(t.x - s.x) < s.w + 13 * t.s && s.y + s.h > low(t) && s.y - s.h < t.y + 84 * t.s) { s.hit.add(t); const ok = damage(s.src, t, s, Math.sign(s.vx) || s.dir); if (ok && s.onHit) s.onHit(t); if (!ok && s.sure) { s.hit.delete(t); continue; } if (--s.pierce <= 0) { s.t = 99; break; } }
     if (s.kind === 'fire' || s.kind === 'ice') P({ k: 'glow', x: s.x, y: s.y + rnd(-8, 8), vx: rnd(-20, 20), vy: rnd(-20, 30), col: s.col, life: .25, r: s.kind === 'ice' ? 13 : 16 });
@@ -488,7 +491,7 @@ function stepWorld(dt) {
   }
   W.shots = W.shots.filter(s => s.t < s.life && s.x > W.x0 - 200 && s.x < W.x1 + 200);
   // 延时区域
-  for (const z of W.zones) { z.t0 = z.t0 || z.t; z.t -= dt; if (z.t <= 0 && !z.done) { z.done = 1; if (z.kind !== 'warn') zoneHit(z); } }
+  for (const z of W.zones) { if (frz && z.team) continue; z.t0 = z.t0 || z.t; z.t -= dt; if (z.t <= 0 && !z.done) { z.done = 1; if (z.kind !== 'warn') zoneHit(z); } }
   W.zones = W.zones.filter(z => !z.done);
   stepParts(dt); if ((W.mode === 'stage' || W.mode === 'endless') && !(W.net && !Net.host)) director(dt); if (W.mode === 'train') trainStep(dt);
   // 镜头

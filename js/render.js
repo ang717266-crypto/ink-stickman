@@ -80,11 +80,11 @@ function render() {
   }
   c.save(); c.lineJoin = 'round'; c.translate(ox + sh[0], gy + sh[1]); c.scale(z, z); c.translate(-cam.x, 0);
   if (!lob) grass(c, T, cam, z, 0);
-  if (W.dark > 0) { c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = Math.min(.62, W.dark * 1.4); c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH); c.restore(); }
+  if (W.dark > 0) { c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); if (W.gray > 0) { c.globalCompositeOperation = 'saturation'; c.globalAlpha = W.gray; c.fillStyle = '#777'; c.fillRect(0, 0, VW, VH); c.globalCompositeOperation = 'source-over'; } c.globalAlpha = Math.min(.62, W.dark * 1.4) + .14 * (W.gray || 0); c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH); c.restore(); }
   for (const s of W.zones) drawZone(c, s);
   const all = W.heroes.concat(W.foes).filter(f => !f.dead); all.sort((a, b) => (a.D.boss ? -9 : 0) - (b.D.boss ? -9 : 0) || (a === W.heroes[W.lead] ? 1 : 0) - (b === W.heroes[W.lead] ? 1 : 0) || a.lane - b.lane);
   for (const p of W.parts) if (p.k === 'ghost' || p.k === 'crack' || p.back) drawPart(c, p);
-  for (const f of all) drawFighter(c, f);
+  if (W.gray > .02) whiten(c, all, W.gray); else for (const f of all) drawFighter(c, f);
   for (const s of W.shots) drawShot(c, s);
   for (const p of W.parts) if (p.k !== 'ghost' && p.k !== 'crack' && p.k !== 'text' && !p.back) drawPart(c, p);
   if (!lob) grass(c, T, cam, z, 1);
@@ -97,6 +97,13 @@ function render() {
   const l = W.heroes[W.lead]; if (W.mode !== 'home' && W.mode !== 'show' && l && l.hp < l.mhp * .3 && !l.dead) { const v = c.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .4, VW / 2, VH / 2, Math.max(VW, VH) * .65); v.addColorStop(0, 'transparent'); v.addColorStop(1, `rgba(200,0,10,${.3 + .15 * Math.sin(W.rt * 6)})`); c.fillStyle = v; c.fillRect(0, 0, VW, VH); }
   if (W.hurt > .02) { const v = c.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .42, VW / 2, VH / 2, Math.hypot(VW, VH) * .56); v.addColorStop(0, '#8c0f0c00'); v.addColorStop(1, '#8c0f0c'); c.globalAlpha = Math.min(.6, W.hurt * .6); c.fillStyle = v; c.fillRect(0, 0, VW, VH); c.globalAlpha = 1; }
   if (W.banner) drawBanner(c, W.banner, gy);
+}
+// 天地失色的那一刻，所有人反白：先画到另一张画布，再盖一层纸白
+let whiteC = null;
+function whiten(c, all, k) {
+  const s = c.canvas, d = whiteC || (whiteC = document.createElement('canvas')), g = d.getContext('2d'); if (d.width !== s.width || d.height !== s.height) { d.width = s.width; d.height = s.height; } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, d.width, d.height); }
+  g.save(); g.setTransform(c.getTransform()); g.lineJoin = 'round'; for (const f of all) drawFighter(g, f); g.restore(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .84 * k; g.fillStyle = '#fbf8ef'; g.fillRect(0, 0, d.width, d.height); g.restore();
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(d, 0, 0); c.restore();
 }
 function drawBanner(c, b, gy) {
   const a = clamp(Math.min(b.t * 7, (1.7 - b.t) * 3), 0, 1), y = b.up ? Math.max(104, gy * .3) : Math.max(120, gy * .46) + (VH > VW && VW < 500 ? Math.max(0, 242 - gy * .46) : 0), s = Math.min(58, VW * .13) * (b.up ? .74 : 1); c.save(); c.globalAlpha = a; c.translate(VW / 2 + (1 - a) * 60, y);

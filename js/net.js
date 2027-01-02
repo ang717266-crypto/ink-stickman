@@ -1,7 +1,7 @@
 // 联机闯关：两个人、一间房。房主跑敌人和关卡，每个人只管自己的英雄。
 // 谁挨打谁算：打到敌人由房主算，打到英雄由那位玩家自己算，所以自己的操作没有延迟。
 // 两边只交换外观和战斗数值。存档、钻石、碎片、抽奖和兑换记录从不发出去，奖励各自在本机结算。
-const NETV = 3, NET_URL = 'https://zaywifdclwlgnjpctcud.supabase.co', NET_KEY = 'sb_publishable_wES3sdXK7GdFmIVDKezznw_2w7iqKD8', WEB = 'https://ang717266-crypto.github.io/ink-stickman/'; // Supabase 项目网址和公开密钥（本来就是放在网页里的，不是密码）。项目里没有任何数据表，只用它转发房间消息。留空就不显示联机入口
+const NETV = 4, NET_URL = 'https://zaywifdclwlgnjpctcud.supabase.co', NET_KEY = 'sb_publishable_wES3sdXK7GdFmIVDKezznw_2w7iqKD8', WEB = 'https://ang717266-crypto.github.io/ink-stickman/'; // Supabase 项目网址和公开密钥（本来就是放在网页里的，不是密码）。项目里没有任何数据表，只用它转发房间消息。留空就不显示联机入口
 const nv = (v, a, b, d = a) => Number.isFinite(v) ? clamp(v, a, b) : d, n1 = v => Math.round((v || 0) * 10) / 10, n2 = v => Math.round(Math.max(0, v || 0) * 100) / 100;
 
 // 连接：先走服务器转发，两台设备能直接互连就换成直连
