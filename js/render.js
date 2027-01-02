@@ -89,6 +89,7 @@ function render() {
   for (const p of W.parts) if (p.k !== 'ghost' && p.k !== 'crack' && p.k !== 'text' && !p.back) drawPart(c, p);
   if (!lob) grass(c, T, cam, z, 1);
   for (const p of W.parts) if (p.k === 'text') drawPart(c, p);
+  if (W.net) Net.draw(c);
   c.restore();
   // 飘落物：竹叶 / 雪 / 火星
   if (lob) Lobby.front(c); else { c.fillStyle = T.mote; for (const m of motes) { const t = W.rt || 0, up = W.theme === 2 || T.up ? -1 : T.mk === 'rain' ? 16 : 1; let y = (m.y + up * t * .045 * m.z) % 1; if (y < 0) y += 1; let x = (m.x - t * .03 * m.z - cam.x * .0006 * m.z + Math.sin(t + m.p) * .02) % 1; if (x < 0) x += 1; c.globalAlpha = .75; c.save(); c.translate(x * VW, y * gy); if (T.mk === 'rain') c.fillRect(0, 0, 1.3, 15 * m.z); else if (W.theme === 0 || T.mk === 'leaf') { c.rotate(Math.sin(t * 1.6 + m.p) + m.p); c.beginPath(); c.ellipse(0, 0, 6 * m.z, 1.7 * m.z, 0, 0, TAU); c.fill(); } else blob2(c, 0, 0, (W.theme === 1 || T.mk === 'dot' ? 2 : 1.6) * m.z); c.restore(); } c.globalAlpha = 1; }

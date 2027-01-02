@@ -50,6 +50,7 @@
   </div>
   <div id="plates"></div>
   <nav id="bar" aria-label="常用功能">
+    <button id="bNet" hidden><svg viewBox="0 0 24 24"><circle cx="8" cy="7.500" r="3"/><circle cx="16.500" cy="8.500" r="2.500"/><path d="M2.500 19c0-4 2.300-6.500 5.500-6.500s5.500 2.500 5.500 6.500zM15.500 13.200c3.500-.6 6 1.800 6 5.800h-5"/></svg><span>联机</span></button>
     <button id="bSkill"><svg viewBox="0 0 24 24"><path d="M19.5 3.5l-.6 3.7L9.6 16.5l-2.1-2.1 9.3-9.3zM5.4 13.5l5.1 5.1M7.4 16.6l-3.6 3.6"/></svg><span>技能</span></button>
     <button id="bGear"><svg viewBox="0 0 24 24"><path d="M12 3c2.6 1.9 5 2.6 8 2.8 0 7-2 12-8 15.2C6 17.800 4 12.800 4 5.800 7 5.600 9.400 4.900 12 3zM12 7.500v8.500M8.500 10.500h7"/></svg><span>装备</span></button>
     <button id="bgmB"><svg viewBox="0 0 24 24"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg><span>音乐</span></button>
@@ -90,12 +91,21 @@
   </div>
 </section>
 
+<section id="room" class="scr" hidden aria-label="联机闯关">
+  <button id="nBack" class="btn back">返回大厅</button>
+  <div class="panel side">
+    <h2 class="ptt">联机闯关<small>双人合作</small></h2>
+    <div id="nInfo"></div>
+  </div>
+</section>
+
 <section id="ked" hidden aria-label="按键设置">
   <p id="kedT"></p>
   <div id="kedS"><button data-e="-" aria-label="缩小">－</button><b id="kedN"></b><button data-e="+" aria-label="放大">＋</button></div>
   <div id="kedB"><button data-e="reset">恢复默认</button><button data-e="cancel">取消</button><button class="ok" data-e="save">保存</button></div>
 </section>
 
+<div id="nWait" hidden role="status"></div>
 <section id="modal" class="scr" hidden><div id="box"></div></section>
 
 <script src="js/core.js"></script>
@@ -124,6 +134,7 @@
 <script src="js/lobby.js"></script>
 <script src="js/gacha.js"></script>
 <script src="js/codes.js"></script>
+<script src="js/net.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
