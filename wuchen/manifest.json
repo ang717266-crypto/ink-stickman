@@ -1,0 +1,16 @@
+{
+ "name": "墨影·无尘测试",
+ "short_name": "墨影·无尘测试",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "background_color": "#100a0e",
+ "theme_color": "#100a0e",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
