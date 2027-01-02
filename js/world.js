@@ -169,7 +169,7 @@ function kill(t, dir, o) {
   if (t.team) {
     W.kills++; const n = t.D.boss ? 26 : Math.round((t.D.sc || 1) * 2); for (let i = 0; i < n; i++) P({ k: 'coin', x: t.x, y: t.y + 40, vx: rnd(-130, 130), vy: rnd(150, 400), g: 900, life: 20, r: 4 });
     if (Math.random() < (t.D.elite ? 1 : .07)) P({ k: 'heart', x: t.x, y: t.y + 40, vx: rnd(-60, 60), vy: 260, g: 800, life: 20, r: 7 });
-    if (Math.random() < (t.D.boss ? 1 : t.D.elite ? .8 : .045)) rollLoot(t.D.boss); if (t.D.boss && Math.random() < .6) rollLoot(1); // 部位从三个变六个，掉得也多一些
+    if (Math.random() < (t.D.boss ? 1 : t.D.elite ? .55 : .03)) rollLoot(t.D.boss);
     if (!t.D.boss && W.state === 'play' && W.mode !== 'train') { const S = W.segs[W.seg], end = W.foes.every(e => e.dead || e === t) && (W.mode === 'endless' || (S && !S.q.length)); if (end) { W.slowT = .4; W.slow = .28; kick(dir * 8, 3, .07); fx('burst', t, { y: t.y + 46 * t.s, r: 110, col: INK, life: .4 }); } else if (W.slowT <= 0) kick(dir * 4, 2, .02); }
     if (t.D.bomb) explode(t);
     if (t.D.boss) { W.slowT = 1.3; W.slow = .22; flash('#fff', .8); shake(22); Snd.play('boom'); W.boss = null; for (const e of W.foes) if (!e.dead) { e.hp = 0; kill(e, 1, {}); } }
@@ -183,7 +183,7 @@ function explode(f) {
   const byHero = f.dead; f.dead = 1;
   for (const t of (byHero ? [] : W.heroes).concat(W.foes)) if (t !== f && !t.dead && Math.abs(t.x - f.x) < 95 && Math.abs(t.y - f.y) < 90) damage({ ...f, act: null }, t, { m: t.team ? 2 : 1, kb: 260, up: 300, brk: 1 }, Math.sign(t.x - f.x) || 1);
 }
-function rollLoot(boss) { const lvl = W.stage < 0 ? Math.min(11, W.wave / 3) : W.stage, x = Math.random() + (boss ? .25 : 0), r = x > .97 ? 4 : x > .85 ? 3 : x > .6 ? 2 : x > .3 ? 1 : 0; W.loot.push(Gear.drop(lvl, r)); Snd.play('up'); text(W.heroes[W.lead].x, 130, '获得装备', RAR[r][1], 20); }
+function rollLoot(boss) { const s = pick(['wp', 'ar', 'ch']), lvl = W.stage < 0 ? Math.min(11, W.wave / 3) : W.stage, x = Math.random() + (boss ? .25 : 0), r = x > .97 ? 4 : x > .85 ? 3 : x > .6 ? 2 : x > .3 ? 1 : 0; W.loot.push({ s, r, e: 0, a: Gear.roll(r), b: Math.round(6 + lvl * 4 + r * (5 + lvl * .6) + rnd(4)) }); Snd.play('up'); text(W.heroes[W.lead].x, 130, '获得装备', RAR[r][1], 20); }
 const RAR = [['凡品', '#b9b3ab'], ['良品', '#4fd67a'], ['珍品', '#4aa8ff'], ['绝品', '#c27bff'], ['神品', '#ffae2b']];
 
 // ---------- 动作执行 ----------

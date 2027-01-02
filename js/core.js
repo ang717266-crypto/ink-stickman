@@ -163,7 +163,7 @@ const PADS = ['pad', 'atk', 'jump', 'dash', 's0', 's1', 's2', 's3'], KSIZE = [.6
 const SKMAX = 10, skUp = l => l < 2 ? 0 : l < 5 ? 3 : l < 8 ? 4 : 5, skMul = l => { let m = 1; for (let i = 2; i <= l; i++) m *= 1 + skUp(i) / 100; return m; };
 const Save = {
   d: null,
-  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null, hd: null, br: null, bt: null }, endless: 0, tut: false, skin: {}, tal: {}, bag: [], keys: {} }),
+  fresh: () => ({ stars: {}, coins: 0, lv: 1, xp: 0, sk: {}, team: ['yue', 'yu'], gear: { wp: null, ar: null, ch: null }, endless: 0, tut: false, skin: {}, tal: {}, bag: [], keys: {} }),
   load() { const f = this.fresh(); try { this.d = Object.assign(f, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { this.d = f; } try { Gear.fix(this.d); } catch (e) { } const s = this.d.skin; if (s && (s.chen === 'xuan' || s.chen === 'jin')) { if (!s.sheng) s.sheng = s.chen; delete s.chen; } /* 这两款移给凌霄了，穿着的跟过去 */ },
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch (e) { } Acc.touch(); },
   // 存档码：INK1.内容.校验。钻石、碎片、保底、抽奖记录和皮肤在 Wal 里，不进存档码
@@ -179,8 +179,9 @@ const Save = {
     if (Array.isArray(q.team)) { const t = [...new Set(q.team.filter(h => H.includes(h)))].slice(0, 3); if (t.length) d.team = t; }
     { const a = KB.clean(q.kb); if (a) d.kb = a; }
     for (const o of ['p', 'l']) for (const k of PADS) { const v = ((q.keys || {})[o] || {})[k]; if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) (d.keys[o] = d.keys[o] || {})[k] = [clamp(v[0], 0, 1), clamp(v[1], 0, 1), clamp(v[2], ...KSIZE)]; }
+    { const x = Gear.fix({ gear: { ...q.gear }, bag: Array.isArray(q.bag) ? q.bag.slice(0, 36) : [], coins: 0 }); d.coins += x.coins; } // 六部位那一版的存档码
     for (const s in SLOT) { const g = (q.gear || {})[s]; if (g) d.gear[s] = Gear.clean(g, s); }
-    if (Array.isArray(q.bag)) d.bag = q.bag.slice(0, BAGMAX).map(g => g && Gear.clean({ ...g, e: 0 }, g.s)).filter(Boolean);
+    if (Array.isArray(q.bag)) d.bag = q.bag.slice(0, 36).map(g => g && Gear.clean({ ...g, e: 0 }, g.s)).filter(Boolean);
     return d;
   },
   sk(h, i) { return (this.d.sk[h] || [1, 1, 1, 1])[i]; }

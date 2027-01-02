@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -50,35 +51,33 @@
 </section>
 
 <section id="home" class="scr">
-  <header>
-    <div id="logo"><h1>墨影火柴人</h1><i aria-hidden="true">墨影</i></div>
-    <div id="bgm" role="group" aria-label="大厅音乐">
-      <button id="bgmO" aria-label="大厅音乐，选歌和循环方式" title="大厅音乐"><svg viewBox="0 0 24 24"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg><span><b id="bgmN"></b><small id="bgmM"></small></span></button>
-      <button id="bgmX" aria-label="下一首" title="下一首"><svg viewBox="0 0 24 24"><path d="M6 5.5l9 6.5-9 6.5zM18 5.5v13"/></svg></button>
-    </div>
-    <div id="res">
-      <div id="lvl" title="队伍等级"><b></b><span><small></small><u><i></i></u></span></div>
-      <div id="money"></div>
-    </div>
+  <header id="hh">
+    <button id="bMe" aria-label="账号和设置"><canvas width="160" height="160" aria-hidden="true"></canvas><span><b id="meN"></b><span><i id="meL"></i><small id="meX"></small></span><u><i id="meP"></i></u></span></button>
+    <div id="logo" role="img" aria-label="墨影火柴人"></div>
+    <div id="money"></div>
   </header>
   <div id="lob">
-    <button id="bMap" data-l="stage"><canvas aria-hidden="true"></canvas><i aria-hidden="true"></i><span><b>闯关</b><small></small></span></button>
-    <button id="bHero" data-l="hero"><canvas aria-hidden="true"></canvas><i aria-hidden="true"></i><span><b>英雄</b><small></small></span></button>
-    <button id="bTrain" data-l="train"><canvas aria-hidden="true"></canvas><i aria-hidden="true"></i><span><b>训练场</b><small></small></span></button>
-    <button id="bEnd" data-l="end"><canvas aria-hidden="true"></canvas><i aria-hidden="true"></i><span><b>无尽试炼</b><small></small></span></button>
-    <button id="bSkin" data-l="skin"><canvas aria-hidden="true"></canvas><i aria-hidden="true"></i><span><b>抽奖</b><small></small></span></button>
+    <button id="bMap" data-l="stage"><span><b>闯关</b><small></small></span></button>
+    <button id="bNet" data-l="net"><span><b>合作联机</b><small></small></span></button>
+    <button id="bEnd" data-l="end"><span><b>无尽试炼</b><small></small></span></button>
+    <button id="bTrain" data-l="train"><span><b>训练场</b><small></small></span></button>
   </div>
   <div id="plates"></div>
   <nav id="bar" aria-label="常用功能">
-    <button id="bNet" hidden><svg viewBox="0 0 24 24"><circle cx="8" cy="7.500" r="3"/><circle cx="16.500" cy="8.500" r="2.500"/><path d="M2.500 19c0-4 2.300-6.500 5.500-6.500s5.500 2.500 5.500 6.500zM15.500 13.200c3.500-.6 6 1.800 6 5.800h-5"/></svg><span>联机</span></button>
-    <button id="bSkill"><svg viewBox="0 0 24 24"><path d="M19.5 3.5l-.6 3.7L9.6 16.5l-2.1-2.1 9.3-9.3zM5.4 13.5l5.1 5.1M7.4 16.6l-3.6 3.6"/></svg><span>技能</span></button>
-    <button id="bGear"><svg viewBox="0 0 24 24"><path d="M12 3c2.6 1.9 5 2.6 8 2.8 0 7-2 12-8 15.2C6 17.800 4 12.800 4 5.800 7 5.600 9.400 4.900 12 3zM12 7.500v8.500M8.500 10.500h7"/></svg><span>装备</span></button>
-    <button id="bgmB"><svg viewBox="0 0 24 24"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg><span>音乐</span></button>
-    <button id="bCode"><svg viewBox="0 0 24 24"><path d="M4 11h16v9.500H4zM3 7.500h18V11H3zM12 7.500v13M12 7.500c-5 0-6.500-5-3.500-5S12 7.500 12 7.500c5 0 6.500-5 3.500-5S12 7.500 12 7.500z"/></svg><span>兑换</span></button>
-    <button id="bSave"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><span>存档</span></button>
-    <button id="bKeys"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/><path d="M8 9.8v4.4M5.8 12h4.4"/><circle cx="15" cy="13.4" r="1"/><circle cx="17.8" cy="10.6" r="1"/></svg><span>按键</span></button>
-    <button id="bSnd"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg><span>声音</span></button>
+    <button id="bHero"><img src="ui/n-hero.webp" alt="" draggable="false"><span>英雄</span></button>
+    <button id="bSkill"><img src="ui/n-skill.webp" alt="" draggable="false"><span>技能</span></button>
+    <button id="bGear"><img src="ui/n-gear.webp" alt="" draggable="false"><span>装备</span></button>
+    <button id="bSkin"><img src="ui/n-draw.webp" alt="" draggable="false"><span>抽奖</span></button>
+    <button id="bCode"><img src="ui/n-code.webp" alt="" draggable="false"><span>兑换</span></button>
+    <button id="bSave"><img src="ui/n-save.webp" alt="" draggable="false"><span>存档</span></button>
+    <button id="bSet"><img src="ui/n-set.webp" alt="" draggable="false"><span>设置</span></button>
   </nav>
+  <div id="news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l8 5V5L6 10zM17 9a4 4 0 0 1 0 6M19.500 6.500a8 8 0 0 1 0 11"/></svg><p id="newsT"></p>
+    <div id="bgm" role="group" aria-label="大厅音乐">
+      <button id="bgmO" aria-label="大厅音乐，选歌和循环方式" title="大厅音乐"><svg viewBox="0 0 24 24"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg><b id="bgmN"></b><small id="bgmM"></small></button>
+      <button id="bgmX" aria-label="下一首" title="下一首"><svg viewBox="0 0 24 24"><path d="M6 5.5l9 6.5-9 6.5zM18 5.5v13"/></svg></button>
+    </div>
+  </div>
   <div id="mapBg" hidden></div>
   <div id="map" role="dialog" aria-label="选择关卡" hidden>
     <button id="mapX" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -88,12 +87,18 @@
   </div>
 </section>
 
-<section id="heroes" class="scr" hidden>
-  <button id="hBack" class="btn back">返回</button><button id="hBone" class="btn bone">看骨骼</button>
-  <div class="panel side">
-    <div id="hTabs" class="tabs"></div>
-    <div id="hInfo"></div>
-  </div>
+<section id="heroes" class="scr pg" hidden aria-label="英雄选择">
+  <header class="p-h"><button id="hBack" class="p-b"><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M16 3L4 12l12 9v-6h28V9H16z"/></svg>返回</button><h2>英雄选择</h2><div id="hCoin" class="p-c"></div></header>
+  <div id="hTabs" class="pn"></div>
+  <div id="hMid"><p id="hWear"></p><button id="hBone" class="obt">看骨骼</button></div>
+  <div class="pn h-p"><div id="hDet"></div></div>
+</section>
+
+<section id="gearP" class="scr pg" hidden aria-label="全队装备">
+  <header class="p-h"><button id="eBack" class="p-b"><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M16 3L4 12l12 9v-6h28V9H16z"/></svg>返回</button><i class="p-l" aria-hidden="true"></i><h2>全队装备<small>全队共用</small></h2><div id="eCoin" class="p-c"></div></header>
+  <div class="pn e-l"><div class="e-v"><button id="ePrev" data-j="hero:-1" aria-label="上一个展示英雄">‹</button><canvas id="eHero" aria-hidden="true"></canvas><button id="eNext" data-j="hero:1" aria-label="下一个展示英雄">›</button><p><b id="eName"></b><small>仅展示，装备全队共用</small></p></div><div id="eSlots"></div></div>
+  <div class="pn e-m"><div class="e-t"><h3>装备背包 <b id="eCnt"></b></h3><button id="eSort" data-j="sort"></button></div><div id="eTabs" role="tablist"></div><div id="eBag"></div><div class="e-f"><p id="eMsg" role="status"></p><button id="eAll" class="obt" data-j="all"></button></div></div>
+  <div class="pn e-d"><h3>装备详情</h3><button id="eX" data-j="x" aria-label="收起详情"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="eDet"></div></div>
 </section>
 
 <section id="gacha" class="scr" hidden aria-label="抽奖">
