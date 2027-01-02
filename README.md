@@ -48,7 +48,7 @@ python3 -m http.server 8000
 | `js/world.js` | 战斗模拟、判定、AI、波次 |
 | `js/render.js` | 场景与特效绘制 |
 | `js/lobby.js` | 大厅和英雄选择页的背景、站位和公告内容（`NEWS`） |
-| `pages.css`、`ui/` | 大厅、英雄选择、全队装备三页的样式和图片 |
+| `pages.css`、`ui/` | 大厅、英雄选择、全队装备、合作联机四页的样式和图片 |
 | `js/gacha.js` | 钻石、皮肤抽奖、保底和碎片，单独存档 |
 | `js/account.js`、`login/` | 登录页、账号、云存档同步，以及登录页的背景和面板图 |
 | `supabase/` | 账号用的数据表和注册接口的源码 |

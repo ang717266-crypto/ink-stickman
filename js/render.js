@@ -63,7 +63,7 @@ const ZOOM = 1.13; let zf = ZOOM;
 function fitZoom() { const f = W.heroes[W.lead]; let top = 0; if (f && !f.dead && f.j.head) top = f.y + Math.max(-f.j.head.y + 26, -f.j.tip.y + 8) * f.s; const A = f && f.act, far = A && A.d.far && A.t > A.d.far[0] && A.t < A.d.far[1], to = far ? .74 : clamp(GY / SC / (top + 14), .86, SHORT ? 1.2 : ZOOM); zf += (to - zf) * (to < zf ? (far ? .1 : .22) : .07); return zf; }
 function render() {
   const c = cx, T = THEME[W.theme], cam = W.cam; let z = SC * (W.mode === 'home' || W.mode === 'show' ? cam.z || 1 : fitZoom()); cam.vw = VW / z; z *= 1 + (W.punch || 0);
-  let gy = GY, ox = VW / 2; if (W.mode === 'show' && VW > VH) ox = SHORT ? (SAFE.l + VW - document.querySelector('.scr:not([hidden]) .side')?.offsetWidth || VW * .52) / 2 : VW * .3; if (W.mode === 'show') gy = VW > VH ? VH * .78 : VH * .36; const lob = W.mode === 'home', hp = W.mode === 'show' && W.pg, LL = lob ? Lobby.lay() : hp ? Lobby.layH() : null; if (LL) { gy = LL.gy; if (hp) ox = LL.ox; }
+  let gy = GY, ox = VW / 2; if (W.mode === 'show' && VW > VH) ox = SHORT ? (SAFE.l + VW - document.querySelector('.scr:not([hidden]) .side')?.offsetWidth || VW * .52) / 2 : VW * .3; if (W.mode === 'show') gy = VW > VH ? VH * .78 : VH * .36; const lob = W.mode === 'home', hp = W.mode !== 'show' ? 0 : W.pg ? 1 : W.room ? 2 : 0, LL = lob ? Lobby.lay() : hp === 2 ? Lobby.layR() : hp ? Lobby.layH() : null; if (LL) { gy = LL.gy; if (hp) ox = LL.ox; }
   const sh = W.shake > .3 ? [rnd(-W.shake, W.shake) * .5, rnd(-W.shake, W.shake) * .5] : [0, 0]; sh[0] -= (W.kx || 0) * SC; sh[1] += (W.ky || 0) * SC;
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (LL) Lobby.draw(c, hp); else {
@@ -89,7 +89,7 @@ function render() {
   for (const p of W.parts) if (p.k !== 'ghost' && p.k !== 'crack' && p.k !== 'text' && !p.back) drawPart(c, p);
   if (!LL) grass(c, T, cam, z, 1);
   for (const p of W.parts) if (p.k === 'text') drawPart(c, p);
-  if (W.net) Net.draw(c);
+  if (W.net) Net.draw(c); else if (hp === 2) Net.seat(c);
   c.restore();
   // 飘落物：竹叶 / 雪 / 火星
   if (LL) Lobby.front(c); else { c.fillStyle = T.mote; for (const m of motes) { const t = W.rt || 0, up = W.theme === 2 || T.up ? -1 : T.mk === 'rain' ? 16 : 1; let y = (m.y + up * t * .045 * m.z) % 1; if (y < 0) y += 1; let x = (m.x - t * .03 * m.z - cam.x * .0006 * m.z + Math.sin(t + m.p) * .02) % 1; if (x < 0) x += 1; c.globalAlpha = .75; c.save(); c.translate(x * VW, y * gy); if (T.mk === 'rain') c.fillRect(0, 0, 1.3, 15 * m.z); else if (W.theme === 0 || T.mk === 'leaf') { c.rotate(Math.sin(t * 1.6 + m.p) + m.p); c.beginPath(); c.ellipse(0, 0, 6 * m.z, 1.7 * m.z, 0, 0, TAU); c.fill(); } else blob2(c, 0, 0, (W.theme === 1 || T.mk === 'dot' ? 2 : 1.6) * m.z); c.restore(); } c.globalAlpha = 1; }
@@ -137,7 +137,7 @@ function drawFighter(c, f) {
   if (D.post) drawPost(c, f); else if (D.fly) drawCrow(c, f); else drawBody(c, f.j, f.dp || f.cur, f.look, { solid: f.flash > .04 ? (f.team ? '#fff' : '#b3261a') : null, ink: f.slowT > 0 && f.team ? '#14506b' : null, sway: f.sway, lit: f.look.blaze ? blazeLit(f) : 0, bones: (showBones && W.mode === 'show' && !f.team) || (W.mode === 'train' && TR.bones) });
   if (f.look.ling) shengFront(c, f);
   // 脚掌踩实的地方压一道浅色的地面线，黑脚和黑地才分得开
-  if (!D.post && !D.fly && f.y < 2 && f.spawn <= 0) { c.fillStyle = W.mode === 'home' || W.pg ? '#050b0e' : THEME[W.theme].lay[0]; for (const n of ['fF', 'fB']) { const q = f.j[n], k = clamp(1 + q.y / 5, 0, 1); if (k > 0) { c.globalAlpha = .95 * k; c.beginPath(); c.ellipse(q.x + 2.6, 2.5, 9.5 * k, 1.25, 0, 0, TAU); c.fill(); } } c.globalAlpha = 1; }
+  if (!D.post && !D.fly && f.y < 2 && f.spawn <= 0) { c.fillStyle = W.mode === 'home' || W.pg || W.room ? '#050b0e' : THEME[W.theme].lay[0]; for (const n of ['fF', 'fB']) { const q = f.j[n], k = clamp(1 + q.y / 5, 0, 1); if (k > 0) { c.globalAlpha = .95 * k; c.beginPath(); c.ellipse(q.x + 2.6, 2.5, 9.5 * k, 1.25, 0, 0, TAU); c.fill(); } } c.globalAlpha = 1; }
   c.restore();
   // 天罚减速：脚踝缠着两圈金墨
   if (f.mslow > W.t && f.y < 4 && !(f.downT > 0)) { c.save(); c.translate(f.x, 0); c.globalAlpha = Math.min(1, (f.mslow - W.t) * 5); for (let i = 0; i < 2; i++) { const a = W.t * (i ? -3.4 : 4) + i * 2, r = (19 - i * 4) * f.s; brush(c, arcPts(0, -3 - i * 9 * f.s, r, r * .26, a, a + 3.9, 18), 3 - i * .6, i ? '#ffe29a' : '#dc9a26', i + 2, { dry: 1, peak: 1 }); } c.restore(); }

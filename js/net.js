@@ -119,25 +119,30 @@ const Net = {
   lagTxt() { return this.pt ? `${this.lag ? `延迟 ${Math.round(this.lag)} 毫秒` : '测延迟中'}　${Link.p2p() ? '直连' : '服务器转发'}` : ''; },
   // ---------- 房间界面 ----------
   show() {
-    if (this.st === 'play') return; UI.show('room'); Snd.fight = false; const old = $('nCode') ? $('nCode').value : ''; this.scene(); const P = $('nInfo'), E = s => esc(s);
-    if (!this.on || this.st === 'link') {
-      P.innerHTML = `<p class="nt">和一位朋友一起打关卡。每人带一个英雄，用自己的等级、装备和皮肤，奖励各拿各的。</p>${this.st === 'link' ? '' : `<button class="btn hot nb" data-n="new">创建房间</button><div class="nj"><input id="nCode" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="输入 5 位房间号" aria-label="房间号" value="${E(old)}"><button class="btn" data-n="join">加入</button></div>`}<p id="nMsg" role="status" class="${this.msg && this.st !== 'link' ? 'bad' : ''}">${E(this.msg || '')}</p>${this.st === 'link' ? '<button class="btn nb" data-n="stop">取消</button>' : ''}`; return;
+    if (this.st === 'play') return; UI.show('room'); Snd.fight = false; const old = $('nCode') ? $('nCode').value : '', typing = document.activeElement && document.activeElement.id === 'nCode'; this.scene(); const P = $('nInfo'), E = s => esc(s), in2 = this.on && this.st !== 'link', me = in2 ? this.me = this.profile() : this.profile(), pal = in2 ? this.pal : null;
+    Wal.load(); $('nCoin').innerHTML = UI.coin(Save.d.coins) + UI.gem(Wal.d.dia); $('room').classList.toggle('in', !!in2);
+    const seat = (q, t, s, ok, no) => `<div class="nc${ok ? ' ok' : ''}${q ? '' : ' no'}"><u>${t}</u><b>${q ? nick(q.h) : no[0]}</b><small>${q ? `Lv.${q.lv}${s ? `<em>${s}</em>` : ''}` : no[1]}</small></div>`;
+    $('nSeat').innerHTML = seat(me, '我', !in2 ? '' : this.host ? '房主' : this.rd ? '已准备' : '未准备', in2 && (this.host || this.rd)) + seat(pal, '队友', this.host ? this.prd ? '已准备' : '未准备' : '房主', pal && (!this.host || this.prd), ['空位', in2 ? '把房间号发给朋友' : '开房间或加入房间']);
+    const msg = bad => `<p id="nMsg" role="status" class="${bad ? 'bad' : ''}">${E(this.msg || '')}</p>`;
+    if (!in2) {
+      P.innerHTML = this.st === 'link' ? `<div class="n-w"><i></i>${msg(0)}<button class="obt" data-n="stop">取消</button></div>` : `<button class="n-new" data-n="new"><span><b>创建房间</b><small>开好以后把房间号发给朋友</small></span></button><div class="h-d">加入房间</div><div class="nj"><input id="nCode" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="输入 5 位房间号" aria-label="房间号" value="${E(old)}"><button class="gbt" data-n="join">加入</button></div>${msg(this.msg)}<p class="nt">两个人一起打关卡，每人带一个英雄，用自己的等级、装备和皮肤，奖励各拿各的。</p>`; Lobby.R = null; if (typing && $('nCode')) $('nCode').focus(); return;
     }
-    const me = this.me = this.profile(), pal = this.pal, card = (q, t, s, ok) => `<div class="nc${ok ? ' ok' : ''}" style="--c:${q ? lookOf(q.h, q.skin).col : '#9a8a70'}">${q ? '<canvas width="100" height="100"></canvas>' : '<i>?</i>'}<span><small>${t}</small><b>${q ? nick(q.h) : '等人加入'}</b><small>${q ? q.lv + ' 级　' + s : '把房间号发给朋友'}</small></span></div>`;
     const i = this.stage, n = this.cap();
-    P.innerHTML = `<div class="nr"><span>房间号<b>${this.code}</b><small id="nLag">${this.lagTxt()}</small></span><button class="btn" data-n="copy">复制邀请</button></div>
-<div class="ns">${card(me, '我', this.host ? '房主' : this.rd ? '已准备' : '未准备', this.host || this.rd)}${card(pal, '队友', this.host ? this.prd ? '已准备' : '未准备' : '房主', !this.host || this.prd)}</div>
-<div class="tabs" id="nTabs">${HORDER.map(h => `<button data-nh="${h}" class="${h === me.h ? 'on' : ''}${unlocked(h) ? '' : ' off'}" aria-pressed="${h === me.h}" ${unlocked(h) && !this.rd ? '' : 'disabled'} style="--c:${lookOf(h).col}"><canvas width="100" height="100"></canvas>${nick(h)}</button>`).join('')}</div>
-<div class="nst"><button data-n="-" aria-label="上一关" ${this.host && i > 0 ? '' : 'disabled'}>◀</button><span><b>${stageNo(i)}　${STAGE[i].n}</b><small>推荐 ${recLv(i)} 级${this.host ? i >= n ? '　两人都解锁到这里' : '' : '　由房主选关'}</small></span><button data-n="+" aria-label="下一关" ${this.host && i < n ? '' : 'disabled'}>▶</button></div>
-<p id="nMsg" role="status" class="${this.msg ? 'bad' : ''}">${E(this.msg)}</p>
-<div class="pgo">${this.host ? `<button class="btn hot" data-n="go" ${this.prd ? '' : 'disabled'}>${!pal ? '等队友加入' : this.prd ? '开始' : '等队友准备'}</button>` : `<button class="btn hot" data-n="rd">${this.rd ? '取消准备' : '准备'}</button>`}</div>`;
-    const cs = P.querySelectorAll('.nc canvas'); if (cs[0]) face(cs[0], me.h, me.skin); if (cs[1]) face(cs[1], pal.h, pal.skin); P.querySelectorAll('#nTabs canvas').forEach((c, k) => face(c, HORDER[k]));
+    P.innerHTML = `<div class="nr"><span>房间号<b>${this.code}</b><small id="nLag">${this.lagTxt()}</small></span><button class="obt" data-n="copy">复制邀请</button></div>
+<div class="h-d">我的英雄</div><div id="nTabs">${HORDER.map(h => `<button data-nh="${h}" class="${h === me.h ? 'on' : ''}${unlocked(h) ? '' : ' off'}" aria-pressed="${h === me.h}" aria-label="${HERO[h].n}${unlocked(h) ? '' : '，未解锁'}" ${unlocked(h) && !this.rd ? '' : 'disabled'}><canvas width="200" height="200"></canvas><b>${nick(h)}</b></button>`).join('')}</div>
+<div class="h-d">关卡</div><div class="nst"><button data-n="-" aria-label="上一关" ${this.host && i > 0 ? '' : 'disabled'}><i></i></button><span><b>${stageNo(i)}　${STAGE[i].n}</b><small>推荐 ${recLv(i)} 级${this.host ? i >= n ? '，两人都解锁到这里' : '' : '，由房主选关'}</small></span><button data-n="+" aria-label="下一关" ${this.host && i < n ? '' : 'disabled'}><i></i></button></div>
+<div class="n-go">${msg(this.msg)}${this.host ? `<button class="gbt" data-n="go" ${this.prd ? '' : 'disabled'}>${!pal ? '等队友加入' : this.prd ? '开始闯关' : '等队友准备'}</button>` : `<button class="${this.rd ? 'obt' : 'gbt'}" data-n="rd">${this.rd ? '取消准备' : '准备'}</button>`}</div>`;
+    P.querySelectorAll('#nTabs canvas').forEach((c, k) => { const h = HORDER[k], z = h + '.' + skinOf(h); let q = this.pics[z]; if (!q) { q = this.pics[z] = document.createElement('canvas'); q.width = q.height = 200; half(q, h); } c.getContext('2d').drawImage(q, 0, 0); }); Lobby.R = null; // 竖屏时面板高矮会变，站位跟着重算
   },
-  // 背景里站着两个人
+  pics: {}, // 头像画一次就留着，队友每动一下不用重画六张
+  // 石台上站着两个人
   scene() {
-    const a = this.profile(), b = this.pal, key = [a.h, a.skin, b && b.h, b && b.skin, VW > VH].join(); if (this.sc === key && W.mode === 'show' && W.room) return; this.sc = key; const land = VW > VH;
-    newWorld('show', CHAP[this.stage >> 2].t); W.room = 1; W.cam.z = land ? 1.15 : 1.25; W.cam.x = 262; W.x1 = 620; W.heroes = [makeHero(a.h, b ? 205 : 262)]; if (b) { W.heroes.push(this.puppet(b, 318)); W.heroes[1].dir = -1; } for (const f of W.heroes) f.cds = [0, 0, 0, 0];
+    const a = this.profile(), b = this.pal, key = [a.h, a.skin, b && b.h, b && b.skin].join(); if (this.sc === key && W.mode === 'show' && W.room) return; this.sc = key;
+    newWorld('show', CHAP[this.stage >> 2].t); W.room = 1; W.x1 = 620; W.heroes = [makeHero(a.h, 205)]; if (b) { W.heroes.push(this.puppet(b, 319)); W.heroes[1].dir = -1; } for (const f of W.heroes) f.cds = [0, 0, 0, 0];
   },
+  cam() { if (!W.room || W.mode !== 'show' || $('room').hidden) return; const L = Lobby.layR(); W.cam.z = L.z / SC; W.cam.x = 262; W.heroes.forEach((f, i) => { f.x = 262 + (i ? L.d : -L.d); }); },
+  // 空着的位子：地上一圈虚线
+  seat(c) { if (W.heroes.length > 1) return; const t = W.rt || 0, x = 262 + Lobby.layR().d; c.save(); c.strokeStyle = '#e8c67e'; c.globalAlpha = .6 + .25 * Math.sin(t * 2.4); c.lineWidth = 1.3; c.setLineDash([5, 4]); c.lineDashOffset = -t * 5; c.beginPath(); c.ellipse(x, 1, 24, 4.6, 0, 0, TAU); c.stroke(); c.globalAlpha *= .22; c.fillStyle = '#e8c67e'; c.fill(); c.restore(); },
   puppet(q, x) { const f = makeHero(q.h, x); f.look = lookOf(q.h, q.skin); return Object.assign(f, { hp: q.hp, mhp: q.hp, atk: q.atk, crit: q.crit, cdm: q.cdm, tal: q.tal, skinK: q.skin, pup: 1 }); },
   act(k) {
     if (k === 'new') this.create(); else if (k === 'join') this.join($('nCode').value); else if (k === 'stop') { this.leave(); this.msg = ''; this.show(); }
@@ -252,12 +257,12 @@ const Net = {
   setHold(h) { if (this.hold === h) return; this.hold = h; this.holdUI(); },
   holdUI() {
     const e = $('nWait'), h = this.hold; e.hidden = !h; if (!h) return; const t = { lost: ['连接断了', '正在等队友连回来…'], away: ['队友切出去了', '等队友回到游戏，战斗先停着。'], left: ['队友离开了', '这一关还可以自己打完。'] }[h];
-    e.innerHTML = `<div><h2>${t[0]}</h2><p>${t[1]}</p><div class="row"><button class="btn" data-n="leave">退出</button><button class="btn hot" data-n="solo">自己打完</button></div></div>`;
+    e.innerHTML = `<div class="pn"><h2>${t[0]}</h2><p>${t[1]}</p><div class="row"><button class="btn" data-n="leave">退出</button><button class="btn hot" data-n="solo">自己打完</button></div></div>`;
   },
   solo() {
     if (!W.net) return; const m = W.heroes[W.lead]; this.leave(); W.net = 0; W.paused = 0; W.heroes = [m]; W.lead = 0; UI.lead = -1; for (const f of W.foes) { f.ns = null; f.cdT = Math.max(f.cdT || 0, .6); } if (m.dead) regroup(m, clamp(m.x, W.x0 + 60, W.x1 - 60) + 30); UI.buildTeam(); UI.syncLead();
   },
-  menu() { if (this.hold) return; $('modal').hidden = false; $('box').innerHTML = `<h2>联机中</h2><p>联机时战斗不会暂停。<br>队友倒下后，站到身边 3 秒可以救起来。</p><div class="row"><button class="btn" data-n="leave">退出房间</button><button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button>${Input.kb ? '<button class="btn" data-kb="open">键位</button>' : ''}<button class="btn hot" data-n="close">继续</button></div>`; },
+  menu() { if (this.hold) return; $('modal').hidden = false; $('box').innerHTML = `<h2 id="nMenu">联机中</h2><p>联机时战斗不会暂停。<br>队友倒下后，站到身边 3 秒可以救起来。</p><div class="row"><button class="btn" data-n="leave">退出房间</button><button class="btn" data-a="snd">${Snd.on ? '音效开' : '音效关'}</button>${Input.kb ? '<button class="btn" data-kb="open">键位</button>' : ''}<button class="btn hot" data-n="close">继续</button></div>`; },
   // ---------- 画面 ----------
   draw(c) {
     const m = W.heroes[W.lead], p = this.pup(), w = W.cam.vw / 2; c.textAlign = 'center';
